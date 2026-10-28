@@ -21,14 +21,23 @@ local function text(p,s,x,y,w,h,size,color)
 end
 local cardWidth=364
 local isCompact=false
+-- Phone landscape: two short cards per row (see resize).
+local isPhone=false
+local PHONE_CARD,PHONE_THUMB,PHONE_BUTTON_Y=196,70,148
+local function fit(l,maxSize)
+ l.TextScaled=true;local c=Instance.new("UITextSizeConstraint");c.MaxTextSize=maxSize;c.MinTextSize=9;c.Parent=l;return l
+end
 local function button(p,s,x,y,w,h,fn,color,enabled)
- if p:GetAttribute("StyleCard") and isCompact then h=56;y=244 end
- local b=Instance.new("TextButton");b.Position=UDim2.fromOffset(x,y);b.Size=UDim2.fromOffset(w,UIS.TouchEnabled and math.max(h,48) or h);b.BackgroundColor3=enabled==false and C.panel or color or C.mint;b.TextColor3=enabled==false and C.muted or C.bg;b.BorderSizePixel=0;b.Font=Enum.Font.GothamBold;b.TextSize=14;b.Text=s;b.Active=enabled~=false;b.AutoButtonColor=b.Active;b.Parent=p;round(b);if s=="Preview" then b.BackgroundColor3=C.panel;b.TextColor3=C.muted end;b.Activated:Connect(function() if b.Active then fn() end end);return b
+ local phoneCard=p:GetAttribute("StyleCard") and isPhone
+ if phoneCard then h=40;y=PHONE_BUTTON_Y elseif p:GetAttribute("StyleCard") and isCompact then h=56;y=244 end
+ local b=Instance.new("TextButton");b.Position=UDim2.fromOffset(x,y);b.Size=UDim2.fromOffset(w,UIS.TouchEnabled and not phoneCard and math.max(h,48) or h);b.BackgroundColor3=enabled==false and C.panel or color or C.mint;b.TextColor3=enabled==false and C.muted or C.bg;b.BorderSizePixel=0;b.Font=Enum.Font.GothamBold;b.TextSize=14;b.Text=s;b.Active=enabled~=false;b.AutoButtonColor=b.Active;b.Parent=p;round(b);if s=="Preview" then b.BackgroundColor3=C.panel;b.TextColor3=C.muted end;b.Activated:Connect(function() if b.Active then fn() end end)
+ if phoneCard then fit(b,14) end
+ return b
 end
 local dim=Instance.new("TextButton");dim.Name="StyleBackdrop";dim.Size=UDim2.fromScale(1,1);dim.BackgroundColor3=Color3.new();dim.BackgroundTransparency=.25;dim.Text="";dim.AutoButtonColor=false;dim.Active=true;dim.Visible=false;dim.Parent=gui
 local panel=Instance.new("Frame");panel.Name="StylePanel";panel.Active=true;panel.AnchorPoint=Vector2.new(.5,.5);panel.Position=UDim2.fromScale(.5,.5);panel.Size=UDim2.fromOffset(980,650);panel.BackgroundColor3=C.bg;panel.BorderSizePixel=0;panel.Visible=false;panel.Parent=gui;round(panel)
 local scale=Instance.new("UIScale");scale.Parent=panel
-text(panel,"SHOP",20,13,330,30,24)
+local shopTitle=text(panel,"SHOP",20,13,330,30,24)
 local balance=text(panel,"",520,17,380,28,17,C.gold)
 local hint=text(panel,"Preview freely. Your collection stays with your account.",20,50,880,22,13,C.muted)
 local tabsFrame=Instance.new("ScrollingFrame");tabsFrame.Name="Categories";tabsFrame.BackgroundTransparency=1;tabsFrame.BorderSizePixel=0;tabsFrame.ScrollBarThickness=3;tabsFrame.ScrollingDirection=Enum.ScrollingDirection.Y;tabsFrame.AutomaticCanvasSize=Enum.AutomaticSize.Y;tabsFrame.CanvasSize=UDim2.new();tabsFrame.Parent=panel
@@ -54,7 +63,7 @@ local kindTab={Theme="Themes",StaffStyle="Outfits",ShopEffect="Effects",Decorati
 local previewState
 local prices={}
 local function thumbnail(parent,item,width)
- local v=Instance.new("ViewportFrame");v.Size=UDim2.fromOffset(width,112);v.Position=UDim2.fromOffset(12,12);v.BackgroundColor3=Color3.fromRGB(12,22,31);v.BorderSizePixel=0;v.Ambient=Color3.fromRGB(185,185,185);v.LightColor=Color3.fromRGB(255,231,207);v.LightDirection=Vector3.new(-1,-1,-1);v.Parent=parent;round(v)
+ local v=Instance.new("ViewportFrame");v.Size=UDim2.fromOffset(width,isPhone and PHONE_THUMB or 112);v.Position=UDim2.fromOffset(12,isPhone and 10 or 12);v.BackgroundColor3=Color3.fromRGB(12,22,31);v.BorderSizePixel=0;v.Ambient=Color3.fromRGB(185,185,185);v.LightColor=Color3.fromRGB(255,231,207);v.LightDirection=Vector3.new(-1,-1,-1);v.Parent=parent;round(v)
  local world=Instance.new("WorldModel");world.Parent=v
  local model=Instance.new("Model");model.Parent=world
  local function p(name,size,pos,color)
@@ -323,8 +332,8 @@ local function command(action,id)
  task.wait(.2);busy=false;refresh()
 end
 local function itemState(frame,action,owned,equipped,cost,currency)
- local badge=Instance.new("TextLabel");badge.Name="OwnershipBadge";badge.Size=UDim2.fromOffset(112,26);badge.Position=UDim2.fromOffset(cardWidth-124,14)
- badge.Font=Enum.Font.GothamBold;badge.TextSize=11;badge.BorderSizePixel=0
+ local badge=Instance.new("TextLabel");badge.Name="OwnershipBadge";badge.Size=UDim2.fromOffset(isPhone and 92 or 112,isPhone and 22 or 26);badge.Position=UDim2.fromOffset(cardWidth-(isPhone and 102 or 124),isPhone and 14 or 14)
+ badge.Font=Enum.Font.GothamBold;badge.TextSize=isPhone and 10 or 11;badge.BorderSizePixel=0
  badge.BackgroundColor3=equipped and Color3.fromRGB(29,105,76) or owned and Color3.fromRGB(38,64,85) or Color3.fromRGB(82,61,27)
  badge.TextColor3=C.white;badge.Text=equipped and "✓ EQUIPPED" or owned and "OWNED" or cost and (tostring(cost).." "..(currency or "GEMS")) or "PREMIUM PACK";badge.Parent=frame;round(badge)
  if action then
@@ -353,8 +362,13 @@ end
 local function card(item)
  local f=Instance.new("Frame");f.Name=item.Id;f:SetAttribute("StyleCard",true);f.BackgroundColor3=C.panel;f.BorderSizePixel=0;f.Parent=content;round(f)
  thumbnail(f,item,cardWidth-24)
- text(f,item.Name,12,134,cardWidth-24,28,18)
  local prefix=item.CharacterItem and "Your character · " or item.Kind=="StaffStyle" and "NPC staff · " or item.Kind=="TeamStyle" and "Player crew · " or item.Season and "Festival theme · " or ""
+ if isPhone then
+  fit(text(f,item.Name,12,PHONE_THUMB+16,cardWidth-24,20,15),15)
+  fit(text(f,prefix..(item.Description or ""),12,PHONE_THUMB+38,cardWidth-24,PHONE_BUTTON_Y-PHONE_THUMB-42,12,C.muted),12).TextYAlignment=Enum.TextYAlignment.Top
+  return f
+ end
+ text(f,item.Name,12,134,cardWidth-24,28,18)
  text(f,prefix..(item.Description or ""),12,165,cardWidth-24,62,isCompact and 16 or 14,C.muted)
  return f
 end
@@ -516,20 +530,27 @@ local function resize()
  local size=workspace.CurrentCamera.ViewportSize
  local touchLandscape=UIS.TouchEnabled and size.X>size.Y and size.Y<600
  if touchLandscape then
-  isCompact=true
+  -- One top bar (title, Back, balance, close) leaves the rest for two-column cards.
+  isCompact=true;isPhone=true
   local w,h=size.X-24,size.Y-24;panel.Size=UDim2.fromOffset(w,h);scale.Scale=1
-  balance.Position=UDim2.fromOffset(w-290,16);balance.Size=UDim2.fromOffset(220,28);hint.Visible=false
-  tabsFrame.Position=UDim2.fromOffset(12,64);tabsFrame.Size=UDim2.fromOffset(136,h-132)
-  for _,b in pairs(tabButtons) do b.Size=UDim2.fromOffset(128,48) end
-  content.Position=UDim2.fromOffset(160,64);content.Size=UDim2.fromOffset(w-176,h-132)
-  cardWidth=w-188;grid.CellSize=UDim2.fromOffset(cardWidth,300)
-  closeButton.Position=UDim2.fromOffset(w-52,6);closeButton.Size=UDim2.fromOffset(44,44)
-  message.Position=UDim2.fromOffset(160,h-66);message.Size=UDim2.fromOffset(w-176,18)
-  backManageButton.Position=UDim2.fromOffset(12,h-52);backManageButton.Size=UDim2.fromOffset(172,44)
-  photoButton.Position=UDim2.fromOffset(w-184,h-52);photoButton.Size=UDim2.fromOffset(172,44)
+  shopTitle.Size=UDim2.fromOffset(80,30)
+  backManageButton.Position=UDim2.fromOffset(92,6);backManageButton.Size=UDim2.fromOffset(140,44)
+  photoButton.Position=UDim2.fromOffset(240,6);photoButton.Size=UDim2.fromOffset(116,44)
+  balance.Position=UDim2.fromOffset(w-290,14);balance.Size=UDim2.fromOffset(232,28);hint.Visible=false
+  tabsFrame.Position=UDim2.fromOffset(10,60);tabsFrame.Size=UDim2.fromOffset(118,h-66);tabLayout.Padding=UDim.new(0,5)
+  for _,b in pairs(tabButtons) do b.Size=UDim2.fromOffset(108,40) end
+  local available=w-148
+  local columns=available>=420 and 2 or 1
+  content.Position=UDim2.fromOffset(138,60);content.Size=UDim2.fromOffset(available,h-86)
+  grid.CellPadding=UDim2.fromOffset(8,8)
+  cardWidth=math.floor((available-10-(columns-1)*8)/columns);grid.CellSize=UDim2.fromOffset(cardWidth,PHONE_CARD)
+  closeButton.Position=UDim2.fromOffset(w-50,6);closeButton.Size=UDim2.fromOffset(44,44)
+  message.Position=UDim2.fromOffset(138,h-26);message.Size=UDim2.fromOffset(available,22)
   if snapshot then render() end
   return
  end
+ isPhone=false
+ shopTitle.Size=UDim2.fromOffset(330,30);tabLayout.Padding=UDim.new(0,8);grid.CellPadding=UDim2.fromOffset(14,14)
  local compact=size.X<720
  isCompact=compact
  local w=compact and 450 or 980;local h=compact and math.clamp(450*size.Y/math.max(size.X,1)-24,650,900) or 650

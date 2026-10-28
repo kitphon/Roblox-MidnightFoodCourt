@@ -1,5 +1,10 @@
 # Change history
 
+## 2026-10-28 — Compact phone menus
+- On touch landscape screens (height < 600) the Kitchen menu, SHOP, Upgrade Desk and Mall supply windows use one slim top bar and short two-column cards (Kitchen/SHOP), two-column upgrade cards and three-column mall cards, so 3–4 cards are visible at once instead of less than one. Previously a single 214–300 px card was taller than the visible area.
+- Kitchen: the tab heading replaces the title in the top bar (subtitle hidden), narrower tab list, 152 px cards; long titles, descriptions and button labels auto-shrink (UITextSizeConstraint, min 9 px). SHOP: Back to Kitchen / Photo mode move into the top bar, 196 px cards with a 70 px preview.
+- Desktop and non-touch narrow layouts are unchanged.
+
 ## 2026-10-28 — Mobile bell fix; Save Slot now Gems and gates shop progress
 - MidnightCityHUD: on touch devices every shop prompt uses Roblox's Default (tappable) style instead of the invisible Custom style, so phones get an on-screen button at the golden bell and stations; desktop/gamepad keep the Custom style. The task-card hint reads "Tap here or the button" on touch.
 - ShopSaves: without a Save Slot, each join resets Coins, shop Bank, upgrades, employees, stock, career level/served counts, Riley visits, regular favorites, last review and house-special slot to starter values. Gems, owned items, receipts, equipped looks, placed decorations, the saved design slot, quests/login, tutorial and settings always persist. The reset is skipped if pass ownership cannot be confirmed (lookup failure with no cache).

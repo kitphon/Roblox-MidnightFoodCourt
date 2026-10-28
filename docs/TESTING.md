@@ -1,5 +1,12 @@
 # Test evidence and remaining verification
 
+## Compact phone menus — 2026-10-28
+- Environment: connected `Midnight Food Court [TEST]` Studio, PlaceId 120399989321685 / UniverseId 10772566896, single-client Play, sandbox profile, Studio Device Emulator active (750×381, TouchEnabled=true).
+- Kitchen Overview: 4 cards in two columns (280×152), all visible at once with buttons; Staff tab 4 cards incl. Player crew text fits. SHOP Themes: 2-column 280×196 cards, preview, name, description, Preview/Get Gems buttons readable; Back to Kitchen in the top bar. Upgrade Desk (opened via OpenPanel at the Shop1 desk): 2×2 cards visible. Mall (at the supply counter): all three kit cards with −/+ and Buy fit without scrolling. Screenshots reviewed.
+- Tab switching was driven by the `OpenMidnightManagement` bindable because MCP mouse clicks do not reach the touch emulator; Upgrade/Mall opened by a server `OpenPanel:FireClient` after repositioning the character (no purchases made). No game script errors.
+- Not tested: desktop re-capture after the change (desktop code paths only restore the previous values), Quests/Journey/Co-op tabs and the Staff member-role row with real crew members at phone size, real phones, Thai text. 
+- Checkpoint: Play stopped; binary/XML build and `verify_repository.py` passed (29 scripts, 33 assets, 62 paths). Fresh bridge audit: state synced, pending [], no conflicts, SceneDirty false; `sync_bridge.py check` prints COMMIT BLOCKED only because the Git index holds the pre-change copies (edits unstaged). No Save/Publish.
+
 ## Mobile bell + Gems Save Slot / session reset — 2026-10-28
 - Environment: connected `Midnight Food Court [TEST]` Studio, PlaceId 120399989321685 / UniverseId 10772566896, single-client desktop Play, sandbox profile (StudioPurchaseSimulation on, so no DataStore). Device Emulator was not active; TouchEnabled=false.
 - Bell (before fix): bell `Start` prompt is Custom style (no on-screen button) with 6-stud range; desktop flow at 4.1 studs showed "Hold E / Tap" and `InputHoldBegin/End` started the shift. Root cause for phones inferred, not reproduced: Custom prompts draw no tap target, so touch players only had the bottom task card. After fix: desktop prompts unchanged (Start/Serve/Repair/Silence/Ward and A–C Cook still Custom). The touch branch (Default style + touch hint) was **not run** — needs a user-started emulator Play or a real phone.

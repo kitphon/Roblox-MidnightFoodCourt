@@ -50,14 +50,29 @@ for _,v in workspace:GetDescendants() do watchWorldPrompt(v) end
 workspace.DescendantAdded:Connect(watchWorldPrompt)
 local tileWidth=364
 local isCompact=false
+-- Phone landscape: short two-column cards so several fit on screen at once.
+local isPhone=false
+local PHONE_TILE,PHONE_BUTTON_Y,PHONE_BUTTON_H=152,106,38
+local function phoneView()
+ local size=workspace.CurrentCamera.ViewportSize
+ return UIS.TouchEnabled and size.X>size.Y and size.Y<600
+end
 local function corner(a) local v=Instance.new("UICorner");v.CornerRadius=UDim.new(0,12);v.Parent=a end
 local function label(parent,str,x,y,w,h,size,color)
  local a=Instance.new("TextLabel");a.Position=UDim2.fromOffset(x,y);a.Size=UDim2.fromOffset(w,h);a.BackgroundTransparency=1;a.Text=str;a.TextSize=size or 17;a.Font=Enum.Font.GothamBold;a.TextColor3=color or C.white;a.TextWrapped=true;a.TextXAlignment=Enum.TextXAlignment.Left;a.Parent=parent;return a
 end
+-- Shrinks long text to fit its box instead of overflowing small phone cards.
+local function fit(a,maxSize,minSize)
+ a.TextScaled=true
+ local limit=a:FindFirstChildOfClass("UITextSizeConstraint") or Instance.new("UITextSizeConstraint")
+ limit.MaxTextSize=maxSize;limit.MinTextSize=minSize or 9;limit.Parent=a
+ return a
+end
 local function button(parent,str,x,y,w,h,fn,color)
  if parent:GetAttribute("ManagementTile") then
-  if w==234 then w=tileWidth-24;y=isCompact and 150 or 144;h=isCompact and 56 or h end
-  if w==76 then local i=math.floor((x-10)/82);w=math.floor((tileWidth-40)/3);x=12+i*(w+8);y=isCompact and 150 or 144;h=isCompact and 52 or h end
+  local rowY,rowH=isPhone and PHONE_BUTTON_Y or isCompact and 150 or 144,isPhone and PHONE_BUTTON_H or isCompact and 56 or h
+  if w==234 then w=tileWidth-24;y=rowY;h=rowH end
+  if w==76 then local i=math.floor((x-10)/82);w=math.floor((tileWidth-40)/3);x=12+i*(w+8);y=rowY;h=isPhone and rowH or isCompact and 52 or h end
  end
  local a=Instance.new("TextButton");a.Position=UDim2.fromOffset(x,y);a.Size=UDim2.fromOffset(w,h);a.BorderSizePixel=0;a.BackgroundColor3=color or C.mint;a.TextColor3=C.bg;a.Text=str;a.Font=Enum.Font.GothamBold;a.TextSize=14;a.AutoButtonColor=false;a.Parent=parent;corner(a)
  local base=a.BackgroundColor3
@@ -65,7 +80,9 @@ local function button(parent,str,x,y,w,h,fn,color)
  local function restColor() return a:GetAttribute("RestColor") or base end
  a.MouseEnter:Connect(function() if a.Active then Tween:Create(a,TweenInfo.new(.12),{BackgroundColor3=restColor():Lerp(Color3.new(1,1,1),.12)}):Play() end end)
  a.MouseLeave:Connect(function() if a.Active then Tween:Create(a,TweenInfo.new(.12),{BackgroundColor3=restColor()}):Play() end end)
- a.Activated:Connect(function() if a.Active then fn() end end);return a
+ a.Activated:Connect(function() if a.Active then fn() end end)
+ if isPhone and parent:GetAttribute("ManagementTile") then fit(a,14) end
+ return a
 end
 local function disabled(b,reason)
  b.Active=false;b.Selectable=false;b.BackgroundColor3=C.disabled;b.TextColor3=C.muted
@@ -106,7 +123,7 @@ local refreshQueued=false
 local upgradeGui=Instance.new("ScreenGui");upgradeGui.Name="MidnightUpgrade";upgradeGui.ResetOnSpawn=false;upgradeGui.DisplayOrder=21;upgradeGui.IgnoreGuiInset=true;upgradeGui.Parent=player.PlayerGui
 local upgradeDim=Instance.new("Frame");upgradeDim.Name="UpgradeBackdrop";upgradeDim.Size=UDim2.fromScale(1,1);upgradeDim.BackgroundColor3=Color3.new();upgradeDim.BackgroundTransparency=.25;upgradeDim.Visible=false;upgradeDim.Parent=upgradeGui
 local upgradePanel=Instance.new("Frame");upgradePanel.Name="UpgradePanel";upgradePanel.AnchorPoint=Vector2.new(.5,.5);upgradePanel.Position=UDim2.fromScale(.5,.5);upgradePanel.BackgroundColor3=C.bg;upgradePanel.Visible=false;upgradePanel.Parent=upgradeGui;corner(upgradePanel)
-label(upgradePanel,"UPGRADE DESK",20,16,260,32,24,C.gold)
+local upgradeTitle=label(upgradePanel,"UPGRADE DESK",20,16,260,32,24,C.gold)
 local upgradeFunds=label(upgradePanel,"",20,54,650,28,14,C.mint)
 local upgradeMessage=label(upgradePanel,"",20,0,650,32,13,C.gold)
 local upgradeContent=Instance.new("ScrollingFrame");upgradeContent.Name="Upgrades";upgradeContent.BackgroundTransparency=1;upgradeContent.BorderSizePixel=0;upgradeContent.ScrollBarThickness=5;upgradeContent.AutomaticCanvasSize=Enum.AutomaticSize.Y;upgradeContent.CanvasSize=UDim2.new();upgradeContent.Parent=upgradePanel
@@ -135,22 +152,29 @@ local function resizeMall()
  local view=workspace.CurrentCamera.ViewportSize
  local width,height=math.min(940,view.X-24),math.min(600,view.Y-24)
  local narrow=width<650
- mallPanel.Size=UDim2.fromOffset(width,height);mallClose.Position=UDim2.fromOffset(width-56,12)
- mallTitle.Size=UDim2.fromOffset(width-90,32);mallTitle.TextScaled=narrow
- mallFunds.Size=UDim2.fromOffset(width-40,22);mallHint.Size=UDim2.fromOffset(width-40,36)
- mallMessage.Position=UDim2.fromOffset(20,height-42);mallMessage.Size=UDim2.fromOffset(width-40,32)
- mallContent.Position=UDim2.fromOffset(20,118);mallContent.Size=UDim2.fromOffset(width-40,height-166)
- mallLayout.CellSize=UDim2.fromOffset(narrow and width-52 or math.floor((width-64)/3),236)
+ local phone=phoneView()
+ mallPanel.Size=UDim2.fromOffset(width,height);mallClose.Position=UDim2.fromOffset(width-(phone and 50 or 56),phone and 6 or 12)
+ mallTitle.Position=UDim2.fromOffset(20,phone and 8 or 16);mallTitle.Size=UDim2.fromOffset(width-90,phone and 26 or 32);mallTitle.TextScaled=narrow or phone
+ mallFunds.Position=UDim2.fromOffset(20,phone and 36 or 52);mallFunds.Size=UDim2.fromOffset(width-90,phone and 18 or 22);mallFunds.TextSize=phone and 13 or 14
+ mallHint.Position=UDim2.fromOffset(20,phone and 56 or 76);mallHint.Size=UDim2.fromOffset(width-40,phone and 28 or 36);mallHint.TextSize=phone and 12 or 13
+ mallMessage.Position=UDim2.fromOffset(20,height-(phone and 28 or 42));mallMessage.Size=UDim2.fromOffset(width-40,phone and 24 or 32)
+ mallContent.Position=UDim2.fromOffset(20,phone and 88 or 118);mallContent.Size=UDim2.fromOffset(width-40,height-(phone and 118 or 166))
+ mallLayout.CellPadding=UDim2.fromOffset(phone and 8 or 12,phone and 8 or 12)
+ mallLayout.CellSize=UDim2.fromOffset(narrow and not phone and width-52 or math.floor((width-(phone and 62 or 64))/3),phone and 186 or 236)
  if renderMall and mallPanel.Visible then renderMall() end
 end
 workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(resizeMall);resizeMall()
 local function resizeUpgrade()
  local view=workspace.CurrentCamera.ViewportSize
  local width,height=math.min(900,view.X-24),math.min(680,view.Y-24)
- upgradePanel.Size=UDim2.fromOffset(width,height);upgradeClose.Position=UDim2.fromOffset(width-56,12)
- upgradeFunds.Size=UDim2.fromOffset(width-40,32);upgradeMessage.Position=UDim2.fromOffset(20,height-42);upgradeMessage.Size=UDim2.fromOffset(width-40,32)
- upgradeContent.Position=UDim2.fromOffset(20,98);upgradeContent.Size=UDim2.fromOffset(width-40,height-154)
- upgradeLayout.CellSize=UDim2.fromOffset(width<650 and width-52 or (width-64)/2,202)
+ local phone=phoneView()
+ upgradePanel.Size=UDim2.fromOffset(width,height);upgradeClose.Position=UDim2.fromOffset(width-(phone and 50 or 56),phone and 6 or 12)
+ upgradeTitle.Position=UDim2.fromOffset(20,phone and 8 or 16);upgradeTitle.TextSize=phone and 20 or 24
+ upgradeFunds.Position=UDim2.fromOffset(20,phone and 38 or 54);upgradeFunds.Size=UDim2.fromOffset(width-(phone and 90 or 40),phone and 20 or 32);upgradeFunds.TextSize=phone and 13 or 14
+ upgradeMessage.Position=UDim2.fromOffset(20,height-(phone and 28 or 42));upgradeMessage.Size=UDim2.fromOffset(width-40,phone and 24 or 32)
+ upgradeContent.Position=UDim2.fromOffset(20,phone and 64 or 98);upgradeContent.Size=UDim2.fromOffset(width-40,height-(phone and 94 or 154))
+ upgradeLayout.CellPadding=UDim2.fromOffset(phone and 8 or 12,phone and 8 or 12)
+ upgradeLayout.CellSize=UDim2.fromOffset(width<650 and not phone and width-52 or math.floor((width-(phone and 58 or 64))/2),phone and 148 or 202)
  if renderUpgrade and upgradePanel.Visible then renderUpgrade() end
 end
 workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(resizeUpgrade);resizeUpgrade()
@@ -161,9 +185,12 @@ renderUpgrade=function()
  upgradeFunds.Text="Shop funds: $"..snapshot.Bank.."    •    Your coins: "..snapshot.Coins
  local function card(titleText,description,actionText,callback,reason)
   local f=Instance.new("Frame");f.BackgroundColor3=C.panel;f.BorderSizePixel=0;f.Parent=upgradeContent;corner(f)
-  label(f,titleText,14,12,upgradeLayout.CellSize.X.Offset-28,30,19,C.white)
-  label(f,description,14,48,upgradeLayout.CellSize.X.Offset-28,76,13,C.muted)
-  local b=button(f,actionText,14,144,upgradeLayout.CellSize.X.Offset-28,42,callback,C.mint)
+  local cell=upgradeLayout.CellSize
+  local phone=cell.Y.Offset<200
+  label(f,titleText,phone and 12 or 14,phone and 8 or 12,cell.X.Offset-28,phone and 24 or 30,phone and 16 or 19,C.white)
+  local text=label(f,description,phone and 12 or 14,phone and 34 or 48,cell.X.Offset-28,phone and 58 or 76,13,C.muted)
+  if phone then fit(text,13);text.TextYAlignment=Enum.TextYAlignment.Top end
+  local b=button(f,actionText,phone and 12 or 14,phone and cell.Y.Offset-48 or 144,cell.X.Offset-(phone and 24 or 28),phone and 38 or 42,callback,C.mint)
   if reason then b.Active=false;b.Text=reason;b.BackgroundColor3=C.disabled;b.TextColor3=C.muted end
  end
  for _,item in ipairs(snapshot.UpgradeCatalog or {}) do
@@ -222,6 +249,12 @@ end
 local function tile(titleText,description,symbol,color)
  local f=Instance.new("Frame");f.Name=titleText;f:SetAttribute("ManagementTile",true);f.BackgroundColor3=C.panel;f.BorderSizePixel=0;f.Parent=content;corner(f)
  local badge=icon(f,symbol,color);badge.Position=UDim2.fromOffset(14,14)
+ if isPhone then
+  badge.Position=UDim2.fromOffset(10,10);local s=Instance.new("UIScale");s.Scale=.76;s.Parent=badge
+  fit(label(f,titleText,52,8,tileWidth-62,36,16,C.white),16,11)
+  fit(label(f,description,12,48,tileWidth-24,52,13,C.muted),13).TextYAlignment=Enum.TextYAlignment.Top
+  return f
+ end
  label(f,titleText,70,12,tileWidth-84,46,18,C.white)
  label(f,description,14,68,tileWidth-28,64,isCompact and 16 or 14,C.muted)
  return f
@@ -259,10 +292,15 @@ renderMall=function()
  for _,v in mallContent:GetChildren() do if v:IsA("GuiObject") then v:Destroy() end end
  local stock=snapshot.Supplies
  local cell=mallLayout.CellSize.X.Offset
+ -- Phone cards are 186 tall: rows shift up and the icon shrinks.
+ local phone=mallLayout.CellSize.Y.Offset<200
+ local textX,bodyY,qtyY,buyY,rowH=phone and 50 or 68,phone and 46 or 64,phone and 96 or 132,phone and 138 or 182,phone and 36 or 38
  local function card(titleText,symbol,color)
   local f=Instance.new("Frame");f.Name=titleText;f.BackgroundColor3=C.panel;f.BorderSizePixel=0;f.Parent=mallContent;corner(f)
-  local badge=icon(f,symbol,color);badge.Position=UDim2.fromOffset(14,14)
-  label(f,titleText,68,12,cell-82,24,18,C.white)
+  local badge=icon(f,symbol,color);badge.Position=UDim2.fromOffset(phone and 10 or 14,phone and 10 or 14)
+  if phone then local s=Instance.new("UIScale");s.Scale=.76;s.Parent=badge end
+  local name=label(f,titleText,textX,phone and 8 or 12,cell-textX-14,phone and 20 or 24,phone and 15 or 18,C.white)
+  if phone then fit(name,15,10) end
   return f
  end
  if not stock or snapshot.ShopId==0 then
@@ -271,8 +309,9 @@ renderMall=function()
   local job=snapshot.Courier
   if job and job.Eligible then
    local f=card(job.Active and ("Courier • "..job.Food) or "City courier","Bus",C.gold)
-   label(f,job.Active and ("Carry this crate to "..job.Owner.."'s backroom (Kitchen "..job.ShopId..").") or ("Take a free crate to a kitchen that needs it and earn "..job.Reward.." Coins."),14,64,cell-28,90,14,C.muted).TextYAlignment=Enum.TextYAlignment.Top
-   local b=button(f,job.Active and "Cancel delivery" or "Take a courier crate",14,182,cell-28,40,function() command(job.Active and "CourierCancel" or "CourierTake") end)
+   local about=label(f,job.Active and ("Carry this crate to "..job.Owner.."'s backroom (Kitchen "..job.ShopId..").") or ("Take a free crate to a kitchen that needs it and earn "..job.Reward.." Coins."),14,bodyY,cell-28,buyY-bodyY-8,14,C.muted);about.TextYAlignment=Enum.TextYAlignment.Top
+   if phone then fit(about,13) end
+   local b=button(f,job.Active and "Cancel delivery" or "Take a courier crate",14,buyY,cell-28,phone and rowH or 40,function() command(job.Active and "CourierCancel" or "CourierTake") end)
    if not job.Active and not job.NearMall then disabled(b,"Go to the supply counter") end
   end
   mallContent.CanvasPosition=scroll;return
@@ -286,18 +325,20 @@ renderMall=function()
  mallHint.Text="1 crate = "..stock.Quantity.." kits • $"..stock.Price.." each. Buy as many kinds as you need, then deliver them to any backroom shelf."
  for i,food in ipairs(stock.Foods) do
   local f=card(food.Name,"Food"..food.Key,Color3.fromRGB(unpack(food.Color)));f.LayoutOrder=i
-  label(f,"Backroom "..tostring(stock.Back[food.Id] or 0).." • Front "..tostring(stock.Front[food.Id] or 0).."/"..stock.Capacity,68,36,cell-82,18,12,C.muted)
+  local levels=label(f,"Backroom "..tostring(stock.Back[food.Id] or 0).." • Front "..tostring(stock.Front[food.Id] or 0).."/"..stock.Capacity,textX,phone and 28 or 36,cell-textX-14,phone and 16 or 18,12,C.muted)
+  if phone then fit(levels,12) end
   local lines={}
   for _,dish in (stock.Dishes and stock.Dishes[food.Id]) or {} do
    table.insert(lines,dish.Unlocked and ("Station "..dish.Station.." • "..dish.Name) or ("Lv. "..dish.Level.." • "..dish.Name))
   end
-  local used=label(f,"For: "..(#lines>0 and table.concat(lines,"\n       ") or "—"),14,64,cell-28,60,13,C.white);used.TextYAlignment=Enum.TextYAlignment.Top
+  local used=label(f,"For: "..(#lines>0 and table.concat(lines,"\n       ") or "—"),14,bodyY,cell-28,qtyY-bodyY-6,13,C.white);used.TextYAlignment=Enum.TextYAlignment.Top
+  if phone then fit(used,12) end
   local qty=math.clamp(mallQty[food.Id] or 1,1,math.max(1,room));mallQty[food.Id]=qty
-  local minus=button(f,"−",14,132,44,38,function() mallQty[food.Id]=math.max(1,qty-1);renderMall() end,C.disabled);minus.TextColor3=C.white;minus.TextSize=22
-  local count=label(f,qty.." crate"..(qty>1 and "s" or ""),64,132,cell-128,38,16,C.white);count.TextXAlignment=Enum.TextXAlignment.Center
-  local plus=button(f,"+",cell-58,132,44,38,function() mallQty[food.Id]=math.min(math.max(1,room),qty+1);renderMall() end,C.disabled);plus.TextColor3=C.white;plus.TextSize=22
+  local minus=button(f,"−",14,qtyY,44,rowH,function() mallQty[food.Id]=math.max(1,qty-1);renderMall() end,C.disabled);minus.TextColor3=C.white;minus.TextSize=22
+  local count=label(f,qty.." crate"..(qty>1 and "s" or ""),64,qtyY,cell-128,rowH,phone and 14 or 16,C.white);count.TextXAlignment=Enum.TextXAlignment.Center
+  local plus=button(f,"+",cell-58,qtyY,44,rowH,function() mallQty[food.Id]=math.min(math.max(1,room),qty+1);renderMall() end,C.disabled);plus.TextColor3=C.white;plus.TextSize=22
   local total=qty*stock.Price
-  local buy=button(f,"Buy "..qty.." • $"..total,14,182,cell-28,40,function() command("BuySupplies",food.Id..":"..qty) end)
+  local buy=button(f,"Buy "..qty.." • $"..total,14,buyY,cell-28,phone and rowH or 40,function() command("BuySupplies",food.Id..":"..qty) end)
   if not snapshot.Owner then disabled(buy,"Owner only")
   elseif not stock.NearMall then disabled(buy,"Go to the supply counter")
   elseif carry and not delivering then disabled(buy,"Refill your station crate first")
@@ -308,7 +349,8 @@ renderMall=function()
   local items={}
   for _,food in ipairs(stock.Foods) do local n=carry.Items and carry.Items[food.Id] or (carry.Food==food.Id and carry.Quantity) or 0;if n>0 then table.insert(items,food.Name.." ×"..n) end end
   local f=card("Your delivery","▦",C.gold);f.LayoutOrder=10
-  label(f,table.concat(items,"\n").."\n\nTake the BUS back and drop everything at any backroom shelf.",14,64,cell-28,150,13,C.muted).TextYAlignment=Enum.TextYAlignment.Top
+  local list=label(f,table.concat(items,"\n").."\n\nTake the BUS back and drop everything at any backroom shelf.",14,bodyY,cell-28,mallLayout.CellSize.Y.Offset-bodyY-12,13,C.muted);list.TextYAlignment=Enum.TextYAlignment.Top
+  if phone then fit(list,13) end
  end
  mallContent.CanvasPosition=scroll
 end
@@ -430,7 +472,8 @@ local function renderRanks()
     local f=tile("Top cooks • "..board[1],"","✦",C.gold)
     local lines={}
     for i,row in board[2] do if i>7 then break end;table.insert(lines,(i<=3 and "★ " or "   ")..i..".  "..row.Name.."  •  "..row.Value) end
-    local list=label(f,#lines>0 and table.concat(lines,"\n") or "No meals served yet. Be the first!",14,64,tileWidth-28,118,13,C.white)
+    local list=label(f,#lines>0 and table.concat(lines,"\n") or "No meals served yet. Be the first!",14,isPhone and 46 or 64,tileWidth-28,isPhone and PHONE_TILE-54 or 118,13,C.white)
+    if isPhone then fit(list,13) end
     list.TextYAlignment=Enum.TextYAlignment.Top
    end
   end
@@ -475,7 +518,8 @@ render=function()
   local f2=tile("Check your supplies",(not inShop and "Join a kitchen to view ingredients." or empty>0 and (empty.." ingredient type(s) empty. Refill before cooking.") or low>0 and (low.." ingredient type(s) running low.") or "All cooking stations have ingredients.")..(inShop and " Need more? Take the BUS to the MALL." or ""),"FoodNoodles",empty>0 and C.gold or C.mint)
   if inShop and supplies then
    local parts={};for _,food in ipairs(supplies.Foods) do table.insert(parts,food.Name.." "..tostring(supplies.Front[food.Id] or 0).."/"..tostring(supplies.Back[food.Id] or 0)) end
-   label(f2,"Front / Backroom: "..table.concat(parts,"  •  "),12,138,tileWidth-24,42,12,C.white)
+   local levels=label(f2,"Front / Backroom: "..table.concat(parts,"  •  "),12,isPhone and 100 or 138,tileWidth-24,isPhone and 44 or 42,12,C.white)
+   if isPhone then fit(levels,12) end
   end
   local myShop=tile("My shop","Save or load your favorite shop design. Your money and progress stay current.","Save",C.gold)
   button(myShop,"Save / Load design",12,130,234,34,function() showMyShop=true;content.CanvasPosition=Vector2.zero;render() end)
@@ -575,7 +619,7 @@ elseif currentTab=="Travel" then
     local roleInfo={Chef="Cooks 20% faster",Waiter="+10% on meals they serve",Technician="+$15 shop funds per repair"}
     local memberCard=tile(member.Name,member.Role.." • "..(roleInfo[member.Role] or "Earns coins per successful order"),"♙",C.mint)
     -- Four buttons per row: three roles plus Kick (two taps to confirm).
-    local gap=6;local bw=math.floor((tileWidth-24-gap*3)/4);local by=isCompact and 150 or 144;local bh=isCompact and 52 or 34
+    local gap=6;local bw=math.floor((tileWidth-24-gap*3)/4);local by=isPhone and PHONE_BUTTON_Y or isCompact and 150 or 144;local bh=isPhone and PHONE_BUTTON_H or isCompact and 52 or 34
     for i,spec in ipairs({{"Cook","Chef"},{"Serve","Waiter"},{"Repair","Technician"}}) do
      button(memberCard,spec[1],12+(i-1)*(bw+gap),by,bw,bh,function() command("Role",member.Id..":"..spec[2]) end)
     end
@@ -603,8 +647,9 @@ elseif currentTab=="Travel" then
    local f=tile("Kitchen "..shop.Id.." • "..shop.Count.."/4",shop.Owner~="" and (shop.Owner.."'s kitchen\n"..table.concat(members,", ")) or "Vacant kitchen",current and "✓" or "♙",C.mint)
    local joinButton=button(f,current and "Your crew" or shop.Locked and "Locked" or "Join crew",12,130,234,34,function() if not current then command("Join",shop.Id) end end)
    local half=(tileWidth-36)/2
-   joinButton.Size=UDim2.fromOffset(half,isCompact and 56 or 34);joinButton.Position=UDim2.fromOffset(12,isCompact and 150 or 144)
-   local visit=button(f,"Visit",24+half,isCompact and 150 or 144,half,isCompact and 56 or 34,function() command("StyleVisit",shop.Id) end,C.gold)
+   local rowY,rowH=isPhone and PHONE_BUTTON_Y or isCompact and 150 or 144,isPhone and PHONE_BUTTON_H or isCompact and 56 or 34
+   joinButton.Size=UDim2.fromOffset(half,rowH);joinButton.Position=UDim2.fromOffset(12,rowY)
+   local visit=button(f,"Visit",24+half,rowY,half,rowH,function() command("StyleVisit",shop.Id) end,C.gold)
    if shop.Owner=="" then disabled(visit,"Vacant") end
    if current then disabled(joinButton,"Your kitchen") elseif shop.Owner=="" then disabled(joinButton,"No owner yet") elseif shop.Locked then disabled(joinButton,"Private crew") elseif shop.Count>=4 then disabled(joinButton,"Crew is full") end
   end
@@ -676,29 +721,36 @@ local characterAction=button(panel,"Emote",310,20,80,44,function() command("Emot
 characterAction.Name="CharacterEmote";characterAction.TextColor3=C.white
 resize=function()
  local size=workspace.CurrentCamera.ViewportSize
- local touchLandscape=UIS.TouchEnabled and size.X>size.Y and size.Y<600
- if touchLandscape then
-  isCompact=true
-  local width,height=size.X-24,size.Y-24;characterAction.Position=UDim2.fromOffset(190,8);panel.Size=UDim2.fromOffset(width,height);scale.Scale=1
-  title.Position=UDim2.fromOffset(16,10);title.Size=UDim2.fromOffset(170,28);tagline.Visible=false
-  close.Position=UDim2.fromOffset(width-52,6);close.Size=UDim2.fromOffset(44,44)
+ if phoneView() then
+  -- The tab heading replaces the title in one top bar; cards use two short columns.
+  isCompact=true;isPhone=true
+  local width,height=size.X-24,size.Y-24;panel.Size=UDim2.fromOffset(width,height);scale.Scale=1
+  title.Visible=false;tagline.Visible=false;subtitle.Visible=false
+  close.Position=UDim2.fromOffset(width-50,6);close.Size=UDim2.fromOffset(44,44)
   for i,key in ipairs({"Bank","Coins","Gems"}) do local f=wallets[key].frame
-   f.Position=UDim2.fromOffset(width-326+(i-1)*88,6);f.Size=UDim2.fromOffset(82,48)
+   f.Position=UDim2.fromOffset(width-320+(i-1)*88,4);f.Size=UDim2.fromOffset(82,48)
   end
-  nav.Position=UDim2.fromOffset(12,64);nav.Size=UDim2.fromOffset(136,height-76)
+  characterAction.Position=UDim2.fromOffset(width-408,6);characterAction.Size=UDim2.fromOffset(78,44)
+  heading.Position=UDim2.fromOffset(16,10);heading.Size=UDim2.fromOffset(math.max(120,width-436),36);fit(heading,20,12)
+  nav.Position=UDim2.fromOffset(10,60);nav.Size=UDim2.fromOffset(118,height-66)
   nav.AutomaticCanvasSize=Enum.AutomaticSize.Y;nav.ScrollingDirection=Enum.ScrollingDirection.Y;navLayout.FillDirection=Enum.FillDirection.Vertical
-  for _,b in pairs(tabs) do b.Size=UDim2.fromOffset(128,48);b.NavigationIcon.Visible=false
-   b.NavigationLabel.Position=UDim2.fromOffset(10,0);b.NavigationLabel.Size=UDim2.fromOffset(116,48)
+  navLayout.Padding=UDim.new(0,5)
+  for _,b in pairs(tabs) do b.Size=UDim2.fromOffset(108,40);b.NavigationIcon.Visible=false
+   b.NavigationLabel.Position=UDim2.fromOffset(10,0);b.NavigationLabel.Size=UDim2.fromOffset(96,40)
   end
-  local available=width-176
-  heading.Position=UDim2.fromOffset(160,64);heading.Size=UDim2.fromOffset(available,28)
-  subtitle.Position=UDim2.fromOffset(160,94);subtitle.Size=UDim2.fromOffset(available,36)
-  tileWidth=available-12;layout.CellSize=UDim2.fromOffset(tileWidth,214)
-  content.Position=UDim2.fromOffset(160,136);content.Size=UDim2.fromOffset(available,height-160)
-  message.Position=UDim2.fromOffset(160,height-24);message.Size=UDim2.fromOffset(available,24);reload.Visible=false
+  local available=width-148
+  local columns=available>=420 and 2 or 1
+  tileWidth=math.floor((available-10-(columns-1)*8)/columns)
+  layout.CellPadding=UDim2.fromOffset(8,8);layout.CellSize=UDim2.fromOffset(tileWidth,PHONE_TILE)
+  content.Position=UDim2.fromOffset(138,60);content.Size=UDim2.fromOffset(available,height-86)
+  message.Position=UDim2.fromOffset(138,height-26);message.Size=UDim2.fromOffset(available,22);reload.Visible=false
   if snapshot then render() end
   return
  end
+ isPhone=false
+ title.Visible=true;subtitle.Visible=true;heading.TextScaled=false;heading.TextSize=23
+ local headingLimit=heading:FindFirstChildOfClass("UITextSizeConstraint");if headingLimit then headingLimit:Destroy() end
+ characterAction.Size=UDim2.fromOffset(80,44);navLayout.Padding=UDim.new(0,7);layout.CellPadding=UDim2.fromOffset(12,12)
  title.Size=UDim2.fromOffset(380,32)
  local compact=size.X<720
  isCompact=compact

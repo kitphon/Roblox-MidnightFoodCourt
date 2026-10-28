@@ -40,7 +40,7 @@ Updated 2026-10-24. “Implemented” means present in Studio source; deployment
 | Economy | Personal Coins, premium Gems, owner shop Bank |
 | Monetization | 11 Game Passes, three repeatable Gems products; platform IDs configured |
 | Save | Without a Save Slot each visit starts a fresh shop (Coins, Bank, upgrades, employees, stock and level reset; Gems, purchases and decorations stay). Save Slot unlocks permanently for 150 Gems and keeps shop progress automatically, plus one design Save/Load slot. Earlier 79-Robux pass buyers keep access |
-| Touch layout | On touch devices shop prompts use Roblox's tappable Default style (bell, stations, counter); the KITCHEN button drops the [M] hint and sits bottom-right beside the jump button, leaving the left thumbstick zone clear; the first-shift guide moves beside the FRONT / BACK card when the screen is too short |
+| Touch layout | On touch devices shop prompts use Roblox's tappable Default style (bell, stations, counter); the KITCHEN button drops the [M] hint and sits bottom-right beside the jump button, leaving the left thumbstick zone clear; the first-shift guide moves beside the FRONT / BACK card when the screen is too short; on phone landscape the Kitchen, SHOP, Upgrade and Mall windows use a slim top bar and short multi-column cards with auto-shrinking text |
 | Input/UI | Simplified management navigation, world-first Upgrade/Crew prompts, English fallback plus Thai localization for main management/world actions, keyboard/touch/gamepad prompts where implemented, Shift camera lock, distinct equip states |
 
 ## Current navigation
