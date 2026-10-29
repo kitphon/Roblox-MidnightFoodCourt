@@ -54,11 +54,13 @@ local snapshot,currentTab,busy=nil,"Themes",false
 local categoryUnlockAt=0
 local render,refresh,open,close,preview,restore,beginCameraControls,endCameraControls
 local tabButtons={}
-local categories={"Packs","Gems","Themes","Outfits","Effects","Decor"}
+local categories={"MyLook","Packs","Gems","Themes","Outfits","Effects","Decor"}
 local showMoreStyles=false
 local secondaryCategories={}
-local categoryLabels={Packs="Packs",Gems="GET GEMS",Themes="Themes",Outfits="Outfits",Effects="Effects",Decor="Decor"}
-local categoryAliases={Staff="Outfits",Crew="Outfits",Festivals="Themes",Classic="Themes"}
+local categoryLabels={MyLook="My Look",Packs="Packs",Gems="GET GEMS",Themes="Themes",Outfits="Staff & Crew",Effects="Effects",Decor="Decor"}
+local categoryAliases={Staff="Outfits",Crew="Outfits",Festivals="Themes",Classic="Themes",Look="MyLook"}
+-- Classic catalog kinds worn by the player's own character (bought with Coins) live in My Look.
+local lookKinds={Uniform=true,Hat=true,Glasses=true,Back=true,Effect=true,Emote=true}
 local kindTab={Theme="Themes",StaffStyle="Outfits",ShopEffect="Effects",Decoration="Decor",TeamStyle="Outfits"}
 local previewState
 local prices={}
@@ -73,6 +75,25 @@ local function thumbnail(parent,item,width)
  local slots={}
  if item.Items then for _,id in item.Items do local entry=Catalog.Find(id);if entry.Kind=="Theme" then theme=entry elseif entry.Kind=="Decoration" then slots[entry.Slot]=id end end end
  if item.Kind=="Decoration" then slots[item.Slot]=item.Id end
+ if item.Kind=="PlayerLook" then
+  -- Close-up mannequin wearing the item (front view; back items from behind).
+  local skin,pants=Color3.fromRGB(220,181,144),Color3.fromRGB(38,44,60)
+  local uniform=item.Slot=="Uniform";local onBack=item.Slot=="Back"
+  p("Plinth",Vector3.new(4,.4,4),Vector3.new(0,-.2,0),Color3.fromRGB(28,46,54))
+  p("Legs",Vector3.new(1.8,1.8,.9),Vector3.new(0,.9,0),pants)
+  p("Torso",Vector3.new(2,1.6,1),Vector3.new(0,2.6,0),uniform and Color3.fromRGB(unpack(item.Color)) or Color3.fromRGB(46,64,88))
+  if uniform then p("Apron",Vector3.new(1.6,1.5,.1),Vector3.new(0,2.5,-.55),Color3.fromRGB(unpack(item.Color)):Lerp(Color3.new(1,1,1),.35)) end
+  local head=p("Head",Vector3.new(1.2,1.2,1.2),Vector3.new(0,4,0),skin);head.Shape=Enum.PartType.Ball
+  local target,from=Vector3.new(0,2.6,0),Vector3.new(2.6,3.6,-6.4)
+  for _,w in Renderer.Wearable(model,item,onBack and CFrame.new(0,2.6,0) or CFrame.new(0,4,0),1) do
+   -- Frame the item itself (plus a little of the head/back) at a distance that fits its size.
+   w.Anchored=true;local size=math.max(w.Size.X,w.Size.Y,w.Size.Z)
+   target=w.Position-Vector3.new(0,onBack and .1 or .3,0)
+   from=target+(onBack and Vector3.new(1.6,.8,4) or Vector3.new(1.1,.7,-3.4)).Unit*(size*1.8+1.6)
+  end
+  local camera=Instance.new("Camera");camera.CFrame=CFrame.lookAt(from,target);camera.FieldOfView=uniform and 36 or 30;camera.Parent=v;v.CurrentCamera=camera
+  return
+ end
  p("ShopFloor",Vector3.new(32,1,20),Vector3.zero,Color3.fromRGB(115,98,77))
  p("BackWall",Vector3.new(32,12,.5),Vector3.new(0,6,10),Color3.fromRGB(28,48,51))
  p("LeftWall",Vector3.new(.5,12,20),Vector3.new(-16,6,0),Color3.fromRGB(28,48,51))
@@ -377,11 +398,12 @@ local function renderClassicItems()
   for _,item in snapshot.Items or {} do table.insert(items,item) end
   for _,item in snapshot.Premium or {} do if true then table.insert(items,item) end end
   for _,item in items do
-   local group=item.Kind=="Theme" and "Themes" or item.Kind=="Uniform" and "Outfits" or "Effects"
+   local group=item.Kind=="Theme" and "Themes" or lookKinds[item.Kind] and "MyLook" or "Effects"
    if currentTab~="Classic" and group~=currentTab then continue end
    local thumb=table.clone(item);thumb.CharacterItem=item.Kind=="Uniform" or item.Kind=="Effect" or item.Kind=="Emote"
    thumb.Color=thumb.Color or {255,200,102};thumb.Accent=thumb.Color
-   thumb.Kind=item.Kind=="Uniform" and "StaffStyle" or (item.Kind=="Effect" or item.Kind=="Emote") and "ShopEffect" or item.Kind
+   thumb.Kind=item.Kind=="Uniform" and "PlayerLook" or (item.Kind=="Effect" or item.Kind=="Emote") and "ShopEffect" or (item.Kind=="Hat" or item.Kind=="Glasses" or item.Kind=="Back") and "PlayerLook" or item.Kind
+   thumb.CharacterItem=thumb.CharacterItem or thumb.Kind=="PlayerLook";thumb.Slot=item.Kind
    local f=card(thumb)
    local owned=snapshot.Owned[item.Id]
    local equipped=snapshot.Equipped[item.Kind]==item.Id
@@ -396,7 +418,7 @@ local function renderClassicItems()
    local label=owned and (equipped and "Unequip" or "Equip") or "Buy · "..tostring(price).." "..currency
    if owned and not canEquip then label="Owner only" elseif not owned and not canAfford then label=item.Gems and "Get Gems" or "Need "..price.." "..currency end
    local b=button(f,label,isTheme and 24+half or 12,238,isTheme and half or cardWidth-24,40,function() if not owned and item.Gems and not canAfford then currentTab="Gems";content.CanvasPosition=Vector2.zero;render() else command(owned and "Equip" or "Buy",item.Id) end end,C.gold,enabled==true)
-   b.Name="ClassicAction";itemState(f,b,owned,equipped,item.Gems)
+   b.Name="ClassicAction";itemState(f,b,owned,equipped,price,currency:upper())
    if not owned and item.Gems and not canAfford then b.BackgroundColor3=Color3.fromRGB(155,119,229) end
   end
 
@@ -501,7 +523,7 @@ open=function(tab)
   local backdrop=manage:FindFirstChild("ManagementBackdrop");if backdrop then backdrop.Visible=false end
  end
  categoryUnlockAt=os.clock()+.3
- restore();tab=categoryAliases[tab] or tab;currentTab=table.find(categories,tab) and tab or "Packs";content.CanvasPosition=Vector2.zero
+ restore();tab=categoryAliases[tab] or tab;currentTab=table.find(categories,tab) and tab or "MyLook";content.CanvasPosition=Vector2.zero
  panel.Visible=true;dim.Visible=true;refresh()
 end
 for i,name in ipairs(categories) do

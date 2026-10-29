@@ -1,5 +1,21 @@
 # Change history
 
+## 2026-10-29 — Mesh wearables replace part-built cosmetics
+- User feedback: the part-built hats/glasses/back items looked cheap. All wearables now use textured meshes made with Studio's AI `generate_mesh` (assets published to the user's inventory; IDs in `Catalog.Items[].Mesh`). `StyleRenderer.Wearable` builds one Part + FileMesh `SpecialMesh` from {mesh, texture, native size, scale, offset, turn, optional glow}; wings get a lavender PointLight.
+- Items: Night Shift Cap 150, Cozy Beanie 200, Tall Chef Hat 300, Cat Ear Headband 400 (with bell), Round Glasses 150, Star Shades 450, Delivery Backpack 350, Neon Wings 1200, plus new **Ramen Bowl Hat** 600 and **Boba Tea Backpack** 500. Neon Shades renamed Star Shades. Wearables list before the older Chef Whites / Night Crew uniforms and sparkles in My Look.
+- My Look thumbnails frame each item at a distance based on its size.
+
+## 2026-10-28 — My Look (Coins cosmetics) and visible co-op
+- SHOP opens on a new **My Look** tab for the player's own character: existing Coins uniforms, sparkle effects and emotes (previously at the bottom of Outfits/Effects) plus nine new Coins wearables — Night Shift Cap 150, Cozy Beanie 200, Tall Chef Hat 300, Cat Ear Headband 400, Gold Crown 900, Round Glasses 150, Neon Shades 450, Delivery Backpack 350, Neon Wings 1200 (legacy `Catalog.Items`, kinds Hat/Glasses/Back; prices overridable via `Midnight_Price_<id>`). Executive Chef (Gems) also moved here. Outfits tab renamed **Staff & Crew**.
+- `StyleRenderer.Wearable` builds the wearables from parts; `ShopService.characterLook` welds them to the head/torso on equip and respawn. A Midnight hat hides the avatar's own hat accessories; cap/beanie/chef hat also hide hair, ears/crown are lifted above the hair. Unequip restores the original transparency. New `Equipped` keys Hat/Glasses/Back (default ""). Buy/Equip use the existing server-validated `Buy`/`Equip` commands through Profiles.Mutate.
+- Cards show the Coins price badge (was "PREMIUM PACK") and a close-up mannequin thumbnail.
+- Kitchen menu: **Friends** tab (the Co-op crew list) is back in the main navigation, and Overview starts with a **Play with friends** tile (crew size, how many kitchens are hiring, Invite friends via SocialService, Find a crew). The Co-op tab also starts with the invite tile.
+
+## 2026-10-28 — Teen feedback: guide trail, tutorial text, awning view
+- MidnightCityHUD: a local floor trail of pulsing gold dots follows a PathfindingService route from the player to the current task target (fuse box, radio, stations, shelves, bell, counter, bus stop) whenever it is more than 10 studs away. Targets on walls/counters route to the floor beside them, so the BLACKOUT trail leads through the backroom doorway to the fuse box. Recomputed when the target changes, the player moves 3 studs or every 2 s; up to 28 dots (~70 studs); hidden when the HUD is off.
+- MidnightGameplay: the first-shift guide is 12 px taller and its instruction auto-shrinks (13 → min 9 px) instead of clipping; step 3 now reads "Press F or tap the action button when the white marker is in the gold zone. Practice only: you cannot fail."
+- MidnightGameplay: the storefront awning also fades locally while the camera is inside the shop footprint, so the valance no longer hides guests at the counter.
+
 ## 2026-10-28 — Compact phone menus
 - On touch landscape screens (height < 600) the Kitchen menu, SHOP, Upgrade Desk and Mall supply windows use one slim top bar and short two-column cards (Kitchen/SHOP), two-column upgrade cards and three-column mall cards, so 3–4 cards are visible at once instead of less than one. Previously a single 214–300 px card was taller than the visible area.
 - Kitchen: the tab heading replaces the title in the top bar (subtitle hidden), narrower tab list, 152 px cards; long titles, descriptions and button labels auto-shrink (UITextSizeConstraint, min 9 px). SHOP: Back to Kitchen / Photo mode move into the top bar, 196 px cards with a 70 px preview.

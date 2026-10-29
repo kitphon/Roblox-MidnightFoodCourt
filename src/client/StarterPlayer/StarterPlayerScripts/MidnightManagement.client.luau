@@ -11,7 +11,7 @@ local C={bg=Color3.fromRGB(17,30,38),panel=Color3.fromRGB(28,46,54),mint=Color3.
 local thai=LocalizationService.RobloxLocaleId:lower():sub(1,2)=="th"
 local TH={
  ["KITCHEN  [M]"]="ร้านอาหาร  [M]",["YOUR KITCHEN"]="ร้านของคุณ",["Keep your kitchen running."]="ดูแลร้านให้พร้อมรับลูกค้า",
- ["Overview"]="หน้าหลัก",["Supplies"]="วัตถุดิบ",["Staff"]="พนักงาน",["Upgrades"]="อัปเกรด",["Co-op"]="ทีมร้าน",["Quests"]="ภารกิจ",["More"]="เพิ่มเติม",["Journey"]="ความก้าวหน้า",["Travel"]="เดินทาง",
+ ["Overview"]="หน้าหลัก",["Supplies"]="วัตถุดิบ",["Staff"]="พนักงาน",["Upgrades"]="อัปเกรด",["Co-op"]="ทีมร้าน",["Friends"]="เพื่อน",["Play with friends"]="เล่นกับเพื่อน",["Invite friends"]="ชวนเพื่อน",["Find a crew"]="หาทีมร้าน",["Quests"]="ภารกิจ",["More"]="เพิ่มเติม",["Journey"]="ความก้าวหน้า",["Travel"]="เดินทาง",
  ["Kitchen overview"]="ภาพรวมร้าน",["Your next step, all in one place."]="เลือกสิ่งที่จะทำต่อได้ตรงนี้",["Grow your kitchen"]="ขยายร้านของคุณ",["Spend Shop funds to improve cooking, service and earnings."]="ใช้เงินร้านเพื่อพัฒนาการทำอาหาร บริการ และรายได้",
  ["Play together"]="เล่นด้วยกัน",["Join a kitchen or invite up to 3 friends to yours."]="สมัครเข้าร้านหรือชวนเพื่อนได้สูงสุด 3 คน",["Open shop"]="เปิดร้าน",["Close shop"]="ปิดร้าน",["View supplies"]="ดูวัตถุดิบ",
  ["Find a crew"]="หาทีมร้าน",["Walk to a green CREW circle"]="เดินไปที่วง CREW สีเขียว",["Return to kitchen"]="กลับร้าน",["Owner only"]="เฉพาะเจ้าของร้าน",["Fully upgraded"]="อัปเกรดเต็มแล้ว",
@@ -286,6 +286,28 @@ local function courierTile()
   if not job.NearMall then disabled(b,"Go to the mall supply counter") end
  end
 end
+local selectTab
+-- New players should see co-op right away: invite friends from Roblox or browse open crews.
+local function friendsTile(showBrowse)
+ local mine;for _,shop in ipairs(snapshot.Shops or {}) do if shop.Id==snapshot.ShopId then mine=shop end end
+ local open=0;for _,shop in ipairs(snapshot.Shops or {}) do if shop.Owner~="" and shop.Id~=snapshot.ShopId and not shop.Locked and shop.Count<4 then open+=1 end end
+ local f=tile("Play with friends",(mine and ("Your crew: "..mine.Count.."/4. ") or "")..
+  "Up to 4 players run one kitchen and everyone earns Coins. "..(open>0 and (open.." kitchen(s) are hiring now.") or "Invite a friend to join you."),"♙",C.mint)
+ f.Name="PlayWithFriends"
+ local function invite()
+  task.spawn(function()
+   local Social=game:GetService("SocialService")
+   local ok,can=pcall(function() return Social:CanSendGameInviteAsync(player) end)
+   if ok and can then pcall(function() Social:PromptGameInvite(player) end) else message.Text="Invites are not available right now." end
+  end)
+ end
+ if not showBrowse then button(f,"Invite friends",12,130,234,34,invite).Name="InviteFriends";return f end
+ local half=(tileWidth-36)/2
+ local rowY,rowH=isPhone and PHONE_BUTTON_Y or isCompact and 150 or 144,isPhone and PHONE_BUTTON_H or isCompact and 56 or 34
+ local b=button(f,"Invite friends",12,rowY,half,rowH,invite);b.Name="InviteFriends"
+ local crews=button(f,"Find a crew",24+half,rowY,half,rowH,function() selectTab("Co-op") end,C.gold);crews.Name="FindCrew"
+ return f
+end
 renderMall=function()
  if not snapshot then return end
  local scroll=mallContent.CanvasPosition
@@ -370,7 +392,7 @@ local tabInfo={
  Saves={"Saves","Save","Your saved kitchen","One permanent design slot. Your progress always saves automatically."},
  Overview={"Overview","Home","Kitchen overview","A quick look at your shop and what to do next."},
  Staff={"Staff","♙","Your team","Hire help with Shop funds. Choose jobs for your player crew."},
- ["Co-op"]={"Co-op","♙","Play together","Join a kitchen or invite up to 3 friends to yours."},
+ ["Co-op"]={"Friends","♙","Play together","Join a kitchen or invite up to 3 friends to yours."},
  Travel={"Travel","Bus","Get around town","Walk to a bus stop, then choose where to go."},
  Store={"SHOP","▦","Make it yours","Themes, outfits and effects. Paid with your Coins."},
  Robux={"GET GEMS","♦","Gem shop","Special styles and optional gem packs."},
@@ -381,17 +403,17 @@ local function destination(name)
  if name=="Saves" then showMyShop=true;return "Overview" end
  if name=="Ranks" then return "Journey" end
  if name=="City" then return "Travel" end
- if name=="Co-op" or name=="Stock" then return "Overview" end
+ if name=="Stock" then return "Overview" end
  return name
 end
-local function selectTab(name)
+function selectTab(name)
  closeUpgrade();closeMall()
  if name=="Overview" then showMyShop=false end
  name=destination(name)
  if name=="More" then showMore=not showMore;if snapshot then render() end;return end
  if name=="Store" or name=="Robux" then
   local event=player.PlayerGui:FindFirstChild("OpenStyleShop")
-  if event then panel.Visible=false;dim.Visible=false;event:Fire(name=="Robux" and "Gems" or "Packs");return end
+  if event then panel.Visible=false;dim.Visible=false;event:Fire(name=="Robux" and "Gems" or "MyLook");return end
  end
  if not tabInfo[name] then name="Overview" end
  confirmSaveAction="";confirmSaveUntil=0
@@ -509,6 +531,7 @@ render=function()
   local f=tile(inShop and (isOpen and "Open for business" or "Ready when you are") or "Start your own kitchen",inShop and (isOpen and "Your shift is running. Close temporarily to restock." or "Check ingredients, then open for customers.") or "Choose what you want to do next.","Home",C.mint)
   local b=button(f,inShop and (isOpen and "Close shop" or "Open shop") or "Open my kitchen",12,130,234,34,function() command(inShop and "ToggleShop" or "Home") end)
   if inShop and not snapshot.Owner then disabled(b,"Only the owner can open / close") end
+  friendsTile(true)
   if not inShop then
    local crew=tile("Join another crew","Walk to the green NOW HIRING sign beside any restaurant. You can join a different crew immediately.","♙",C.gold)
    button(crew,"Go to city spawn",12,130,234,34,function() command("Teleport") end)
@@ -640,6 +663,7 @@ elseif currentTab=="Travel" then
   local f=tile("Player crew","New crew members apply at the green circle outside your restaurant. Every member earns coins on successful orders.","2–4",C.gold)
   button(f,"Return to kitchen",12,130,234,34,function() command("Teleport") end)
  elseif currentTab=="Co-op" then
+  friendsTile(false)
   if snapshot.ShopId==0 then local f=tile("Choose a crew","You are visiting the city. Join a kitchen below to start working.","2–4",C.gold) end
   for _,shop in ipairs(snapshot.Shops) do
    local members={};for _,p in ipairs(shop.Members) do table.insert(members,p.Name.." ("..p.Role..")") end
@@ -695,7 +719,7 @@ elseif currentTab=="Travel" then
  localizeTree(gui)
  content.CanvasPosition=scroll
 end
-for i,name in ipairs({"Overview","Staff","Quests","Store","Robux","More","Journey","Travel"}) do
+for i,name in ipairs({"Overview","Co-op","Staff","Quests","Store","Robux","More","Journey","Travel"}) do
  local info=tabInfo[name]
  local destination=name
  local b=button(nav,"",0,0,170,44,function() selectTab(destination) end,C.panel);b.Name="Nav_"..destination;b:SetAttribute("Destination",destination);b.LayoutOrder=i

@@ -415,6 +415,70 @@ keyLabel.Text=nearPrompt and (game.UserInputService.TouchEnabled and "Tap here o
   if emitter then local station=shop and shop:FindFirstChild(Recipes.Station(currentCooking) or "");emitter.Rate=station and a:GetAttribute("CookingStation")==station.Name and 15 or 0 end
  end end
 end)
+-- Floor trail: glowing dots follow a walkable path to the current target (e.g. the fuse box in the backroom),
+-- so new players can find rooms they cannot see. Local-only parts; hidden when close or when the HUD is off.
+task.spawn(function()
+ local Pathfinding=game:GetService("PathfindingService")
+ local path=Pathfinding:CreatePath({AgentRadius=1.5,AgentHeight=5,AgentCanJump=false,WaypointSpacing=2})
+ local trail=Instance.new("Folder");trail.Name="MidnightGuideTrail";trail.Parent=workspace.CurrentCamera
+ local dots={}
+ for i=1,28 do
+  local d=Instance.new("Part");d.Name="GuideDot";d.Shape=Enum.PartType.Cylinder;d.Size=Vector3.new(.12,.9,.9)
+  d.Color=C.gold;d.Material=Enum.Material.Neon;d.Anchored=true;d.CanCollide=false;d.CanQuery=false;d.CanTouch=false
+  d.CastShadow=false;d.Transparency=1;d.Parent=trail;dots[i]=d
+ end
+ local lastTarget,lastFrom,lastAt,points,goal=nil,nil,0,{},nil
+ local function hide() for _,d in dots do d.Transparency=1 end;points={} end
+ while true do
+  local root=player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+  local visible=target and root and target.Parent and gui.Enabled
+   and (root.Position-target.Position).Magnitude>10
+  if not visible then hide();lastTarget=nil
+  else
+   if target~=lastTarget or (root.Position-lastFrom).Magnitude>3 or os.clock()-lastAt>2 then
+    local changed=target~=lastTarget
+    lastTarget,lastFrom,lastAt=target,root.Position,os.clock()
+    -- Targets sit on walls/counters, which pathfinding cannot reach; aim for the floor just beside them.
+    local function route(goal)
+     return pcall(function() path:ComputeAsync(root.Position,goal) end) and path.Status==Enum.PathStatus.Success
+    end
+    if changed or not goal or not route(goal) then
+     goal=nil
+     local toward=(root.Position-target.Position)*Vector3.new(1,0,1)
+     toward=toward.Magnitude>0 and toward.Unit or Vector3.xAxis
+     local params=RaycastParams.new();params.FilterType=Enum.RaycastFilterType.Exclude
+     params.FilterDescendantsInstances={player.Character,trail,target}
+     for _,dir in {toward,Vector3.xAxis,-Vector3.xAxis,Vector3.zAxis,-Vector3.zAxis} do
+      local hit=workspace:Raycast(target.Position+dir*2.5+Vector3.yAxis*2,-Vector3.yAxis*20,params)
+      if hit and route(hit.Position) then goal=hit.Position;break end
+     end
+    end
+    local waypoints=goal and path:GetWaypoints() or {}
+    -- Space dots evenly along the path; skip the first stud or two and stop short of the target.
+    points={};local walked,nextAt,prev=0,2.5,nil
+    for _,w in waypoints do
+     local pos=w.Position
+     if prev then
+      local seg=pos-prev;local len=seg.Magnitude
+      while len>0 and nextAt<=walked+len and #points<#dots do table.insert(points,prev+seg.Unit*(nextAt-walked));nextAt+=2.5 end
+      walked+=len
+     end
+     prev=pos
+    end
+    while #points>0 and (points[#points]-target.Position).Magnitude<4 do table.remove(points) end
+   end
+   local wave=os.clock()*6
+   for i,d in dots do
+    local p=points[i]
+    if p then
+     d.CFrame=CFrame.new(p+Vector3.new(0,.12,0))*CFrame.Angles(0,0,math.pi/2)
+     d.Transparency=.15+.45*(math.sin(wave-i*.6)+1)/2
+    else d.Transparency=1 end
+   end
+  end
+  task.wait(.1)
+ end
+end)
 local activating=false
 action.Activated:Connect(function()
  if not shop and not nearPrompt then

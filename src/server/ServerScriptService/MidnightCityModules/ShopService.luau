@@ -3,6 +3,7 @@ local Bundles=require(script.Parent.MealBundles)
 local Players=game:GetService("Players")
 local RS=game:GetService("ReplicatedStorage")
 local Catalog=require(script.Parent.Catalog)
+local Renderer=require(RS:WaitForChild("MidnightStyle"):WaitForChild("StyleRenderer"))
 local Profiles=require(script.Parent.Profiles)
 local CustomerFlow=require(script.Parent.CustomerFlow)
 local Inventory=require(script.Parent.Inventory)
@@ -94,7 +95,7 @@ local function characterLook(player)
    apron.Color=Color3.fromRGB(unpack(item.Color));apron.CanCollide=false;apron.Massless=true;apron.CFrame=torso.CFrame*CFrame.new(0,-.05,-torso.Size.Z/2-.08);apron.Parent=char
    local weld=Instance.new("WeldConstraint");weld.Part0=torso;weld.Part1=apron;weld.Parent=apron
    local head=char:FindFirstChild("Head")
-   if head then
+   if head and (eq.Hat or "")=="" then
     local hat=Instance.new("Part");hat.Name="MidnightUniform";hat.Size=Vector3.new(1.4,.55,1.4);hat.Color=apron.Color;hat.CanCollide=false;hat.Massless=true;hat.CFrame=head.CFrame*CFrame.new(0,.85,0);hat.Parent=char
     local hw=Instance.new("WeldConstraint");hw.Part0=head;hw.Part1=hat;hw.Parent=hat
    end
@@ -105,6 +106,33 @@ local function characterLook(player)
   if item and root then
    local a=Instance.new("Attachment");a.Name="MidnightEffect";a.Parent=root
    local e=Instance.new("ParticleEmitter");e.Texture="rbxasset://textures/particles/sparkles_main.dds";e.Rate=5;e.Lifetime=NumberRange.new(.5,1);e.Speed=NumberRange.new(.4,1);e.Size=NumberSequence.new(.17);e.Color=ColorSequence.new(Color3.fromRGB(unpack(item.Color)));e.Parent=a
+  end
+ end
+ -- Coins wearables. A Midnight hat hides the avatar's own hat accessories until it is removed; covering hats
+ -- (cap, beanie, chef) also hide hair, open ones (ears, crown) sit on top of the hair instead.
+ for _,acc in ipairs(char:GetChildren()) do
+  local handle=acc:IsA("Accessory") and acc:FindFirstChild("Handle")
+  if handle and handle:GetAttribute("MidnightHiddenHat")~=nil then handle.Transparency=handle:GetAttribute("MidnightHiddenHat");handle:SetAttribute("MidnightHiddenHat",nil) end
+ end
+ local head=char:FindFirstChild("Head");local torso=char:FindFirstChild("UpperTorso") or char:FindFirstChild("Torso")
+ for _,slot in ipairs({"Hat","Glasses","Back"}) do
+  local item=(eq[slot] or "")~="" and Catalog.Find(eq[slot])
+  local anchor=slot=="Back" and torso or head
+  if item and item.Kind==slot and anchor then
+   local scale=slot=="Back" and anchor.Size.X/2 or anchor.Size.Y/1.2
+   local lift=0
+   if slot=="Hat" and not item.CoversHair then for _,acc in ipairs(char:GetChildren()) do
+    local handle=acc:IsA("Accessory") and acc.AccessoryType==Enum.AccessoryType.Hair and acc:FindFirstChild("Handle")
+    if handle then lift=math.max(lift,handle.Position.Y+handle.Size.Y/2-anchor.Position.Y-.95*scale) end
+   end end
+   for _,p in ipairs(Renderer.Wearable(char,item,anchor.CFrame,scale,math.min(lift,1.5*scale))) do
+    p.Name="MidnightUniform";local weld=Instance.new("WeldConstraint");weld.Part0=anchor;weld.Part1=p;weld.Parent=p
+   end
+   if slot=="Hat" then for _,acc in ipairs(char:GetChildren()) do
+    local covered=acc:IsA("Accessory") and (acc.AccessoryType==Enum.AccessoryType.Hat or item.CoversHair and acc.AccessoryType==Enum.AccessoryType.Hair)
+    local handle=covered and acc:FindFirstChild("Handle")
+    if handle then handle:SetAttribute("MidnightHiddenHat",handle.Transparency);handle.Transparency=1 end
+   end end
   end
  end
 end

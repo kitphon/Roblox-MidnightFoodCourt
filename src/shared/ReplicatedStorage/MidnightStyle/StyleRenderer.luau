@@ -226,4 +226,19 @@ function R.Build(model,themeId,slots,parent,name)
  R.BuildMenu(model,themeId,folder)
  return folder
 end
+-- Player-character wearables (Coins items): one part showing the item's textured mesh around `anchor` (head CFrame
+-- for Hat/Glasses, torso CFrame for Back). `s` scales a 1.2-stud R15 head; `lift` raises a hat above avatar hair.
+-- Server welds the part, thumbnails anchor it.
+function R.Wearable(parent,item,anchor,s,lift)
+ local m=item.Mesh;if not m then return {} end
+ local k=(m.Scale or 1)*s;local o=m.Offset or {0,0,0}
+ local p=Instance.new("Part");p.Name="Wearable";p.Size=Vector3.new(m.Size[1],m.Size[2],m.Size[3])*k
+ p.CanCollide=false;p.CanQuery=false;p.CanTouch=false;p.Massless=true;p.CastShadow=false
+ local mesh=Instance.new("SpecialMesh");mesh.MeshType=Enum.MeshType.FileMesh
+ mesh.MeshId="rbxassetid://"..m.Id;mesh.TextureId="rbxassetid://"..m.Texture;mesh.Scale=Vector3.one*k;mesh.Parent=p
+ p.CFrame=anchor*CFrame.new(o[1]*s,o[2]*s+(lift or 0),o[3]*s)*CFrame.Angles(0,math.rad(m.Turn or 0),0)
+ if m.Glow then local light=Instance.new("PointLight");light.Color=col(m.Glow);light.Brightness=1.4;light.Range=7*k;light.Parent=p end
+ p.Parent=parent
+ return {p}
+end
 return R

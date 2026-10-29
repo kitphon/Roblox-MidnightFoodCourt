@@ -62,14 +62,17 @@ local hit=button(cooking,"TimingAction","TOSS [F]",242,30,108,36,timingAction)
 local result=text(cooking,"Quality","Hit the gold zone!",8,56,220,18,12,C.mint)
 local customer=box("CustomerType",300,115,360,28)
 local customerText=text(customer,"Title","",6,2,348,26,13,C.mint)
-local guide=box("FirstShiftGuide",18,475,258,112)
+local guide=box("FirstShiftGuide",18,463,258,124)
 local guideTitle=text(guide,"Step","",9,4,240,24,16,C.gold)
-local guideText=text(guide,"Instruction","",10,28,238,47,13,C.white)
-button(guide,"SkipTraining","Skip",174,80,72,24,function() send("TutorialSkip") end)
+local guideText=text(guide,"Instruction","",10,28,238,62,13,C.white)
+-- Long steps shrink to fit instead of clipping their last line.
+guideText.TextScaled=true;guideText.TextYAlignment=Enum.TextYAlignment.Top
+local guideFit=Instance.new("UITextSizeConstraint");guideFit.MaxTextSize=13;guideFit.MinTextSize=9;guideFit.Parent=guideText
+button(guide,"SkipTraining","Skip",174,94,72,24,function() send("TutorialSkip") end)
 local steps={
  {"1 / 5 • OPEN YOUR SHOP","Walk to the golden bell and open your shop.","StartShift"},
  {"2 / 5 • COOK AN ORDER","Follow the dish icon to its cooking station and interact.",""},
- {"3 / 5 • PRESS F IN GOLD","Watch the moving white marker. Press F or tap the action button once inside the gold zone. This practice try cannot fail.",""},
+ {"3 / 5 • PRESS F IN GOLD","Press F or tap the action button when the white marker is in the gold zone. Practice only: you cannot fail.",""},
  {"4 / 5 • SERVE YOUR GUEST","Carry your finished dish to the serving counter.","Serve"},
  {"5 / 5 • YOUR FIRST UPGRADE","Buy an upgrade at the backroom Upgrade Desk. Your next guest waits for you.",""}
 }
@@ -197,7 +200,7 @@ Run.RenderStepped:Connect(function()
   local portrait=size.X<size.Y
   local gs=guide:FindFirstChild("MobileGuideScale") or Instance.new("UIScale",guide);gs.Name="MobileGuideScale"
   if portrait then
-   guide.Parent=gui;gs.Scale=.9;guide.Position=UDim2.fromOffset(16,math.max(16,size.Y-((state:GetAttribute("Cooking")~="" and state:GetAttribute("Phase")=="Playing") and 124 or 24)-(kitchenButton and kitchenButton.AbsoluteSize.Y or 46)-16-112*.9))
+   guide.Parent=gui;gs.Scale=.9;guide.Position=UDim2.fromOffset(16,math.max(16,size.Y-((state:GetAttribute("Cooking")~="" and state:GetAttribute("Phase")=="Playing") and 124 or 24)-(kitchenButton and kitchenButton.AbsoluteSize.Y or 46)-16-guide.Size.Y.Offset*.9))
   else guide.Parent=root;gs.Scale=guideScale end
   if kitchenButton then
    local active=state:GetAttribute("Cooking")~="" and state:GetAttribute("Phase")=="Playing"
@@ -330,6 +333,11 @@ task.spawn(function()
     local center,size=front:GetAttribute("AwningCenter"),front:GetAttribute("AwningSize")
     local offset=center and size and workspace.CurrentCamera.CFrame.Position-center
     local under=offset and math.abs(offset.X)<size.X/2 and math.abs(offset.Y)<size.Y/2 and math.abs(offset.Z)<size.Z/2
+    -- From inside the shop the valance hangs across the counter and hides the guests, so fade it there too.
+    local floor=model:FindFirstChild("ShopFloor")
+    local inside=floor and math.abs(camera.X-floor.Position.X)<floor.Size.X/2+2 and math.abs(camera.Z-floor.Position.Z)<floor.Size.Z/2
+     and camera.Y<floor.Position.Y+16
+    under=under or inside
     for _,p in front:GetChildren() do
      local i=p:GetAttribute("ChaseIndex")
      local material=power and Enum.Material.Neon or Enum.Material.SmoothPlastic
