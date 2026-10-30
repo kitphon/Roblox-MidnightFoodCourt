@@ -5,6 +5,9 @@ local UIS=game:GetService("UserInputService")
 local CAS=game:GetService("ContextActionService")
 local Tween=game:GetService("TweenService")
 local player=Players.LocalPlayer
+-- Keep obstacle collisions deliberate on touch controls: players may still use
+-- the jump button, but walking into counters or cooking stations must stop them.
+player.AutoJumpEnabled=false
 local state=player:WaitForChild("MidnightState")
 local Recipes=require(RS.MidnightStyle.RecipeCatalog)
 local network=RS.MidnightNetwork

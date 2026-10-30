@@ -49,7 +49,7 @@ function E.Tutorial(player,event)
   if data.TutorialStep==6 and not data.TutorialRewarded then data.TutorialRewarded=true;data.Coins+=50 end
   return true
  end)
- if step==5 then RS.MidnightNetwork.Notice:FireClient(player,"Training complete! +50 Coins on your first completion.") end
+ if step==5 then RS.MidnightNetwork.Notice:FireClient(player,"Training complete! +50 Style Coins on your first completion.") end
 end
 function E.Training(shop)
  local d=shop.Owner and Profiles.Get(shop.Owner);return d and (d.TutorialStep or 1)<=4
@@ -69,7 +69,7 @@ function E.Goal(shop,kind,actor)
  if targets[kind] and g[kind]>=targets[kind] and not g.Paid[kind] and shop.Owner then
   g.Paid[kind]=true
   Profiles.Mutate(shop.Owner,function(d) d.Shop.Bank+=60;return true end)
-  notice(shop,"Team goal complete: "..kind.." • +$60 shop funds")
+  notice(shop,"Team goal complete: "..kind.." • +$60 Kitchen Cash")
  end
 end
 function E.RegularLevel(d)
@@ -203,7 +203,7 @@ function E.Reward(shop,actor,quality,base,score)
  end)
  local nowStars=E.Stars(Profiles.Get(shop.Owner))
  if nowStars>oldStars then
-  notice(shop,"Legend Star ★"..nowStars.."! Meals now earn +"..(nowStars*2).."% • +$150 shop funds")
+  notice(shop,"Legend Star ★"..nowStars.."! Meals now earn +"..(nowStars*2).."% • +$150 Kitchen Cash")
   for p in pairs(shop.Members) do RS.MidnightFeedback:FireClient(p,"LevelUp") end
  end
  if shop.CustomerKind=="Regular" then shop.LastSale.FriendLevel=E.RegularLevel(Profiles.Get(shop.Owner)) end

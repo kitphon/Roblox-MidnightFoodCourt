@@ -29,14 +29,47 @@ local function cue(shop,name)
  for p in pairs(shop.Members) do feedback:FireClient(p,name) end
 end
 local function personal(p) return Service.PlayerData[p] end
+local function eventLevel(shop)
+ local data=own(shop)
+ local level=data and Experience.Tier(data) or 1
+ return math.clamp(level,1,Catalog.Get("EventScareMax",5))
+end
+local function eventInterval(shop)
+ return math.max(Catalog.Get("EventIntervalMinimum",30),Catalog.Get("EventInterval")-(eventLevel(shop)-1)*Catalog.Get("EventIntervalLevelStep",4))
+end
+local function nextDisturbance(shop)
+ local pool=eventLevel(shop)>=2 and {"BLACKOUT","WHISPER","SHADOW"} or {"BLACKOUT","WHISPER"}
+ if not shop.EventBag or #shop.EventBag==0 then
+  for i=#pool,2,-1 do local j=math.random(1,i);pool[i],pool[j]=pool[j],pool[i] end
+  if #pool>1 and pool[1]==shop.LastEvent then pool[1],pool[2]=pool[2],pool[1] end
+  shop.EventBag=pool
+ end
+ local event=table.remove(shop.EventBag,1)
+ shop.LastEvent=event
+ return event
+end
 -- Return a carried meal's ingredients to the kitchen before the player leaves it (call while shop.Owner is still set).
 local function dropHeld(player,shop)
  local pd=personal(player);if not pd then return end
  if shop and pd.Held~="" then Inventory.Refund(shop,pd.Held) end
  pd.Held="";pd.HeldQuality=nil;pd.HeldScore=nil
 end
+local eventPromptSpecs={
+ {"BLACKOUT","FuseBox","Repair"},
+ {"WHISPER","Radio","Silence"},
+ {"SHADOW","Ward","Ward"},
+}
+local function syncEventPrompts(shop)
+ local active=shop.Phase=="Playing" and shop.Event or ""
+ for _,spec in ipairs(eventPromptSpecs) do
+  local part=shop.Model:FindFirstChild(spec[2])
+  local prompt=part and part:FindFirstChild(spec[3])
+  if prompt and prompt:IsA("ProximityPrompt") then prompt.Enabled=active==spec[1] end
+ end
+end
 function Service.Sync(shop)
  if not shop then return end
+ syncEventPrompts(shop)
  Experience.Prepare(shop)
  Style.Apply(shop)
  PreparedMeals.Update(shop)
@@ -49,8 +82,8 @@ function Service.Sync(shop)
    local attrs={Phase=shop.Phase,Time=shop.Time,Cash=shop.Cash,Served=shop.Served,Strikes=shop.Strikes,
     BundleItems=shop.Bundle and table.concat(shop.Bundle.Items,"|") or "",BundleDelivered=shop.Bundle and table.concat((function() local done={};for _,id in shop.Bundle.Items do if shop.Bundle.Done[id] then table.insert(done,id) end end;return done end)(),"|") or "",BundleDone=shop.Bundle and shop.Bundle.Count or 0,OrderExtra=Bundles.Pending(shop)[2] or "",
     Order=shop.Order,Held=pd.Held,Cooking=pd.Cooking,CookEnd=pd.CookEnd,Combo=shop.Combo,
-    Reward=shop.Reward,Patience=shop.Patience,Event=shop.Event,EventLeft=shop.EventLeft,
-    Coins=profile and profile.Coins or 0,Gems=profile and profile.Gems or 0,Bank=data and data.Bank or 0,
+    Reward=shop.Reward,Patience=shop.Patience,Event=shop.Event,EventLeft=shop.EventLeft,EventLevel=shop.EventLevel or eventLevel(shop),
+    Coins=profile and profile.Coins or 0,Gems=profile and profile.Gems or 0,Bank=data and data.Bank or 0,BestShift=profile and profile.Stats and profile.Stats.BestShift or 0,FastestFive=profile and profile.Stats and profile.Stats.FastestFive or 0,
     Members=count(shop),Owner=shop.Owner and shop.Owner.DisplayName or "Vacant",ShopId=shop.Id,
     Message="",OrderUnavailable=Service.OrderUnavailable and Service.OrderUnavailable(shop) or false,Prepared=shop.Prepared,CustomerStage=shop.CustomerStage or "Idle",CustomerName=shop.CustomerName or ""}
    for k,v in pairs(attrs) do state:SetAttribute(k,v) end
@@ -65,7 +98,7 @@ function Service.SyncLobby(player)
  local state=player:FindFirstChild("MidnightState");local d=Profiles.Get(player)
  if not state or not d then return end
  for k,v in pairs({Phase="Lobby",Time=0,Cash=0,Served=0,Strikes=0,Order="",Held="",Cooking="",CookEnd=0,Combo=0,
- BundleItems="",BundleDone=0,OrderExtra="",Reward=0,Patience=1,Event="",EventLeft=1,Coins=d.Coins,Gems=d.Gems,Bank=0,Members=0,Owner="",ShopId=0,Message="",Prepared="",CustomerStage="Idle",CustomerName="",OrderUnavailable=false,SupplyFood="",SupplyQuantity=0,SupplyMode="",CloseReason="",ShopOpen=false,FrontNoodles=0,BackNoodles=0,FrontRice=0,BackRice=0,FrontTea=0,BackTea=0}) do state:SetAttribute(k,v) end
+ BundleItems="",BundleDone=0,OrderExtra="",Reward=0,Patience=1,Event="",EventLeft=1,EventLevel=1,Coins=d.Coins,Gems=d.Gems,Bank=0,BestShift=d.Stats and d.Stats.BestShift or 0,FastestFive=d.Stats and d.Stats.FastestFive or 0,Members=0,Owner="",ShopId=0,Message="",Prepared="",CustomerStage="Idle",CustomerName="",OrderUnavailable=false,SupplyFood="",SupplyQuantity=0,SupplyMode="",CloseReason="",ShopOpen=false,FrontNoodles=0,BackNoodles=0,FrontRice=0,BackRice=0,FrontTea=0,BackTea=0}) do state:SetAttribute(k,v) end
 end
 function Service.SyncPlayer(player)
  local pd=personal(player);local shop=pd and Service.Shops[pd.ShopId]
@@ -159,8 +192,10 @@ local function lights(shop,on)
 end
 local function shadowLights(shop,now)
  shop.ShadowLightLevels=shop.ShadowLightLevels or {}
- -- Slow, partial dimming on the existing shop tick; no independent flashing task.
- local factor=.35+.65*(.5+.5*math.sin((now-shop.EventBegan)*math.pi*1.5))
+ -- Higher restaurant levels deepen and quicken the pulse without adding a separate flashing task.
+ local level=shop.EventLevel or eventLevel(shop)
+ local low=math.max(.1,.42-level*.06)
+ local factor=low+(1-low)*(.5+.5*math.sin((now-shop.EventBegan)*math.pi*(1.15+level*.2)))
  for _,v in ipairs(shop.Model:GetDescendants()) do if v:IsA("PointLight") and v.Name=="ShopLight" then
   if shop.ShadowLightLevels[v]==nil then shop.ShadowLightLevels[v]=v.Brightness end
   v.Enabled=true;v.Brightness=shop.ShadowLightLevels[v]*factor
@@ -252,7 +287,15 @@ local function finish(shop,win)
  Bundles.Clear(shop)
  shop.PartyRemaining=0
  shop.Phase=win and "Won" or "Lost";shop.Event="";shop.Order="";shop.Prepared="";shop.Token+=1
- if win then for p in pairs(shop.Members) do task.spawn(Quests.Track,p,{Shifts=1}) end end
+ for p in pairs(shop.Members) do
+  if win then task.spawn(Quests.Track,p,{Shifts=1}) end
+  Profiles.Mutate(p,function(data)
+   data.Stats=data.Stats or {Served=0,BestShift=0,FastestFive=0}
+   data.Stats.BestShift=math.max(data.Stats.BestShift or 0,shop.Served)
+   if (shop.FiveOrderSeconds or 0)>0 and ((data.Stats.FastestFive or 0)==0 or shop.FiveOrderSeconds<data.Stats.FastestFive) then data.Stats.FastestFive=shop.FiveOrderSeconds end
+   return true
+  end)
+ end
  for p in pairs(shop.Members) do local pd=personal(p);if pd then Inventory.CancelCooking(p,shop);if pd.Held~="" then Inventory.Refund(shop,pd.Held) end;pd.Held="";pd.Cooking="";pd.CookEnd=0 end end
  lights(shop,true);removeCustomer(shop);cue(shop,win and "Win" or "Lose");Service.Sync(shop)
 end
@@ -261,12 +304,15 @@ local function strike(shop)
  if shop.Strikes>=5 then finish(shop,false) end
 end
 local function clearEvent(shop)
- shop.Event="";shop.EventLeft=1;lights(shop,true);shop.Deadline=os.clock()+orderSeconds(shop)
+ shop.Event="";shop.EventLeft=1;shop.EventLevel=eventLevel(shop);lights(shop,true);shop.Deadline=os.clock()+orderSeconds(shop)
  if shop.Phase=="Playing" then customer(shop,false) end
  cue(shop,"Repair")
 end
 local function reward(shop,actor,quality,score)
  shop.Combo+=1;shop.Served+=1
+ if shop.Served==5 and not shop.FiveOrderSeconds then
+  shop.FiveOrderSeconds=math.max(1,math.floor((shop.ShiftDuration or Catalog.Get("ShiftSeconds"))-math.max(0,shop.Ends-os.clock())+.5))
+ end
  Style.Burst(shop)
  local d=shopData(shop);local decor=d and d.Upgrades.Decor or 0
  local city=workspace:FindFirstChild("MidnightCity")
@@ -343,13 +389,13 @@ function Service.StartShift(player)
  if not Inventory.HasStock(shop) then return false,"No ingredients. Buy supplies at the mall and deliver them to the backroom." end
  local resume=shop.Phase=="Closed" and shop.Time>0
  shop.Phase="Playing";shop.CloseReason="";shop.Token+=1
- if not resume then Experience.BeginShift(shop);shop.Time=Catalog.Get("ShiftSeconds");shop.Cash=0;shop.Served=0;shop.Strikes=0;shop.Combo=0;shop.Reward=0 end
+ if not resume then Experience.BeginShift(shop);shop.Time=Catalog.Get("ShiftSeconds");shop.ShiftDuration=shop.Time;shop.Cash=0;shop.Served=0;shop.Strikes=0;shop.Combo=0;shop.Reward=0;shop.FiveOrderSeconds=nil;shop.EventBag={};shop.LastEvent=nil end
  shop.Ends=os.clock()+shop.Time;shop.Event="";shop.Prepared=""
  for member in pairs(shop.Members) do
   local data=personal(member);Inventory.CancelCooking(member,shop)
   data.Held="";data.Cooking="";data.CookEnd=0
  end
- shop.NextEvent=os.clock()+Catalog.Get("EventInterval");shop.EventIndex=0;shop.ChefAt=os.clock();shop.WaiterAt=os.clock()
+ shop.EventLevel=eventLevel(shop);shop.NextEvent=os.clock()+eventInterval(shop);shop.ChefAt=os.clock();shop.WaiterAt=os.clock()
  if shop.Customer then CustomerFlow.Clear(shop) end
  Experience.Tutorial(player,"Open")
  nextOrder(shop);cue(shop,"Start");Service.Sync(shop);return true,resume and "Shop reopened. Shift resumed." or "Shop is open."
@@ -894,7 +940,7 @@ function Service.Command(player,action,id)
  end
  if action=="Deposit" then
   if not shop or shop.Owner~=player then return false,"Owner only" end
-  local ok,msg=Profiles.Mutate(player,function(profile) if profile.Coins<100 then return false,"Need 100 coins" end;profile.Coins-=100;profile.Shop.Bank+=100;return true,"Deposited 100 coins into shop funds (one-way)" end);Service.SyncPlayer(player);return ok,msg
+  local ok,msg=Profiles.Mutate(player,function(profile) if profile.Coins<100 then return false,"Need 100 Style Coins" end;profile.Coins-=100;profile.Shop.Bank+=100;return true,"Converted 100 Style Coins to Kitchen Cash (one-way)" end);Service.SyncPlayer(player);return ok,msg
  end
  if action=="Role" then
   if not shop or shop.Owner~=player then return false,"Owner only" end
@@ -904,7 +950,7 @@ function Service.Command(player,action,id)
   local member=Players:GetPlayerByUserId(tonumber(userId))
   if not member or member==shop.Owner or not shop.Members[member] then return false,"Crew member not found" end
   member:SetAttribute("Role",role)
-  local perks={Chef=" • cook 20% faster",Waiter=" • +10% on meals you serve",Technician=" • +$15 shop funds per repair"}
+  local perks={Chef=" • cook 20% faster",Waiter=" • +10% on meals you serve",Technician=" • +$15 Kitchen Cash per repair"}
   tell(member,"You are now the "..role..(perks[role] or ""))
   return true,member.DisplayName.." assigned as "..role
  end
@@ -929,10 +975,10 @@ function Service.Command(player,action,id)
  local item=Catalog.Find(id);if not item then return false,"Item not found" end
  if action=="Buy" then
   if not item.Kind then return false,"Use the matching menu" end
-  local currency=item.Gems and "Gems" or "Coins";local price=Catalog.Cost(item)
+  local currency=item.Gems and "Gems" or "Coins";local currencyLabel=item.Gems and "Premium Gems" or "Style Coins";local price=Catalog.Cost(item)
   local ok,message=Profiles.Mutate(player,function(profile)
    if profile.Owned[id] then return false,"Already owned" end
-   if profile[currency]<price then return false,"Not enough "..currency end
+   if profile[currency]<price then return false,"Not enough "..currencyLabel end
    profile[currency]-=price;profile.Owned[id]=true;return true,"Purchased "..item.Name
   end)
   Service.SyncPlayer(player);return ok,message
@@ -948,7 +994,7 @@ function Service.Command(player,action,id)
    local level=profile.Shop.Upgrades[id] or 0
    if level>=item.Max then return false,"Maximum level" end
    local price=Catalog.Cost(item,level+1)
-   if profile.Shop.Bank<price then return false,"Not enough shop funds" end
+   if profile.Shop.Bank<price then return false,"Not enough Kitchen Cash" end
    profile.Shop.Bank-=price;profile.Shop.Upgrades[id]=level+1;return true,item.Name.." level "..(level+1)
   end)
   if ok then Experience.Tutorial(player,"Upgrade") end
@@ -959,8 +1005,8 @@ function Service.Command(player,action,id)
   local ok,message=Profiles.Mutate(player,function(profile)
    if profile.Shop.Workers[id] then return false,"Already hired" end
    local price=Catalog.Cost(item)
-   if profile.Shop.Bank<price then return false,"Not enough shop funds" end
-   profile.Shop.Bank-=price;profile.Shop.Workers[id]=true;return true,item.Name.." hired • Shop funds -$"..price
+   if profile.Shop.Bank<price then return false,"Not enough Kitchen Cash" end
+   profile.Shop.Bank-=price;profile.Shop.Workers[id]=true;return true,item.Name.." hired • Kitchen Cash -$"..price
   end)
   refreshWorkers(shop);Service.SyncPlayer(player);return ok,message
  end
@@ -1180,7 +1226,7 @@ function Service.Start()
  for i,model in ipairs(workspace.MidnightShops:GetChildren()) do
   if model:IsA("Model") then
    local id=model:GetAttribute("ShopId")
-   local s={Id=id,Model=model,Members={},Owner=nil,Phase="Ready",Time=300,Cash=0,Served=0,Strikes=0,Combo=0,Reward=0,Order="",Event="",EventLeft=1,Patience=1,Prepared="",Token=0,Locked=false}
+   local s={Id=id,Model=model,Members={},Owner=nil,Phase="Ready",Time=300,Cash=0,Served=0,Strikes=0,Combo=0,Reward=0,Order="",Event="",EventLeft=1,EventLevel=1,Patience=1,Prepared="",Token=0,Locked=false}
    Service.Shops[id]=s;buildCookingStations(model);buildBackroom(s);buildWorldActions(s);buildStorefront(model);require(script.Parent.City).DressTrees(model,"TreeTrunk","TreeCrown");updateOwnerBillboard(s);Inventory.Bind(s)
    local floor,radio,ward=model.ShopFloor,model.Radio,model.Ward
    local counter=model.CounterTop
@@ -1210,12 +1256,13 @@ function Service.Start()
       clearEvent(s)
       if p:GetAttribute("Role")=="Technician" and s.Owner then -- Technician role: repair bonus
        Profiles.Mutate(s.Owner,function(profile) profile.Shop.Bank+=15;return true end)
-       tell(p,"Technician repair bonus • +$15 shop funds")
+       tell(p,"Technician repair bonus • +$15 Kitchen Cash")
       end
       Service.Sync(s)
      end
     end)
    end
+   syncEventPrompts(s)
   end
  end
  task.spawn(function()
@@ -1248,8 +1295,8 @@ function Service.Start()
       -- so an unbanished SHADOW cannot void the last held dish when the shift ends.
       local closingStretch=s.Ends-now<Catalog.Get("EventSeconds")+10
       if s.Phase=="Playing" and s.CustomerStage=="Ordering" and not Service.OrderUnavailable(s) and not Experience.TutorialActive(s) and not closingStretch and now>=s.NextEvent then
-       s.EventIndex=s.EventIndex%3+1;s.Event=({"BLACKOUT","WHISPER","SHADOW"})[s.EventIndex]
-       s.EventBegan=now;s.EventDeadline=now+Catalog.Get("EventSeconds");s.NextEvent=now+Catalog.Get("EventInterval");cue(s,"Danger")
+       s.EventLevel=eventLevel(s);s.Event=nextDisturbance(s)
+       s.EventBegan=now;s.EventDeadline=now+Catalog.Get("EventSeconds");s.NextEvent=now+eventInterval(s);cue(s,"Danger")
        if s.Event=="BLACKOUT" then lights(s,false) elseif s.Event=="SHADOW" then customer(s,true);shadowLights(s,now) end
       end
      end

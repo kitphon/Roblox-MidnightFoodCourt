@@ -85,7 +85,7 @@ local stats=card(235,16,490,94);stats.Name="TopStats"
 local clock=text(stats,"05:00",12,7,110,42,26,C.gold)
 icon(stats,"COIN",130,3,48,48)
 local cash=text(stats,"0",176,3,90,32,24,C.gold)
-text(stats,"SHOP FUNDS",170,36,102,15,10,C.gold)
+text(stats,"KITCHEN CASH",170,36,102,15,10,C.gold)
 local hearts=text(stats,"♥ ♥ ♥ ♥ ♥",278,10,198,36,23,C.red)
 local orderCard=card(18,118,148,190);orderCard.Name="OrderCard";local orderTitle=text(orderCard,"ORDER",8,8,132,23,16,C.mint)
 local changeOrder,orderIconHolder=icon(orderCard,"",2,33,144,104,1.1)
@@ -119,8 +119,9 @@ local result=card(260,210,440,244);result.Name="ShiftResult";result.Visible=fals
 local resultDismissed=false
 local resultTitle=text(result,"",20,10,400,50,32,C.gold)
 local resultCash=text(result,"",20,62,400,40,26,C.mint)
-local resultGoal=text(result,"",20,104,400,24,17,C.gold);resultGoal.Name="NextGoal"
-text(result,"Ring the bell to start a new shift",20,134,400,26,16,C.white)
+local resultRecord=text(result,"",20,101,400,20,14,C.white);resultRecord.Name="ShiftRecord"
+local resultGoal=text(result,"",20,124,400,24,16,C.gold);resultGoal.Name="NextGoal"
+text(result,"Ring the bell to start a new shift",20,150,400,22,15,C.white)
 local acknowledge=Instance.new("TextButton");acknowledge.Name="Acknowledge";acknowledge.Position=UDim2.fromOffset(130,180);acknowledge.Size=UDim2.fromOffset(180,42);acknowledge.BackgroundColor3=C.mint;acknowledge.TextColor3=C.bg;acknowledge.Text="OK";acknowledge.TextSize=20;acknowledge.Font=Enum.Font.GothamBold;acknowledge.BorderSizePixel=0;acknowledge.Parent=result;rounded(acknowledge,10)
 acknowledge.Activated:Connect(function() resultDismissed=true;result.Visible=false end)
 local toast=text(canvas,"",300,330,360,65,38,C.gold);toast.TextTransparency=1
@@ -175,17 +176,45 @@ for i=1,3 do local t=text(stockCard,"",108,23+(i-1)*35,38,36,11,C.muted);t.Name=
 local currentOrder,currentHeld,currentEvent,currentCooking="","","",""
 local lastTier
 local highlight=Instance.new("Highlight");highlight.Name="NextAction";highlight.Enabled=false;highlight.FillColor=C.gold;highlight.FillTransparency=.85;highlight.OutlineColor=C.gold;highlight.DepthMode=Enum.HighlightDepthMode.AlwaysOnTop;highlight.Parent=workspace
+local nearbyCookHighlight=Instance.new("Highlight");nearbyCookHighlight.Name="NearbyCookingStation";nearbyCookHighlight.Enabled=false;nearbyCookHighlight.FillColor=C.mint;nearbyCookHighlight.FillTransparency=.72;nearbyCookHighlight.OutlineColor=C.white;nearbyCookHighlight.OutlineTransparency=.05;nearbyCookHighlight.DepthMode=Enum.HighlightDepthMode.AlwaysOnTop;nearbyCookHighlight.Parent=workspace
+local function promptPosition(prompt)
+ local parent=prompt and prompt.Parent
+ if parent and parent:IsA("Attachment") then return parent.WorldPosition end
+ if parent and parent:IsA("BasePart") then return parent.Position end
+ if parent and parent:IsA("Model") then return parent:GetPivot().Position end
+ return nil
+end
+local function refreshNearbyCookHighlight()
+ local root=player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+ local best,bestDistance
+ if root and shop then
+  for _,name in ipairs(Recipes.Stations) do
+   local station=shop:FindFirstChild(name)
+   local prompt=station and station:FindFirstChild("Cook")
+   local position=prompt and promptPosition(prompt)
+   if prompt and prompt:IsA("ProximityPrompt") and prompt.Enabled and position then
+    local distance=(root.Position-position).Magnitude
+    if distance<=prompt.MaxActivationDistance and (not bestDistance or distance<bestDistance) then
+     best,bestDistance=station,distance
+    end
+   end
+  end
+ end
+ nearbyCookHighlight.Adornee=best
+ nearbyCookHighlight.Enabled=best~=nil
+end
 local targets={BLACKOUT="FuseBox",WHISPER="Radio",SHADOW="Ward"};for _,recipe in Recipes.All do targets[recipe.Id]=recipe.Station end
 local eventIcons={BLACKOUT="FUSE",WHISPER="RADIO",SHADOW="WARD"}
 local eventLabels={BLACKOUT="RESTORE POWER",WHISPER="SILENCE RADIO",SHADOW="BANISH SHADOW"}
 local target,nearPrompt
 local function configurePrompt(p)
  if not p:IsA("ProximityPrompt") then return end
- local native={Toggle=true,TakeStock=true,UpgradePrompt=true,CrewJoinPrompt=true}
- -- Custom prompts draw no tap target, so phones get Roblox's tappable prompt button in the world.
+ local native={Cook=true,Toggle=true,TakeStock=true,UpgradePrompt=true,CrewJoinPrompt=true}
+ -- Every cooking station uses Roblox's native prompt so E/gamepad/touch all expose the same action.
  p.Style=(native[p.Name] or game.UserInputService.TouchEnabled) and Enum.ProximityPromptStyle.Default or Enum.ProximityPromptStyle.Custom
 end
 for _,p in ipairs(shop and shop:GetDescendants() or {}) do configurePrompt(p) end
+shops.DescendantAdded:Connect(configurePrompt)
 local foodTheme=""
 local menuPalette=StyleCatalog.Menu("")
 local foodIndex={};for _,recipe in Recipes.All do foodIndex[recipe.Id]=recipe.Slot end
@@ -271,7 +300,9 @@ local function update()
  if e~=currentEvent then currentEvent=e;changeEvent(eventIcons[e] or "");eventText.Text=eventLabels[e] or ""
   -- Each disturbance has its own sound; the radio static loops until it is silenced.
   if sounds.Static then sounds.Static.Looped=e=="WHISPER";if e~="WHISPER" then sounds.Static:Stop() end end
-  if e=="BLACKOUT" then play("Blackout") elseif e=="WHISPER" then play("Static") elseif e=="SHADOW" then play("Shadow") end
+  local danger=state:GetAttribute("EventLevel") or 1
+  eventText.Text=(eventLabels[e] or "")..(e~="" and ("\nTHREAT Lv."..danger) or "")
+  if e=="BLACKOUT" then play("Blackout",.92+danger*.035) elseif e=="WHISPER" then play("Static",.9+danger*.045) elseif e=="SHADOW" then play("Shadow",.88+danger*.05) end
   if not muted then Tween:Create(sounds.Music,TweenInfo.new(.6),{Volume=e~="" and .04 or .17}):Play() end
  end
  local t=state:GetAttribute("Time") or 0
@@ -282,6 +313,8 @@ local function update()
  eventbar.Size=UDim2.fromScale(state:GetAttribute("EventLeft") or 1,1)
  result.Visible=(phase=="Won" or phase=="Lost") and not resultDismissed;resultTitle.Text=phase=="Won" and "SHIFT COMPLETE ☀" or "SHIFT FAILED"
  resultCash.Text="$"..tostring(state:GetAttribute("Cash") or 0).."  •  "..tostring(state:GetAttribute("Served") or 0).." served"
+ local fastest=state:GetAttribute("FastestFive") or 0
+ resultRecord.Text="BEST SHIFT  "..tostring(state:GetAttribute("BestShift") or 0).."  •  FASTEST 5  "..(fastest>0 and string.format("%d:%02d",math.floor(fastest/60),fastest%60) or "—")
  local level=state:GetAttribute("RestaurantTier") or 1
  local left=math.max(0,(state:GetAttribute("NextRankAt") or 0)-(state:GetAttribute("CareerServed") or 0))
  if left>0 then
@@ -330,7 +363,14 @@ local function update()
  highlight.Adornee=highlightTarget
  highlight.Enabled=highlightTarget~=nil
 end
-state.AttributeChanged:Connect(update);update()
+state.AttributeChanged:Connect(update)
+player:GetAttributeChangedSignal("ShopId"):Connect(function()
+ shop=selectedShop();foodTheme=""
+ refreshNearbyCookHighlight()
+ for _,prompt in ipairs(shop and shop:GetDescendants() or {}) do configurePrompt(prompt) end
+ update()
+end)
+update()
 -- Rain ambience follows the city's Rain Shower event.
 local cityWorld=workspace:WaitForChild("MidnightCity")
 local function weather() if sounds.Rain then if cityWorld:GetAttribute("Event")=="Rain Shower" then if not sounds.Rain.IsPlaying then sounds.Rain:Play() end else sounds.Rain:Stop() end end end
@@ -381,6 +421,7 @@ Run.RenderStepped:Connect(function(dt)
   taskCard.Position=UDim2.fromOffset((centerX-viewport.X/2)/sideScale+480-180*f,618-98*f)
  end
  local root=player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+ refreshNearbyCookHighlight()
  pulse+=dt
 
  if target and root then
@@ -419,7 +460,6 @@ end)
 -- so new players can find rooms they cannot see. Local-only parts; hidden when close or when the HUD is off.
 task.spawn(function()
  local Pathfinding=game:GetService("PathfindingService")
- local path=Pathfinding:CreatePath({AgentRadius=1.5,AgentHeight=5,AgentCanJump=false,WaypointSpacing=2})
  local trail=Instance.new("Folder");trail.Name="MidnightGuideTrail";trail.Parent=workspace.CurrentCamera
  local dots={}
  for i=1,28 do
@@ -427,34 +467,58 @@ task.spawn(function()
   d.Color=C.gold;d.Material=Enum.Material.Neon;d.Anchored=true;d.CanCollide=false;d.CanQuery=false;d.CanTouch=false
   d.CastShadow=false;d.Transparency=1;d.Parent=trail;dots[i]=d
  end
- local lastTarget,lastFrom,lastAt,points,goal=nil,nil,0,{},nil
+ local lastTarget,lastFrom,lastAt,points=nil,nil,0,{}
  local function hide() for _,d in dots do d.Transparency=1 end;points={} end
+ local function positionOf(instance)
+  if not instance then return nil end
+  if instance:IsA("Attachment") then return instance.WorldPosition end
+  if instance:IsA("BasePart") then return instance.Position end
+  if instance:IsA("Model") then return instance:GetPivot().Position end
+  local part=instance:FindFirstAncestorWhichIsA("BasePart");return part and part.Position
+ end
+ local function floorPoint(position,params)
+  local hit=workspace:Raycast(position+Vector3.yAxis*6,-Vector3.yAxis*24,params)
+  return hit and hit.Position or position
+ end
+ local function route(from,targetInstance)
+  local targetPosition=positionOf(targetInstance);if not targetPosition then return {} end
+  local params=RaycastParams.new();params.FilterType=Enum.RaycastFilterType.Exclude
+  params.FilterDescendantsInstances={player.Character,trail,targetInstance}
+  local candidates={targetPosition}
+  local prompt=targetInstance:FindFirstChildWhichIsA("ProximityPrompt",true)
+  if prompt then table.insert(candidates,1,positionOf(prompt.Parent) or targetPosition) end
+  local right,look=Vector3.xAxis,Vector3.zAxis
+  if targetInstance:IsA("BasePart") then right=targetInstance.CFrame.RightVector*Vector3.new(1,0,1);look=targetInstance.CFrame.LookVector*Vector3.new(1,0,1) end
+  local toward=(from-targetPosition)*Vector3.new(1,0,1);toward=toward.Magnitude>0 and toward.Unit or look
+  for _,distance in {1.75,3.25} do
+   for _,direction in {toward,-toward,right,-right,look,-look} do
+    if direction.Magnitude>0 then table.insert(candidates,targetPosition+direction.Unit*distance) end
+   end
+  end
+  local best,bestScore
+  for _,candidate in candidates do
+   local goal=floorPoint(candidate,params)
+   local path=Pathfinding:CreatePath({AgentRadius=1.5,AgentHeight=5,AgentCanJump=false,WaypointSpacing=2})
+   local ok=pcall(function() path:ComputeAsync(from,goal) end)
+   if ok and path.Status==Enum.PathStatus.Success then
+    local waypoints=path:GetWaypoints();local length=0
+    for i=2,#waypoints do length+=(waypoints[i].Position-waypoints[i-1].Position).Magnitude end
+    local score=length+(goal-targetPosition).Magnitude*.2
+    if not bestScore or score<bestScore then bestScore=score;best=waypoints end
+   end
+  end
+  return best or {}
+ end
  while true do
   local root=player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-  local visible=target and root and target.Parent and gui.Enabled
-   and (root.Position-target.Position).Magnitude>10
+  local targetPosition=positionOf(target)
+  local visible=target and targetPosition and root and target.Parent and gui.Enabled and (root.Position-targetPosition).Magnitude>10
   if not visible then hide();lastTarget=nil
   else
-   if target~=lastTarget or (root.Position-lastFrom).Magnitude>3 or os.clock()-lastAt>2 then
-    local changed=target~=lastTarget
+   if target~=lastTarget or (root.Position-lastFrom).Magnitude>2 or os.clock()-lastAt>1.25 then
     lastTarget,lastFrom,lastAt=target,root.Position,os.clock()
-    -- Targets sit on walls/counters, which pathfinding cannot reach; aim for the floor just beside them.
-    local function route(goal)
-     return pcall(function() path:ComputeAsync(root.Position,goal) end) and path.Status==Enum.PathStatus.Success
-    end
-    if changed or not goal or not route(goal) then
-     goal=nil
-     local toward=(root.Position-target.Position)*Vector3.new(1,0,1)
-     toward=toward.Magnitude>0 and toward.Unit or Vector3.xAxis
-     local params=RaycastParams.new();params.FilterType=Enum.RaycastFilterType.Exclude
-     params.FilterDescendantsInstances={player.Character,trail,target}
-     for _,dir in {toward,Vector3.xAxis,-Vector3.xAxis,Vector3.zAxis,-Vector3.zAxis} do
-      local hit=workspace:Raycast(target.Position+dir*2.5+Vector3.yAxis*2,-Vector3.yAxis*20,params)
-      if hit and route(hit.Position) then goal=hit.Position;break end
-     end
-    end
-    local waypoints=goal and path:GetWaypoints() or {}
-    -- Space dots evenly along the path; skip the first stud or two and stop short of the target.
+    local waypoints=route(root.Position,target)
+    -- Space dots evenly along the best reachable route and keep its final access point visible.
     points={};local walked,nextAt,prev=0,2.5,nil
     for _,w in waypoints do
      local pos=w.Position
@@ -465,13 +529,17 @@ task.spawn(function()
      end
      prev=pos
     end
-    while #points>0 and (points[#points]-target.Position).Magnitude<4 do table.remove(points) end
+    local last=waypoints[#waypoints]
+    if last and #points<#dots and (#points==0 or (points[#points]-last.Position).Magnitude>1) then table.insert(points,last.Position) end
    end
    local wave=os.clock()*6
    for i,d in dots do
     local p=points[i]
     if p then
-     d.CFrame=CFrame.new(p+Vector3.new(0,.12,0))*CFrame.Angles(0,0,math.pi/2)
+     local params=RaycastParams.new();params.FilterType=Enum.RaycastFilterType.Exclude;params.FilterDescendantsInstances={player.Character,trail}
+     local floor=workspace:Raycast(p+Vector3.yAxis*3,-Vector3.yAxis*9,params)
+     local placed=floor and floor.Position or p
+     d.CFrame=CFrame.new(placed+Vector3.new(0,.08,0))*CFrame.Angles(0,0,math.pi/2)
      d.Transparency=.15+.45*(math.sin(wave-i*.6)+1)/2
     else d.Transparency=1 end
    end

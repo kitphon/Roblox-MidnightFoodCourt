@@ -12,11 +12,11 @@ local thai=LocalizationService.RobloxLocaleId:lower():sub(1,2)=="th"
 local TH={
  ["KITCHEN  [M]"]="ร้านอาหาร  [M]",["YOUR KITCHEN"]="ร้านของคุณ",["Keep your kitchen running."]="ดูแลร้านให้พร้อมรับลูกค้า",
  ["Overview"]="หน้าหลัก",["Supplies"]="วัตถุดิบ",["Staff"]="พนักงาน",["Upgrades"]="อัปเกรด",["Co-op"]="ทีมร้าน",["Friends"]="เพื่อน",["Play with friends"]="เล่นกับเพื่อน",["Invite friends"]="ชวนเพื่อน",["Find a crew"]="หาทีมร้าน",["Quests"]="ภารกิจ",["More"]="เพิ่มเติม",["Journey"]="ความก้าวหน้า",["Travel"]="เดินทาง",
- ["Kitchen overview"]="ภาพรวมร้าน",["Your next step, all in one place."]="เลือกสิ่งที่จะทำต่อได้ตรงนี้",["Grow your kitchen"]="ขยายร้านของคุณ",["Spend Shop funds to improve cooking, service and earnings."]="ใช้เงินร้านเพื่อพัฒนาการทำอาหาร บริการ และรายได้",
+ ["Kitchen overview"]="ภาพรวมร้าน",["Your next step, all in one place."]="เลือกสิ่งที่จะทำต่อได้ตรงนี้",["Grow your kitchen"]="ขยายร้านของคุณ",["Spend Kitchen Cash to improve cooking, service and earnings."]="ใช้เงินร้านเพื่อพัฒนาการทำอาหาร บริการ และรายได้",
  ["Play together"]="เล่นด้วยกัน",["Join a kitchen or invite up to 3 friends to yours."]="สมัครเข้าร้านหรือชวนเพื่อนได้สูงสุด 3 คน",["Open shop"]="เปิดร้าน",["Close shop"]="ปิดร้าน",["View supplies"]="ดูวัตถุดิบ",
  ["Find a crew"]="หาทีมร้าน",["Walk to a green CREW circle"]="เดินไปที่วง CREW สีเขียว",["Return to kitchen"]="กลับร้าน",["Owner only"]="เฉพาะเจ้าของร้าน",["Fully upgraded"]="อัปเกรดเต็มแล้ว",
  ["More options"]="ตัวเลือกเพิ่ม",["Less options"]="ซ่อนตัวเลือก",["Refresh"]="รีเฟรช",["Working…"]="กำลังดำเนินการ…",["Loading your kitchen…"]="กำลังโหลดร้าน…",
- ["SHOP FUNDS"]="เงินร้าน",["YOUR COINS"]="เหรียญของคุณ",["GEMS"]="เจม",["Daily quests"]="ภารกิจประจำวัน",["Check your supplies"]="ตรวจวัตถุดิบ",["My shop"]="ร้านของฉัน",
+ ["KITCHEN CASH"]="เงินร้าน",["STYLE COINS"]="เหรียญแต่งตัว",["PREMIUM GEMS"]="เจมพรีเมียม",["Daily quests"]="ภารกิจประจำวัน",["Check your supplies"]="ตรวจวัตถุดิบ",["My shop"]="ร้านของฉัน",
  ["SHOP OPEN"]="ร้านเปิดอยู่",["SHOP CLOSED"]="ร้านปิดอยู่",["Player crew"]="ทีมผู้เล่น",["Dining Area"]="พื้นที่รับประทานอาหาร",["Kitchen"]="ครัว",["Service"]="บริการ",["Decor"]="ตกแต่ง",
  ["Start your own kitchen"]="เปิดร้านของตัวเอง",["Open my kitchen"]="เปิดร้านของฉัน",["Join another crew"]="สมัครร้านอื่น",["Go to city spawn"]="ไปจุดเริ่มต้นเมือง",["Choose what you want to do next."]="เลือกสิ่งที่ต้องการทำต่อ"
 }
@@ -99,7 +99,7 @@ local scale=Instance.new("UIScale");scale.Parent=panel
 local title=label(panel,"YOUR KITCHEN",22,16,310,30,24,C.white)
 local tagline=label(panel,"Keep your kitchen running.",22,48,320,20,13,C.muted)
 local wallets={}
-for i,spec in ipairs({{"Bank","SHOP FUNDS",C.gold},{"Coins","YOUR COINS",C.mint},{"Gems","GEMS",Color3.fromRGB(190,166,249)}}) do
+for i,spec in ipairs({{"Bank","KITCHEN CASH",C.gold},{"Coins","STYLE COINS",C.mint},{"Gems","PREMIUM GEMS",Color3.fromRGB(190,166,249)}}) do
  local f=Instance.new("Frame");f.Size=UDim2.fromOffset(150,65);f.Position=UDim2.fromOffset(426+(i-1)*164,17);f.BackgroundColor3=C.panel;f.BorderSizePixel=0;f.Parent=panel;corner(f)
  label(f,spec[2],12,7,130,16,10,C.muted)
  wallets[spec[1]]={frame=f,value=label(f,"—",12,25,130,30,23,spec[3])}
@@ -182,7 +182,7 @@ renderUpgrade=function()
  if not snapshot then return end
  local scroll=upgradeContent.CanvasPosition
  for _,v in upgradeContent:GetChildren() do if v:IsA("GuiObject") then v:Destroy() end end
- upgradeFunds.Text="Shop funds: $"..snapshot.Bank.."    •    Your coins: "..snapshot.Coins
+ upgradeFunds.Text="Kitchen Cash: $"..snapshot.Bank.."    •    Used only to run and upgrade this kitchen"
  local function card(titleText,description,actionText,callback,reason)
   local f=Instance.new("Frame");f.BackgroundColor3=C.panel;f.BorderSizePixel=0;f.Parent=upgradeContent;corner(f)
   local cell=upgradeLayout.CellSize
@@ -195,10 +195,9 @@ renderUpgrade=function()
  end
  for _,item in ipairs(snapshot.UpgradeCatalog or {}) do
   local level=snapshot.Upgrades[item.Id] or 0;local cost=item.Price*(level+1)
-  local reason=level>=item.Max and "Fully upgraded" or not snapshot.Owner and "Owner only" or snapshot.Bank<cost and ("Need Shop $"..cost) or nil
+  local reason=level>=item.Max and "Fully upgraded" or not snapshot.Owner and "Owner only" or snapshot.Bank<cost and ("Need $"..cost.." Kitchen Cash") or nil
   card(item.Name.."  "..level.."/"..item.Max,item.Description,"$"..cost.." • Upgrade",function() command("Upgrade",item.Id) end,reason)
  end
- card("Shop funds","Move 100 personal coins into the shop fund. Shop funds cannot be withdrawn as coins.","Deposit 100 coins",function() command("Deposit") end,not snapshot.Owner and "Owner only" or snapshot.Coins<100 and "Need 100 coins" or nil)
  upgradeContent.CanvasPosition=scroll
 end
 local function icon(parent,symbol,color)
@@ -260,7 +259,7 @@ local function tile(titleText,description,symbol,color)
  return f
 end
 local function describeReward(r)
- local parts={};if r and r.Coins then table.insert(parts,r.Coins.." Coins") end;if r and r.Gems then table.insert(parts,r.Gems.." Gems") end
+ local parts={};if r and r.Coins then table.insert(parts,r.Coins.." Style Coins") end;if r and r.Gems then table.insert(parts,r.Gems.." Premium Gems") end
  return #parts>0 and table.concat(parts," + ") or "—"
 end
 local function duration(seconds)
@@ -279,7 +278,7 @@ end
 local function courierTile()
  local job=snapshot.Courier
  if not job or not job.Eligible then return end
- local f=tile(job.Active and ("Courier • "..job.Food) or "City courier",job.Active and ("Carry this crate to "..job.Owner.."'s backroom bin (Kitchen "..job.ShopId.."). Reward: "..job.Reward.." Coins.") or ("Free crates at the mall supply counter. Deliver one to a kitchen that needs it and earn "..job.Reward.." Coins."),"Bus",C.gold)
+ local f=tile(job.Active and ("Courier • "..job.Food) or "City courier",job.Active and ("Carry this crate to "..job.Owner.."'s backroom bin (Kitchen "..job.ShopId.."). Reward: "..job.Reward.." Style Coins.") or ("Free crates at the mall supply counter. Deliver one to a kitchen that needs it and earn "..job.Reward.." Style Coins."),"Bus",C.gold)
  if job.Active then button(f,"Cancel delivery",12,130,234,34,function() command("CourierCancel") end)
  else
   local b=button(f,"Take a courier crate",12,130,234,34,function() command("CourierTake") end)
@@ -292,7 +291,7 @@ local function friendsTile(showBrowse)
  local mine;for _,shop in ipairs(snapshot.Shops or {}) do if shop.Id==snapshot.ShopId then mine=shop end end
  local open=0;for _,shop in ipairs(snapshot.Shops or {}) do if shop.Owner~="" and shop.Id~=snapshot.ShopId and not shop.Locked and shop.Count<4 then open+=1 end end
  local f=tile("Play with friends",(mine and ("Your crew: "..mine.Count.."/4. ") or "")..
-  "Up to 4 players run one kitchen and everyone earns Coins. "..(open>0 and (open.." kitchen(s) are hiring now.") or "Invite a friend to join you."),"♙",C.mint)
+  "Up to 4 players run one kitchen and everyone earns Style Coins. "..(open>0 and (open.." kitchen(s) are hiring now.") or "Invite a friend to join you."),"♙",C.mint)
  f.Name="PlayWithFriends"
  local function invite()
   task.spawn(function()
@@ -326,12 +325,12 @@ renderMall=function()
   return f
  end
  if not stock or snapshot.ShopId==0 then
-  mallFunds.Text="Your coins: "..snapshot.Coins
-  mallHint.Text="Join or open a kitchen to buy supplies with shop funds."
+  mallFunds.Text="Style Coins: "..snapshot.Coins
+  mallHint.Text="Join or open a kitchen to buy supplies with Kitchen Cash."
   local job=snapshot.Courier
   if job and job.Eligible then
    local f=card(job.Active and ("Courier • "..job.Food) or "City courier","Bus",C.gold)
-   local about=label(f,job.Active and ("Carry this crate to "..job.Owner.."'s backroom (Kitchen "..job.ShopId..").") or ("Take a free crate to a kitchen that needs it and earn "..job.Reward.." Coins."),14,bodyY,cell-28,buyY-bodyY-8,14,C.muted);about.TextYAlignment=Enum.TextYAlignment.Top
+   local about=label(f,job.Active and ("Carry this crate to "..job.Owner.."'s backroom (Kitchen "..job.ShopId..").") or ("Take a free crate to a kitchen that needs it and earn "..job.Reward.." Style Coins."),14,bodyY,cell-28,buyY-bodyY-8,14,C.muted);about.TextYAlignment=Enum.TextYAlignment.Top
    if phone then fit(about,13) end
    local b=button(f,job.Active and "Cancel delivery" or "Take a courier crate",14,buyY,cell-28,phone and rowH or 40,function() command(job.Active and "CourierCancel" or "CourierTake") end)
    if not job.Active and not job.NearMall then disabled(b,"Go to the supply counter") end
@@ -343,7 +342,7 @@ renderMall=function()
  local carried=delivering and (carry.Crates or 1) or 0
  local limit=stock.TripLimit or 1
  local room=math.max(0,limit-carried)
- mallFunds.Text="Shop funds: $"..snapshot.Bank.."    •    Carrying "..carried.."/"..limit.." crates"
+ mallFunds.Text="Kitchen Cash: $"..snapshot.Bank.."    •    Carrying "..carried.."/"..limit.." crates"
  mallHint.Text="1 crate = "..stock.Quantity.." kits • $"..stock.Price.." each. Buy as many kinds as you need, then deliver them to any backroom shelf."
  for i,food in ipairs(stock.Foods) do
   local f=card(food.Name,"Food"..food.Key,Color3.fromRGB(unpack(food.Color)));f.LayoutOrder=i
@@ -365,7 +364,7 @@ renderMall=function()
   elseif not stock.NearMall then disabled(buy,"Go to the supply counter")
   elseif carry and not delivering then disabled(buy,"Refill your station crate first")
   elseif room<=0 then disabled(buy,"Hands full • deliver first")
-  elseif snapshot.Bank<total then disabled(buy,"Need Shop $"..total) end
+  elseif snapshot.Bank<total then disabled(buy,"Need $"..total.." Kitchen Cash") end
  end
  if delivering then
   local items={}
@@ -388,14 +387,14 @@ end
 local tabInfo={
  Journey={"Journey","↑","Your restaurant journey","Reputation, shift goals, house specials and training."},
  Quests={"Quests","✓","Daily quests & rewards","Login streak, daily and weekly goals. Resets at 00:00 UTC."},
- Ranks={"Ranks","✦","Leaderboards","Top cooks by meals served, this week and all time."},
+ Ranks={"Ranks","✦","Leaderboards","Compare lifetime progress, best shifts and time attacks."},
  Saves={"Saves","Save","Your saved kitchen","One permanent design slot. Your progress always saves automatically."},
  Overview={"Overview","Home","Kitchen overview","A quick look at your shop and what to do next."},
- Staff={"Staff","♙","Your team","Hire help with Shop funds. Choose jobs for your player crew."},
+ Staff={"Staff","♙","Your team","Hire help with Kitchen Cash. Choose jobs for your player crew."},
  ["Co-op"]={"Friends","♙","Play together","Join a kitchen or invite up to 3 friends to yours."},
  Travel={"Travel","Bus","Get around town","Walk to a bus stop, then choose where to go."},
- Store={"SHOP","▦","Make it yours","Themes, outfits and effects. Paid with your Coins."},
- Robux={"GET GEMS","♦","Gem shop","Special styles and optional gem packs."},
+ Store={"SHOP","▦","Make it yours","Themes, outfits and effects. Paid with Style Coins."},
+ Robux={"GET GEMS","♦","Gem shop","Special styles use optional Premium Gems."},
  City={"City","☀","Around the city","City events, emotes and a quick trip home."},
  More={"More","…","More options","Rewards, travel and progress."}
 }
@@ -458,10 +457,10 @@ local function renderShopSaves()
      confirmSaveAction="";confirmSaveUntil=0;command(action)
     else confirmSaveAction=action;confirmSaveUntil=os.clock()+12;render() end
    end
-   local access=tile("Shop Save Slot",save.Owned and "Owned forever. Your shop, funds, Coins and level are kept between visits." or "Without it, every visit starts a fresh shop. Unlock once to keep your shop, funds, Coins and level.","Save",C.gold)
-   local buy=button(access,save.Owned and "PERMANENTLY OWNED" or "Unlock • "..save.GemPrice.." Gems",12,130,234,34,function() command("SaveBuyGems") end)
+   local access=tile("Shop Save Slot",save.Owned and "Owned forever. Your Kitchen Cash, Style Coins and level are kept between visits." or "Without it, every visit starts a fresh shop. Unlock once to keep your Kitchen Cash, Style Coins and level.","Save",C.gold)
+   local buy=button(access,save.Owned and "PERMANENTLY OWNED" or "Unlock • "..save.GemPrice.." Premium Gems",12,130,234,34,function() command("SaveBuyGems") end)
    buy.Name="BuySaveSlot"
-   if save.Owned then disabled(buy,"PERMANENTLY OWNED") elseif save.Gems<save.GemPrice then disabled(buy,"Need "..save.GemPrice.." Gems") end
+   if save.Owned then disabled(buy,"PERMANENTLY OWNED") elseif save.Gems<save.GemPrice then disabled(buy,"Need "..save.GemPrice.." Premium Gems") end
    local date=save.HasSave and os.date("!%d %b %Y • %H:%M UTC",save.SavedAt) or "Empty slot"
    local slot=tile(save.HasSave and save.ThemeName.." design" or "Your design slot",save.HasSave and date.."\nTheme, decorations and equipped styles." or "Save your current theme, decorations and equipped styles here.","Save",C.mint)
    local saveButton=button(slot,confirmSaveAction=="SaveDesign" and os.clock()<confirmSaveUntil and "Confirm overwrite" or save.HasSave and "Overwrite saved design" or "Save current design",12,130,234,34,function()
@@ -476,7 +475,7 @@ local function renderShopSaves()
    local resume=tile("Next visit",save.AutoResume and "Your saved design loads automatically when you return." or "Return with your latest design. Your saved slot stays available.","Home",C.gold)
    local auto=button(resume,save.AutoResume and "Auto-load: ON" or "Auto-load: OFF",12,130,234,34,function() command("SaveAutoResume") end);auto.Name="ToggleSaveAutoResume"
    if not save.Owned or not save.HasSave or not snapshot.Owner then disabled(auto,"Save your design first") end
-   tile(save.Owned and "Progress stays safe" or "Fresh start each visit",save.Owned and "Funds, Coins, stock, upgrades, employees and level save automatically. Loading never duplicates currency or supplies." or "Gems, purchased items and decorations always stay. Shop funds, Coins, stock, upgrades, employees and level reset when you leave.","✓",C.mint)
+   tile(save.Owned and "Progress stays safe" or "Fresh start each visit",save.Owned and "Kitchen Cash, Style Coins, stock, upgrades, employees and level save automatically. Loading never duplicates currency or supplies." or "Premium Gems, purchased items and decorations always stay. Kitchen Cash, Style Coins, stock, upgrades, employees and level reset when you leave.","✓",C.mint)
    if save.TestEnabled then
     local test=tile("Studio test","No Robux charged. Saves last only until Stop; cloud saving needs a published game.","Save",C.gold)
     local testButton=button(test,"Test unlock (Studio)",12,130,234,34,function() command("SaveTestUnlock") end);testButton.Name="TestUnlockSaveSlot"
@@ -489,15 +488,29 @@ local function renderRanks()
 
   local r=snapshot.Ranks
   if not r then tile("Loading leaderboards","Please wait a moment.","✦",C.gold) else
-   tile("Your meals served",r.MyWeek.." this week • "..r.MyAll.." all time\n"..(r.Live and "Global boards refresh every few minutes. Crew meals count for everyone in the kitchen." or "Studio preview: ranks players on this server only."),"♙",C.mint)
-   for _,board in {{"This week",r.Weekly},{"All time",r.AllTime}} do
-    local f=tile("Top cooks • "..board[1],"","✦",C.gold)
+   local function timeText(seconds)
+    seconds=math.max(0,math.floor(seconds or 0));return seconds==0 and "No time yet" or string.format("%d:%02d",math.floor(seconds/60),seconds%60)
+   end
+   local fastest=timeText(r.MyFastestFive)
+   tile("Your records",r.MyWeek.." served this week • "..r.MyAll.." all time\nBest shift: "..r.MyBestShift.." • Fastest 5 orders: "..fastest,"♙",C.mint)
+   local function boardCard(title,rows,formatter,color)
+    local f=tile(title,"","✦",color or C.gold)
     local lines={}
-    for i,row in board[2] do if i>7 then break end;table.insert(lines,(i<=3 and "★ " or "   ")..i..".  "..row.Name.."  •  "..row.Value) end
+    for i,row in rows or {} do if i>7 then break end;table.insert(lines,(i<=3 and "★ " or "   ")..i..".  "..row.Name.."  •  "..formatter(row.Value)) end
     local list=label(f,#lines>0 and table.concat(lines,"\n") or "No meals served yet. Be the first!",14,isPhone and 46 or 64,tileWidth-28,isPhone and PHONE_TILE-54 or 118,13,C.white)
     if isPhone then fit(list,13) end
     list.TextYAlignment=Enum.TextYAlignment.Top
    end
+   local number=function(value) return tostring(value) end
+   boardCard("Global • this week",r.Weekly,number,C.gold)
+   boardCard("Global • all time",r.AllTime,number,C.gold)
+   boardCard("Global • best shift",r.BestShift,number,C.mint)
+   boardCard("Global • fastest 5 orders",r.FastestFive,timeText,C.mint)
+   local friends=r.Friends or {}
+   if friends.Loading then tile("Friends records","Loading friend scores… Reopen or refresh this page in a moment.","♙",C.gold) end
+   boardCard("Friends • best shift",friends.BestShift,number,C.mint)
+   boardCard("Friends • fastest 5 orders",friends.FastestFive,timeText,C.mint)
+   if friends.Limited then tile("Friends board","Shows up to 20 friends per refresh to keep DataStore requests safe.","♙",C.muted) end
   end
 
 end
@@ -506,6 +519,8 @@ render=function()
  local scroll=content.CanvasPosition
  clear()
  for key,w in pairs(wallets) do w.value.Text=tostring(snapshot[key] or 0) end
+ local showWallet={Bank=currentTab~="Travel" and currentTab~="Quests",Coins=currentTab=="Travel" or currentTab=="Quests",Gems=currentTab=="Quests" or (currentTab=="Overview" and showMyShop)}
+ for key,w in pairs(wallets) do w.frame.Visible=showWallet[key]==true end
  local info=tabInfo[currentTab] or tabInfo.Overview;heading.Text=info[3];subtitle.Text=info[4]
  for name,b in pairs(tabs) do
   local selected=name==currentTab
@@ -564,7 +579,7 @@ render=function()
    end
    local goals=j.Goals or {}
    for _,goal in {{"Manual","Serve meals yourself",3},{"Perfect","Cook Perfect meals",2},{"Refills","Refill front stock",2}} do
-    tile(goal[2],math.min(goals[goal[1]] or 0,goal[3]).."/"..goal[3].." this shift • +$60 shop funds once per goal.","✓",C.mint)
+    tile(goal[2],math.min(goals[goal[1]] or 0,goal[3]).."/"..goal[3].." this shift • +$60 Kitchen Cash once per goal.","✓",C.mint)
    end
    tile("Food reviews",j.Reviews>0 and string.format("%.1f / 5 stars • %d reviews",j.Rating,j.Reviews) or "Food reviewers visit after training. Timing and quick service matter.","✦",C.gold)
    local signature=tile("Signature Chicken Rice","Unlock at City Hotspot. Replace the middle menu dish with your signature grilled chicken rice.","FoodRice",C.gold)
@@ -583,11 +598,11 @@ render=function()
    end
    if j.Level>=5 then
     local maxed=(j.NextStar or 0)==0
-    tile("Legend Stars ★"..(j.Stars or 0).."/"..(j.MaxStars or 20),maxed and "All Legend Stars earned! Meals earn +"..((j.Stars or 0)*2).."%." or ("Next star at "..j.NextStar.." orders ("..j.Served.." now). Each star: +2% meal value, +$150 shop funds and 40 Coins."),"✦",C.gold)
+    tile("Legend Stars ★"..(j.Stars or 0).."/"..(j.MaxStars or 20),maxed and "All Legend Stars earned! Meals earn +"..((j.Stars or 0)*2).."%." or ("Next star at "..j.NextStar.." orders ("..j.Served.." now). Each star: +2% meal value, +$150 Kitchen Cash and 40 Style Coins."),"✦",C.gold)
    else
     tile("Legend Stars","Reach Kitchen Legend (125 orders) to start earning Legend Stars: +2% meal value each, up to 20.","✦",C.muted)
    end
-   local lesson=tile("First shift training","Open > Cook > Timing > Serve > Upgrade. First completion awards 50 Coins.","Home",C.gold)
+   local lesson=tile("First shift training","Open > Cook > Timing > Serve > Upgrade. First completion awards 50 Style Coins.","Home",C.gold)
    button(lesson,j.TutorialStep>5 and "Replay training" or "Restart training",12,130,234,34,function() command("TutorialReplay") end)
   end
   renderRanks()
@@ -612,7 +627,7 @@ render=function()
   end
   for _,item in ipairs(list) do
    local owned=snapshot.Owned[item.Id];local eq=snapshot.Equipped[item.Kind]==item.Id
-   local currency=item.Gems and " Gems" or " Coins"
+   local currency=item.Gems and " Premium Gems" or " Style Coins"
    local f=tile(item.Name,item.Description,item.Kind=="Theme" and "▦" or item.Kind=="Uniform" and "♙" or item.Kind=="Effect" and "✦" or "♪",item.Color and Color3.fromRGB(unpack(item.Color)) or C.gold)
    local buyButton=button(f,owned and (eq and "Unequip" or "Equip") or tostring(item.Gems or item.Price)..currency,12,130,234,34,function() command(owned and "Equip" or "Buy",item.Id) end)
    if not owned and (item.Gems and snapshot.Gems or snapshot.Coins)<(item.Gems or item.Price) then disabled(buyButton,"Need "..tostring(item.Gems or item.Price)..currency) end
@@ -621,12 +636,12 @@ render=function()
 elseif currentTab=="Travel" then
   local travel=snapshot.Travel
   if travel then
-   tile("CITY SHUTTLE",travel.Riding and "You are riding. Ingredients can travel with you." or travel.AtStop and ("Board here • "..travel.Fare.." Coins per rider") or "Walk to a BUS sign, then choose a destination.","Bus",C.mint)
+   tile("CITY SHUTTLE",travel.Riding and "You are riding. Ingredients can travel with you." or travel.AtStop and ("Board here • "..travel.Fare.." Style Coins per rider") or "Walk to a BUS sign, then choose a destination.","Bus",C.mint)
    for _,stop in ipairs(travel.Stops) do
     local here=travel.Nearest==stop.Id and travel.AtStop
     local f=tile(stop.Name,here and "You are at this stop." or "Shared shuttles carry up to 4 riders.","Bus",C.gold)
-    local rideButton=button(f,here and "CURRENT STOP" or "Ride • "..travel.Fare.." Coins",12,130,234,34,function() if not here then command("Travel",stop.Id) end end)
-    if here then disabled(rideButton,"You are here") elseif travel.Riding then disabled(rideButton,"On the way…") elseif not travel.AtStop then disabled(rideButton,"Go to a bus stop") elseif snapshot.Coins<travel.Fare then disabled(rideButton,"Need "..travel.Fare.." Coins") end
+    local rideButton=button(f,here and "CURRENT STOP" or "Ride • "..travel.Fare.." Style Coins",12,130,234,34,function() if not here then command("Travel",stop.Id) end end)
+    if here then disabled(rideButton,"You are here") elseif travel.Riding then disabled(rideButton,"On the way…") elseif not travel.AtStop then disabled(rideButton,"Go to a bus stop") elseif snapshot.Coins<travel.Fare then disabled(rideButton,"Need "..travel.Fare.." Style Coins") end
    end
   end
  elseif currentTab=="Staff" then
@@ -634,13 +649,13 @@ elseif currentTab=="Travel" then
    local hired=snapshot.Workers[item.Id]
    local descriptions={Chef="Cooks customer orders. Pick up the meal or let your waiter serve.",Waiter="Serves chef meals and offers alternatives for unavailable menus.",Technician="Fixes power, radio and shadow disturbances."}
    local f=tile(item.Name,descriptions[item.Id] or item.Description,item.Id,C.mint)
-   local hireButton=button(f,hired and "EMPLOYED" or "Hire • Shop $"..item.Price,12,130,234,34,function() if not hired then command("Hire",item.Id) end end)
-   if hired then disabled(hireButton,"On your team") elseif not snapshot.Owner then disabled(hireButton,"Owner only") elseif snapshot.Bank<item.Price then disabled(hireButton,"Need Shop $"..item.Price) end
+   local hireButton=button(f,hired and "EMPLOYED" or "Hire • $"..item.Price.." Cash",12,130,234,34,function() if not hired then command("Hire",item.Id) end end)
+   if hired then disabled(hireButton,"On your team") elseif not snapshot.Owner then disabled(hireButton,"Owner only") elseif snapshot.Bank<item.Price then disabled(hireButton,"Need $"..item.Price.." Kitchen Cash") end
   end
   for _,shop in ipairs(snapshot.Shops) do if shop.Id==snapshot.ShopId then
    for _,member in ipairs(shop.Members) do if member.Role~="Owner" then
-    local roleInfo={Chef="Cooks 20% faster",Waiter="+10% on meals they serve",Technician="+$15 shop funds per repair"}
-    local memberCard=tile(member.Name,member.Role.." • "..(roleInfo[member.Role] or "Earns coins per successful order"),"♙",C.mint)
+    local roleInfo={Chef="Cooks 20% faster",Waiter="+10% on meals they serve",Technician="+$15 Kitchen Cash per repair"}
+    local memberCard=tile(member.Name,member.Role.." • "..(roleInfo[member.Role] or "Earns Style Coins per successful order"),"♙",C.mint)
     -- Four buttons per row: three roles plus Kick (two taps to confirm).
     local gap=6;local bw=math.floor((tileWidth-24-gap*3)/4);local by=isPhone and PHONE_BUTTON_Y or isCompact and 150 or 144;local bh=isPhone and PHONE_BUTTON_H or isCompact and 52 or 34
     for i,spec in ipairs({{"Cook","Chef"},{"Serve","Waiter"},{"Repair","Technician"}}) do
@@ -660,7 +675,7 @@ elseif currentTab=="Travel" then
     if not snapshot.Owner then disabled(kick,"Kick") end
    end end
   end end
-  local f=tile("Player crew","New crew members apply at the green circle outside your restaurant. Every member earns coins on successful orders.","2–4",C.gold)
+  local f=tile("Player crew","New crew members apply at the green circle outside your restaurant. Every member earns Style Coins on successful orders.","2–4",C.gold)
   button(f,"Return to kitchen",12,130,234,34,function() command("Teleport") end)
  elseif currentTab=="Co-op" then
   friendsTile(false)

@@ -1,5 +1,23 @@
 # Change history
 
+## 2026-10-30 — Optional ConfigService fallbacks no longer spam the server log
+- `Catalog.Get` now stores a missing optional config as an explicit `false` sentinel instead of the Lua `condition and false or value` idiom, which evaluates back to `nil`. Missing keys are looked up once per server rather than every caller tick; configured keys retain `GetValueChangedSignal` and real-time snapshot refresh behavior.
+
+## 2026-10-30 — Sync bridge ignores late Studio load noise until the scene is stable
+- The Studio bridge now remains in `warming-up` until Edit mode has been quiet for eight seconds. Load-time property events extend the warm-up instead of permanently setting `SceneDirty`; after the guard arms, any Edit scene/property change still sets `SceneDirty` exactly as before. This fixes repeated false commit blocks immediately after opening an unchanged place.
+
+## 2026-10-29 — Mobile interruption prompts no longer stick on screen
+- The world prompts for FuseBox, Radio and Ward are now disabled unless the matching BLACKOUT, WHISPER or SHADOW interruption is active during a shift. This prevents the native mobile `Banish Shadow` button (and the other repair buttons) from appearing while no matching event exists; desktop interaction validation remains unchanged.
+
+## 2026-10-29 — Mobile characters stop at counters and cooking stations
+- `MidnightGameplay` disables Roblox player auto-jump. Walking into collidable counters, cooking stations or similar shop fixtures now stops the character instead of automatically jumping/climbing onto them; the normal touch Jump button remains available for deliberate jumps.
+
+## 2026-10-29 — Feedback pass: clearer currency, escalating events, records and guide routing
+- Currency presentation now calls the three existing balances **Kitchen Cash** (run/upgrade the current kitchen), **Style Coins** (travel and ordinary cosmetics) and **Premium Gems** (optional special cosmetics/save unlock). Kitchen only shows the balance relevant to the current tab; SHOP shows contextual balances. The Upgrade Desk no longer advertises the one-way Coins-to-Bank conversion. Profile field names and ownership are unchanged, so this is migration-free.
+- Restaurant interruptions use a shuffled bag with no adjacent repeat instead of the fixed BLACKOUT → WHISPER → SHADOW sequence. Lv.1 uses BLACKOUT/WHISPER; Lv.2+ adds SHADOW. Higher levels shorten the configurable interval down to a configurable minimum and deepen/quicken SHADOW lighting; the HUD shows `THREAT Lv.N`. New balance keys use the existing ConfigService-backed Catalog.
+- Journey rankings now include global Best Shift, global Fastest 5 Orders and corresponding Friends boards. Completed shifts persist the best served count and fastest first five orders in `Stats`; OrderedDataStores publish both records. Friend scores load asynchronously and are capped by configurable `FriendLeaderboardLimit` (20 default). Shift Complete shows personal records.
+- The gold task trail now recomputes the shortest reachable access route around wall/counter targets, projects every dot to the floor and keeps the final access point visible. HUD changes its shop reference when `ShopId` changes, fixing trails/highlights that could continue pointing at a previous crew's kitchen.
+
 ## 2026-10-29 — Mesh wearables replace part-built cosmetics
 - User feedback: the part-built hats/glasses/back items looked cheap. All wearables now use textured meshes made with Studio's AI `generate_mesh` (assets published to the user's inventory; IDs in `Catalog.Items[].Mesh`). `StyleRenderer.Wearable` builds one Part + FileMesh `SpecialMesh` from {mesh, texture, native size, scale, offset, turn, optional glow}; wings get a lavender PointLight.
 - Items: Night Shift Cap 150, Cozy Beanie 200, Tall Chef Hat 300, Cat Ear Headband 400 (with bell), Round Glasses 150, Star Shades 450, Delivery Backpack 350, Neon Wings 1200, plus new **Ramen Bowl Hat** 600 and **Boba Tea Backpack** 500. Neon Shades renamed Star Shades. Wearables list before the older Chef Whites / Night Crew uniforms and sparkles in My Look.

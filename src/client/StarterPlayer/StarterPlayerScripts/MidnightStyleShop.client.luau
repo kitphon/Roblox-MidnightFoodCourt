@@ -59,7 +59,7 @@ local showMoreStyles=false
 local secondaryCategories={}
 local categoryLabels={MyLook="My Look",Packs="Packs",Gems="GET GEMS",Themes="Themes",Outfits="Staff & Crew",Effects="Effects",Decor="Decor"}
 local categoryAliases={Staff="Outfits",Crew="Outfits",Festivals="Themes",Classic="Themes",Look="MyLook"}
--- Classic catalog kinds worn by the player's own character (bought with Coins) live in My Look.
+-- Classic catalog kinds worn by the player's own character (bought with Style Coins) live in My Look.
 local lookKinds={Uniform=true,Hat=true,Glasses=true,Back=true,Effect=true,Emote=true}
 local kindTab={Theme="Themes",StaffStyle="Outfits",ShopEffect="Effects",Decoration="Decor",TeamStyle="Outfits"}
 local previewState
@@ -412,13 +412,14 @@ local function renderClassicItems()
    if isTheme then button(f,"Preview",12,238,half,40,function() preview(classicItem(item.Id)) end) end
    local price=item.Gems or item.Price or 0
    local currency=item.Gems and "Gems" or "Coins"
+   local currencyLabel=item.Gems and "Premium Gems" or "Style Coins"
    local canAfford=(snapshot[currency] or 0)>=price
    local canEquip=not isTheme or snapshot.Owner
    local enabled=owned and canEquip or not owned and (canAfford or item.Gems~=nil)
-   local label=owned and (equipped and "Unequip" or "Equip") or "Buy · "..tostring(price).." "..currency
-   if owned and not canEquip then label="Owner only" elseif not owned and not canAfford then label=item.Gems and "Get Gems" or "Need "..price.." "..currency end
+   local label=owned and (equipped and "Unequip" or "Equip") or "Buy · "..tostring(price).." "..currencyLabel
+   if owned and not canEquip then label="Owner only" elseif not owned and not canAfford then label=item.Gems and "Get Gems" or "Need "..price.." "..currencyLabel end
    local b=button(f,label,isTheme and 24+half or 12,238,isTheme and half or cardWidth-24,40,function() if not owned and item.Gems and not canAfford then currentTab="Gems";content.CanvasPosition=Vector2.zero;render() else command(owned and "Equip" or "Buy",item.Id) end end,C.gold,enabled==true)
-   b.Name="ClassicAction";itemState(f,b,owned,equipped,price,currency:upper())
+   b.Name="ClassicAction";itemState(f,b,owned,equipped,price,currencyLabel:upper())
    if not owned and item.Gems and not canAfford then b.BackgroundColor3=Color3.fromRGB(155,119,229) end
   end
 
@@ -428,7 +429,9 @@ render=function()
  local scroll=content.CanvasPosition
  for _,f in content:GetChildren() do if f:IsA("GuiObject") then f:Destroy() end end
  hint.Text=snapshot.Sandbox and "Studio test: no Robux charged. Test purchases reset after Stop." or "Preview freely. Your collection stays with your account."
- balance.Text=tostring(snapshot.Gems).." Gems   ·   "..tostring(snapshot.Coins).." Coins"
+ if currentTab=="Gems" then balance.Text=tostring(snapshot.Gems).." Premium Gems"
+ elseif currentTab=="MyLook" then balance.Text=tostring(snapshot.Coins).." Style Coins"
+ else balance.Text=tostring(snapshot.Coins).." Style Coins   ·   "..tostring(snapshot.Gems).." Premium Gems" end
  for name,b in pairs(tabButtons) do
   local selected=name==currentTab
   b.Visible=not secondaryCategories[name] or showMoreStyles or selected
@@ -456,7 +459,7 @@ render=function()
   end
  elseif currentTab=="Gems" then
   for _,product in snapshot.Products do
-   local f=card({Id=product.Id,Name=product.Name,Kind="ShopEffect",Color={184,160,246},Description="Choose exactly what you want. Gems buy cosmetic items."})
+   local f=card({Id=product.Id,Name=product.Name,Kind="ShopEffect",Color={184,160,246},Description="Optional Premium Gems buy special cosmetic items."})
    priceButton(f,product,12,238,cardWidth-24,false)
   end
  elseif currentTab=="Visit" then
@@ -472,9 +475,9 @@ render=function()
    local f=card(item)
    local equipped=item.Kind=="Decoration" and snapshot.Style.DecorSlots[item.Slot]==item.Id or eq[item.Kind]==item.Id
    button(f,"Preview",12,238,(cardWidth-36)/2,40,function() preview(item) end)
-   local currency=item.Coins~=nil and "Coins" or "Gems"
+   local currency=item.Coins~=nil and "Coins" or "Gems";local currencyLabel=currency=="Coins" and "Style Coins" or "Premium Gems"
    local price=item[currency];local affordable=(snapshot[currency] or 0)>=price
-   local label=own[item.Id] and (equipped and (item.Kind=="Decoration" and "Remove" or "Unequip") or item.Kind=="Decoration" and "Place · "..item.Slot or "Equip") or not affordable and (currency=="Gems" and "Get Gems" or "Need "..price.." Coins") or "Buy · "..price.." "..currency
+   local label=own[item.Id] and (equipped and (item.Kind=="Decoration" and "Remove" or "Unequip") or item.Kind=="Decoration" and "Place · "..item.Slot or "Equip") or not affordable and (currency=="Gems" and "Get Gems" or "Need "..price.." Style Coins") or "Buy · "..price.." "..currencyLabel
    local enabled=(own[item.Id] and snapshot.Owner or not own[item.Id] and (affordable or currency=="Gems"))==true
    local b=button(f,label,24+(cardWidth-36)/2,238,(cardWidth-36)/2,40,function()
     if not own[item.Id] and not affordable and currency=="Gems" then currentTab="Gems";content.CanvasPosition=Vector2.zero;render()
@@ -482,7 +485,7 @@ render=function()
     elseif item.Kind=="Decoration" and equipped then command("StylePlace",item.Slot..":")
     else command("StyleEquip",item.Id) end
    end,C.gold,enabled)
-   itemState(f,b,own[item.Id],equipped,price,currency:upper())
+   itemState(f,b,own[item.Id],equipped,price,currencyLabel:upper())
    b.Name="ItemAction_"..item.Id
    if own[item.Id] and not snapshot.Owner then b.Text="Owned · owner only"
    elseif not own[item.Id] and not affordable and currency=="Gems" then b.BackgroundColor3=Color3.fromRGB(155,119,229);b.TextColor3=C.bg end

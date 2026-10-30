@@ -22,7 +22,7 @@ local function copy(t)
 end
 Profiles.Copy=copy
 local function new()
- return {Version=2,StylePacks={},UseTeamStyle=true,Coins=Catalog.Get("StarterCoins"),Gems=0,Owned={},Equipped={Theme="",Uniform="",Effect="",Emote="",StaffStyle="",ShopEffect="",TeamStyle="",Hat="",Glasses="",Back=""},Shop={DecorSlots={},Bank=Catalog.Get("StarterBank"),Upgrades={Kitchen=0,Service=0,Decor=0,Space=0},Workers={}},Receipts={}}
+ return {Version=2,StylePacks={},UseTeamStyle=true,Coins=Catalog.Get("StarterCoins"),Gems=0,Owned={},Equipped={Theme="",Uniform="",Effect="",Emote="",StaffStyle="",ShopEffect="",TeamStyle="",Hat="",Glasses="",Back=""},Shop={DecorSlots={},Bank=Catalog.Get("StarterBank"),Upgrades={Kitchen=0,Service=0,Decor=0,Space=0},Workers={}},Stats={Served=0,BestShift=0,FastestFive=0},Receipts={}}
 end
 local function clean(d)
  if type(d)~="table" then d=new() end
@@ -31,6 +31,7 @@ local function clean(d)
  for k,v in pairs(defaults.Equipped) do if d.Equipped[k]==nil then d.Equipped[k]=v end end
  for k,v in pairs(defaults.Shop) do if d.Shop[k]==nil then d.Shop[k]=v end end
  for k,v in pairs(defaults.Shop.Upgrades) do if type(d.Shop.Upgrades[k])~="number" then d.Shop.Upgrades[k]=v end end
+ for k,v in pairs(defaults.Stats) do if type(d.Stats[k])~="number" then d.Stats[k]=v end end
  return d
 end
 function Profiles.MergeReceipts(candidate,old)

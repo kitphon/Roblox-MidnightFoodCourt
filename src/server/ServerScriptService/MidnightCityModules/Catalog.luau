@@ -46,10 +46,27 @@ Catalog.Premium={
  {Id="premium_neon",Name="Neon District",Kind="Theme",Gems=100,Color={64,38,118},Description="Violet theme with electric blue lamps"},
  {Id="premium_chef",Name="Executive Chef",Kind="Uniform",Gems=80,Color={42,39,35},Description="Black and gold chef uniform"}
 }
-Catalog.Defaults={StarterCoins=500,StarterBank=500,ShiftSeconds=300,CookSeconds=3,OrderSeconds=40,ServeReward=35,EventInterval=45,EventSeconds=20,WorkerChefSeconds=9,WorkerWaiterSeconds=6,WorkerTechSeconds=8,CityEventSeconds=90,CityNightHour=23}
+Catalog.Defaults={StarterCoins=500,StarterBank=500,ShiftSeconds=300,CookSeconds=3,OrderSeconds=40,ServeReward=35,EventInterval=45,EventIntervalMinimum=30,EventIntervalLevelStep=4,EventSeconds=20,EventScareMax=5,FriendLeaderboardLimit=20,WorkerChefSeconds=9,WorkerWaiterSeconds=6,WorkerTechSeconds=8,CityEventSeconds=90,CityNightHour=23}
 local snapshot
+local cached={}
+local watched={}
 function Catalog.Get(key,fallback)
- local value=snapshot and snapshot:GetValue("Midnight_"..key)
+ local value
+ if snapshot then
+  local known=cached[key]
+  if known==nil then
+   local configKey="Midnight_"..key
+   value=snapshot:GetValue(configKey)
+   if value==nil then cached[key]=false else cached[key]=value end
+   -- Missing optional keys use their fallback for this server. Subscribing a
+   -- missing key makes Studio warn again on every snapshot refresh.
+   if value~=nil and not watched[key] then
+    watched[key]=snapshot:GetValueChangedSignal(configKey):Connect(function(updated)
+     if updated==nil then cached[key]=false else cached[key]=updated end
+    end)
+   end
+  elseif known~=false then value=known end
+ end
  if typeof(value)=="number" and value==value then return math.clamp(value,0,1000000) end
  return fallback or Catalog.Defaults[key]
 end
@@ -57,7 +74,13 @@ function Catalog.Start()
  if game.GameId==0 then return end
  task.spawn(function()
   local ok,s=pcall(function() return game:GetService("ConfigService"):GetConfigAsync() end)
-  if ok then snapshot=s;s.UpdateAvailable:Connect(function() pcall(function() s:Refresh() end) end) end
+  if ok then
+   snapshot=s;cached={};watched={}
+   -- Refreshing can fire frequently in Studio. Keep the per-key cache and let
+   -- GetValueChangedSignal update only values that actually changed; clearing
+   -- every cached miss here caused missing optional keys to warn every tick.
+   s.UpdateAvailable:Connect(function() pcall(function() s:Refresh() end) end)
+  end
  end)
 end
 function Catalog.Find(id)

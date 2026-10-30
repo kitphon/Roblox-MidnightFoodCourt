@@ -4,7 +4,9 @@ return function(plugin, config)
  local Run=game:GetService("RunService")
  local Editor=game:GetService("ScriptEditorService")
  if game.PlaceId~=config.placeId or game.GameId~=config.gameId then return end
- local control={Stopped=false,Paused=false,SceneDirty=false,State="waiting",Connections={}}
+ local control={Stopped=false,Paused=false,SceneDirty=false,SceneArmed=false,State="waiting",Connections={}}
+ local sceneQuietSeconds=config.sceneQuietSeconds or 8
+ local sceneLastChange=os.clock()
  local toolbar=plugin:CreateToolbar("Midnight Development")
  local button=toolbar:CreateButton("MidnightSyncStatus","Pause / resume repository script sync","")
  local stopButton=toolbar:CreateButton("StopMidnightSync","Stop sync and restore prior HTTP setting","")
@@ -25,7 +27,16 @@ return function(plugin, config)
   return ok and value or object.Source
  end
  local function dirty()
-  if not Run:IsRunning() then control.SceneDirty=true end
+  if Run:IsRunning() then return end
+  if control.SceneArmed then
+   control.SceneDirty=true
+  else
+   -- Studio can apply late load-time properties after plugins start. Keep the
+   -- guard blocked until the Edit scene has been quiet, then arm it. This
+   -- prevents a freshly opened, unchanged place from becoming permanently
+   -- dirty while preserving strict detection for subsequent user edits.
+   sceneLastChange=os.clock()
+  end
  end
  local function watch(node)
   if node:IsA("LuaSourceContainer") then return end
@@ -56,6 +67,18 @@ return function(plugin, config)
  table.insert(control.Connections,button.Click:Connect(function()
   control.Paused=not control.Paused;state(control.Paused and "paused" or "waiting")
  end))
+ task.spawn(function()
+  state("warming-up","Waiting for the Edit scene to settle")
+  while not control.Stopped and not control.SceneArmed do
+   if Run:IsRunning() then sceneLastChange=os.clock() end
+   if not Run:IsRunning() and os.clock()-sceneLastChange>=sceneQuietSeconds then
+    control.SceneArmed=true
+    state("waiting")
+    break
+   end
+   task.wait(1)
+  end
+ end)
  local function normalize(value)
   local text=value:gsub("\r\n","\n"):gsub("\r","\n")
   return (text:gsub("\n+$","")).."\n"
@@ -64,6 +87,7 @@ return function(plugin, config)
   if control.Stopped then return end
   if game.PlaceId~=config.placeId or game.GameId~=config.gameId then control.Stop();return end
   if control.Paused then state("paused");return end
+  if not control.SceneArmed then state("warming-up","Waiting for the Edit scene to settle");return end
   local running=Run:IsRunning()
   local request={placeId=game.PlaceId,gameId=game.GameId,running=running,sceneDirty=control.SceneDirty,audit=control.Audit or 0,scripts={}}
   if not running then
