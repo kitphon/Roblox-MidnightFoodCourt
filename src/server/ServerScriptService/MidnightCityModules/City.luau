@@ -143,17 +143,29 @@ function City.Route(from,to)
  return points
 end
 local function routeLength(from,points) local total,last=0,from;for _,p in points do total+=(p-last).Magnitude;last=p end;return total end
--- Runtime town dressing: lit windows, trim, door lighting, rooftop clutter and one signature prop per building.
+-- Runtime town dressing: lit windows, trim, door lighting, rooftop clutter and each landmark's signature silhouette.
 local TREE_WALK_CLEARANCE=3.5 -- trunk distance from a road/sidewalk edge: base bushes reach 3.1 studs from the trunk
 local TREE_BENCH_CLEARANCE=4 -- trunk distance from a bench seat edge (base bushes included)
 local STREET_LIGHT_MIN_GAP=8 -- closest a city lamp may stand to a shop street light along the curb
 local accents={APARTMENTS={255,150,80},["CORNER MARKET"]={110,220,120},["CITY CLINIC"]={120,235,200},["LATE SHIFT OFFICE"]={110,160,255},["BUS TERMINAL"]={255,200,70}}
+-- Landmark identity: every landmark shares the same 60x27x25 scene box, so each gets its own facade, roof colour,
+-- window light and which generic roof items fit around its signature rooftop structure.
+local looks={
+ APARTMENTS={Body={124,66,52},Material=Enum.Material.Brick,Roof={58,40,36},Awning=true,RoofKit={AC=true}},
+ ["CORNER MARKET"]={Body={196,184,158},Material=Enum.Material.Concrete,Roof={34,96,62},RoofKit={AC=true,AC2=true,Antenna=true}},
+ ["CITY CLINIC"]={Body={214,222,222},Roof={176,186,188},RoofKit={AC=true},Windows={{150,215,200},{170,200,230},{200,220,215}}},
+ ["LATE SHIFT OFFICE"]={Body={44,60,86},Material=Enum.Material.Glass,Roof={28,32,40},Awning=true,RoofKit={AC=true},Windows={{140,180,235},{110,150,215},{190,205,230}}},
+ ["BUS TERMINAL"]={Body={178,150,112},Material=Enum.Material.Sandstone,Roof={74,130,112},RoofKit={}},
+}
 local function dressBuilding(model,index)
  local body,sign=model:FindFirstChild("Building"),model:FindFirstChild("Sign")
  if not body or not sign then return end
  local old=model:FindFirstChild("TownDetail");if old then old:Destroy() end
  local folder=Instance.new("Folder");folder.Name="TownDetail";folder.Parent=model
  local accent=Color3.fromRGB(unpack(accents[model.Name] or {255,190,110}))
+ local look=looks[model.Name] or {Awning=true,RoofKit={AC=true,AC2=true,Antenna=true}}
+ if look.Body then body.Color=Color3.fromRGB(unpack(look.Body));body.Material=look.Material or Enum.Material.SmoothPlastic end
+ local roof=model:FindFirstChild("Roof");if roof and look.Roof then roof.Color=Color3.fromRGB(unpack(look.Roof)) end
  local frameColor,metal=Color3.fromRGB(38,40,46),Color3.fromRGB(96,102,110)
  local half=body.Size/2
  local function at(x,y,z) return body.CFrame*CFrame.new(x,y,z) end
@@ -168,6 +180,11 @@ local function dressBuilding(model,index)
  local function light(parent,color,brightness,range) local l=Instance.new("PointLight");l.Color=color;l.Brightness=brightness;l.Range=range;l.Parent=parent;return l end
  -- Darker-than-final tones: Neon + Bloom brightens them, and pale values blow out to white.
  local lit={Color3.fromRGB(230,160,80),Color3.fromRGB(215,135,70),Color3.fromRGB(240,190,110),Color3.fromRGB(95,140,215)}
+ if look.Windows then lit={};for _,c in look.Windows do table.insert(lit,Color3.fromRGB(unpack(c))) end end
+ local function label(part,text,color,font,canvas)
+  local gui=Instance.new("SurfaceGui");gui.Face=Enum.NormalId.Back;gui.CanvasSize=canvas;gui.LightInfluence=0;gui.Parent=part
+  local t=Instance.new("TextLabel");t.Size=UDim2.fromScale(1,1);t.BackgroundTransparency=1;t.Text=text;t.TextScaled=true;t.Font=font;t.TextColor3=color;t.Parent=gui
+ end
  local function windowColor(n) local k=(n*7+index*3)%9;if k==0 then return Color3.fromRGB(34,44,56),false end;return lit[k%#lit+1],true end
  -- Front windows: glow, frame cross and sill. Apartments also get flower boxes.
  local n=0
@@ -207,24 +224,62 @@ local function dressBuilding(model,index)
   p("DoorFrame",Vector3.new(.5,dh+.5,.4),dcf*CFrame.new(dw/2+.25,.25,.2),frameColor)
   p("DoorFrame",Vector3.new(dw+1,.5,.4),dcf*CFrame.new(0,dh/2+.25,.2),frameColor)
   p("DoorBars",Vector3.new(.2,dh,.15),dcf*CFrame.new(0,0,.2),frameColor)
-  p("DoorAwning",Vector3.new(dw+3,.35,2.6),dcf*CFrame.new(0,dh/2+1.1,1.3)*CFrame.Angles(math.rad(12),0,0),accent:Lerp(Color3.new(),.2),Enum.Material.Fabric)
+  if look.Awning then p("DoorAwning",Vector3.new(dw+3,.35,2.6),dcf*CFrame.new(0,dh/2+1.1,1.3)*CFrame.Angles(math.rad(12),0,0),accent:Lerp(Color3.new(),.2),Enum.Material.Fabric) end
   local lamp=p("DoorLamp",Vector3.new(.6,.6,.6),dcf*CFrame.new(0,dh/2+.6,.6),Color3.fromRGB(255,226,170),Enum.Material.Neon,Enum.PartType.Ball)
   light(lamp,Color3.fromRGB(255,206,150),1.6,14)
   p("DoorStep",Vector3.new(dw+2,.3,2),dcf*CFrame.new(0,-dh/2+.1,1.1),Color3.fromRGB(120,120,118),Enum.Material.Concrete,nil,true)
  end
  -- Rooftop clutter seen from across the street.
  local top=half.Y+1
- p("RoofAC",Vector3.new(4,2.4,3),at(-14,top+1.2,-4),metal,Enum.Material.Metal)
- p("RoofAC",Vector3.new(3,2,3),at(16,top+1,-6),metal,Enum.Material.Metal)
- p("AntennaPole",Vector3.new(.3,8,.3),at(22,top+4,4),metal,Enum.Material.Metal)
- p("AntennaLight",Vector3.new(.6,.6,.6),at(22,top+8.2,4),Color3.fromRGB(255,60,60),Enum.Material.Neon,Enum.PartType.Ball)
- -- Signature props on the sidewalk in front (citizens stand further out, near the street).
+ local kit=look.RoofKit
+ if kit.AC then p("RoofAC",Vector3.new(4,2.4,3),at(-14,top+1.2,-4),metal,Enum.Material.Metal) end
+ if kit.AC2 then p("RoofAC",Vector3.new(3,2,3),at(16,top+1,-6),metal,Enum.Material.Metal) end
+ if kit.Antenna then
+  p("AntennaPole",Vector3.new(.3,8,.3),at(22,top+4,4),metal,Enum.Material.Metal)
+  p("AntennaLight",Vector3.new(.6,.6,.6),at(22,top+8.2,4),Color3.fromRGB(255,60,60),Enum.Material.Neon,Enum.PartType.Ball)
+ end
+ -- Signature props on the sidewalk in front (citizens stand further out, near the street), plus each landmark's
+ -- own silhouette: walk-up balconies, a market storefront, a clinic canopy and helipad, an office tower, a vaulted terminal.
  local front=half.Z
+ local rad=math.rad
  if model.Name=="APARTMENTS" then
   p("WaterTank",Vector3.new(5,4,4),at(-22,top+2.5,5)*CFrame.Angles(0,0,math.rad(90)),Color3.fromRGB(150,108,80),Enum.Material.WoodPlanks,Enum.PartType.Cylinder)
   for _,x in {-6,6} do
    p("Planter",Vector3.new(2,1.6,2),at(x,-half.Y+.8,front+1.5),Color3.fromRGB(150,100,70),Enum.Material.Brick,nil,true)
    p("Shrub",Vector3.new(2.6,2.6,2.6),at(x,-half.Y+2.6,front+1.5),Color3.fromRGB(60,128,72),Enum.Material.Grass,Enum.PartType.Ball)
+  end
+  -- Upper-floor balconies with railings.
+  local stone=Color3.fromRGB(176,164,150)
+  for _,w in model:GetChildren() do if w.Name=="Window" and w:IsA("BasePart") and w.Position.Y>body.Position.Y then
+   local width=w.Size.X+1.6
+   p("Balcony",Vector3.new(width,.4,2.6),w.CFrame*CFrame.new(0,-w.Size.Y/2-.6,1.3),stone,Enum.Material.Concrete)
+   p("BalconyRail",Vector3.new(width,.2,.2),w.CFrame*CFrame.new(0,-w.Size.Y/2+1.2,2.5),frameColor,Enum.Material.Metal)
+   for i=-3,3 do p("BalconyBar",Vector3.new(.15,1.6,.15),w.CFrame*CFrame.new(i*(width-.2)/6,-w.Size.Y/2+.4,2.5),frameColor,Enum.Material.Metal) end
+  end end
+  -- Zigzag fire escape down the east wall.
+  local iron=Color3.fromRGB(44,46,52);local ex=half.X+1.6
+  for _,y in {-9.4,1.6} do
+   p("FireLanding",Vector3.new(3,.3,18),at(ex,y,0),iron,Enum.Material.Metal)
+   p("FireRail",Vector3.new(.2,.2,18),at(ex+1.4,y+1.4,0),iron,Enum.Material.Metal)
+   for z=-8,8,4 do p("FireRail",Vector3.new(.15,1.4,.15),at(ex+1.4,y+.7,z),iron,Enum.Material.Metal) end
+  end
+  local a,b=at(ex,-9.4,-7).Position,at(ex,1.6,7).Position
+  p("FireStair",Vector3.new(1.6,.3,(b-a).Magnitude),CFrame.lookAt((a+b)/2,b),iron,Enum.Material.Metal)
+  p("FireLadder",Vector3.new(.2,12,1.2),at(ex+.4,7.6,-8),iron,Enum.Material.Metal)
+  -- Setback penthouse with a rooftop garden and string lights in front of it.
+  p("Penthouse",Vector3.new(28,8,14),at(4,top+4,-3),Color3.fromRGB(150,86,66),Enum.Material.Brick)
+  p("PenthouseRoof",Vector3.new(30,.6,16),at(4,top+8.3,-3),Color3.fromRGB(58,40,36))
+  for i,x in {-5,1,7,13} do
+   local on=(i+index)%3~=0
+   p("PenthouseWindow",Vector3.new(3.6,3.6,.2),at(x,top+4.4,4.05),on and Color3.fromRGB(235,170,90) or Color3.fromRGB(34,44,56),on and Enum.Material.Neon or Enum.Material.SmoothPlastic)
+  end
+  for _,x in {-6,4,14} do
+   p("RoofPlanter",Vector3.new(6,1.2,2),at(x,top+.6,9),Color3.fromRGB(120,74,48),Enum.Material.WoodPlanks)
+   for dx=-2,2,2 do p("RoofShrub",Vector3.new(1.8,1.8,1.8),at(x+dx,top+1.8,9),Color3.fromRGB(62,128,70),Enum.Material.Grass,Enum.PartType.Ball) end
+  end
+  for _,x in {-10,18} do p("LightPole",Vector3.new(.25,4,.25),at(x,top+2,11),iron,Enum.Material.Metal) end
+  for k=1,13 do local t=k/14
+   p("StringLight",Vector3.new(.35,.35,.35),at(-10+28*t,top+3.8-math.sin(t*math.pi)*1.2,11),k%2==0 and Color3.fromRGB(255,214,120) or Color3.fromRGB(255,150,90),Enum.Material.Neon,Enum.PartType.Ball)
   end
  elseif model.Name=="CORNER MARKET" then
   local fruit={Color3.fromRGB(240,70,60),Color3.fromRGB(255,170,40),Color3.fromRGB(150,210,70)}
@@ -233,24 +288,141 @@ local function dressBuilding(model,index)
    for j=-1,1 do p("Fruit",Vector3.new(.8,.8,.8),at(x+j*.9,-half.Y+1.9,front+1.8),fruit[i],nil,Enum.PartType.Ball) end
   end
   local open=p("OpenSign",Vector3.new(5,1.6,.2),at(-10,-3,front+.3),Color3.fromRGB(20,24,28))
-  local gui=Instance.new("SurfaceGui");gui.Face=Enum.NormalId.Back;gui.CanvasSize=Vector2.new(300,96);gui.LightInfluence=0;gui.Parent=open
-  local t=Instance.new("TextLabel");t.Size=UDim2.fromScale(1,1);t.BackgroundTransparency=1;t.Text="OPEN 24H";t.TextScaled=true;t.Font=Enum.Font.GothamBlack;t.TextColor3=Color3.fromRGB(255,90,150);t.Parent=gui
+  label(open,"OPEN 24H",Color3.fromRGB(255,90,150),Enum.Font.GothamBlack,Vector2.new(300,96))
+  -- Wide lit storefront glass with stocked shelves either side of the door.
+  local green=Color3.fromRGB(36,104,64)
+  local goods={Color3.fromRGB(230,80,70),Color3.fromRGB(250,190,60),Color3.fromRGB(90,170,230),Color3.fromRGB(130,200,90),Color3.fromRGB(240,130,180)}
+  for _,side in {-1,1} do
+   local cx=side*13.5
+   p("Storefront",Vector3.new(19.5,6.4,.2),at(cx,-7,front+.25),Color3.fromRGB(176,156,108),Enum.Material.Neon)
+   p("StoreKick",Vector3.new(19.5,1.6,.4),at(cx,-11,front+.3),green)
+   for k=0,3 do p("StoreMullion",Vector3.new(.3,6.4,.3),at(cx-9.75+k*6.5,-7,front+.45),green) end
+   for r,y in {-9,-6.3} do
+    p("StoreShelf",Vector3.new(19,.3,.15),at(cx,y,front+.4),Color3.fromRGB(70,50,36))
+    for k=1,8 do p("ShelfGoods",Vector3.new(1.1,1,.15),at(cx-9.5+k*2.1,y+.65,front+.42),goods[(k+r+side)%#goods+1]) end
+   end
+  end
+  -- Green-and-white striped awning across the whole frontage.
+  local tilt=rad(20)
+  for k=0,23 do
+   local x=-23+k*2;local c=k%2==0 and Color3.fromRGB(46,150,84) or Color3.fromRGB(226,226,214)
+   p("MarketAwning",Vector3.new(2,.25,4.4),at(x,-1.8,front+2.1)*CFrame.Angles(tilt,0,0),c,Enum.Material.Fabric)
+   p("AwningValance",Vector3.new(2,.8,.15),at(x,-1.8-2.2*math.sin(tilt)-.4,front+2.1+2.2*math.cos(tilt)),c,Enum.Material.Fabric)
+  end
+  -- Rooftop billboard and a giant apple.
+  for _,x in {-16,4} do p("BillboardLeg",Vector3.new(.5,3.4,.5),at(x,top+1.7,8),metal,Enum.Material.Metal) end
+  local board=p("MarketBillboard",Vector3.new(24,6.4,.4),at(-6,top+6.6,8),Color3.fromRGB(26,60,40))
+  label(board,"FRESH • 24/7",Color3.fromRGB(255,224,110),Enum.Font.GothamBlack,Vector2.new(600,160))
+  p("BillboardTrim",Vector3.new(24.6,.3,.5),at(-6,top+9.9,8),Color3.fromRGB(110,220,120),Enum.Material.Neon)
+  light(board,Color3.fromRGB(255,230,170),1.2,16)
+  local apple=p("GiantApple",Vector3.new(6.4,6,6.4),at(11,top+3.2,8),Color3.fromRGB(196,40,40),nil,Enum.PartType.Ball)
+  p("AppleStem",Vector3.new(.4,1.4,.4),at(11,top+6.6,8),Color3.fromRGB(90,60,36))
+  p("AppleLeaf",Vector3.new(1.8,.25,1),at(11.9,top+6.8,8)*CFrame.Angles(0,0,rad(25)),Color3.fromRGB(90,190,80))
+  light(apple,Color3.fromRGB(255,120,110),1,10)
  elseif model.Name=="CITY CLINIC" then
-  local green=Color3.fromRGB(70,235,120)
+  local green=Color3.fromRGB(70,235,120);local white=Color3.fromRGB(226,232,232);local teal=Color3.fromRGB(40,150,150)
   p("ClinicCross",Vector3.new(1.2,4,.3),at(-27,2,front+.3),green,Enum.Material.Neon)
   p("ClinicCross",Vector3.new(4,1.2,.3),at(-27,2,front+.3),green,Enum.Material.Neon)
   light(folder:FindFirstChild("ClinicCross"),green,1,10)
   bench(9,5,Color3.fromRGB(120,84,56),Enum.Material.Wood)
+  p("ClinicBand",Vector3.new(body.Size.X+.3,.8,body.Size.Z+.3),at(0,half.Y-.9,0),teal)
+  -- Emergency entrance canopy on two pillars.
+  p("ClinicCanopy",Vector3.new(16,.7,8),at(0,-3.2,front+4),white)
+  local fascia=p("CanopyFascia",Vector3.new(16.2,1.3,.3),at(0,-3.2,front+8.1),white)
+  label(fascia,"EMERGENCY",Color3.fromRGB(220,50,50),Enum.Font.GothamBlack,Vector2.new(500,60))
+  p("CanopyGlow",Vector3.new(15,.2,7),at(0,-3.65,front+4),Color3.fromRGB(200,235,230),Enum.Material.Neon)
+  for _,side in {-1,1} do p("CanopyPillar",Vector3.new(1,9.6,1),at(side*7,-8.6,front+7.4),white,nil,nil,true) end
+  -- Rooftop helipad and a lit green cross.
+  local pad=at(12,top,-1)*CFrame.Angles(0,0,rad(90))
+  p("Helipad",Vector3.new(.4,18,18),pad*CFrame.new(.2,0,0),Color3.fromRGB(56,60,66),Enum.Material.Concrete,Enum.PartType.Cylinder)
+  p("HelipadRing",Vector3.new(.42,16,16),pad*CFrame.new(.21,0,0),Color3.fromRGB(240,200,60),nil,Enum.PartType.Cylinder)
+  p("Helipad",Vector3.new(.44,14.6,14.6),pad*CFrame.new(.22,0,0),Color3.fromRGB(56,60,66),Enum.Material.Concrete,Enum.PartType.Cylinder)
+  for _,dx in {-2.2,2.2} do p("HelipadH",Vector3.new(1.2,.1,7),at(12+dx,top+.47,-1),white) end
+  p("HelipadH",Vector3.new(3.2,.1,1.2),at(12,top+.47,-1),white)
+  for k=0,7 do local a=k*math.pi/4
+   p("PadLight",Vector3.new(.5,.5,.5),at(12+math.cos(a)*9.4,top+.4,-1+math.sin(a)*9.4),k%2==0 and green or white,Enum.Material.Neon,Enum.PartType.Ball)
+  end
+  for _,dx in {-3,3} do p("CrossLeg",Vector3.new(.5,2.4,.5),at(-14+dx,top+1.2,6),metal,Enum.Material.Metal) end
+  local cross=p("RoofCross",Vector3.new(2.2,8,.8),at(-14,top+6.4,6),green,Enum.Material.Neon)
+  p("RoofCross",Vector3.new(8,2.2,.8),at(-14,top+6.4,6),green,Enum.Material.Neon)
+  light(cross,green,1.5,18)
+  -- Ambulance parked beside the clinic, facing the street.
+  local ax,g=half.X+9,-half.Y
+  local red=Color3.fromRGB(210,50,50)
+  p("AmbulanceBox",Vector3.new(6.4,6,9),at(ax,g+4.2,0),white,nil,nil,true)
+  p("AmbulanceCab",Vector3.new(6.2,4.2,3.6),at(ax,g+3.3,6.3),white,nil,nil,true)
+  p("AmbulanceGlass",Vector3.new(5.6,1.8,.2),at(ax,g+4.3,8.15),Color3.fromRGB(30,40,52),Enum.Material.Glass)
+  p("AmbulanceStripe",Vector3.new(6.5,.8,12.7),at(ax,g+3,1.8),red)
+  for _,s in {-1,1} do
+   p("AmbulanceCross",Vector3.new(.1,2.4,.7),at(ax+s*3.25,g+5.2,-.5),red)
+   p("AmbulanceCross",Vector3.new(.1,.7,2.4),at(ax+s*3.25,g+5.2,-.5),red)
+   for _,z in {-3,5.5} do p("AmbulanceWheel",Vector3.new(.8,2.2,2.2),at(ax+s*3.1,g+1.1,z),Color3.fromRGB(24,24,28),nil,Enum.PartType.Cylinder) end
+  end
+  p("SirenRed",Vector3.new(1.4,.5,.8),at(ax-1.2,g+5.65,6.3),Color3.fromRGB(255,50,50),Enum.Material.Neon)
+  p("SirenBlue",Vector3.new(1.4,.5,.8),at(ax+1.2,g+5.65,6.3),Color3.fromRGB(60,120,255),Enum.Material.Neon)
  elseif model.Name=="LATE SHIFT OFFICE" then
   for _,x in {-5,5} do
    p("Planter",Vector3.new(1.6,1.8,1.6),at(x,-half.Y+.9,front+1.2),Color3.fromRGB(60,64,72),Enum.Material.Metal,nil,true)
    p("Shrub",Vector3.new(1.6,3.2,1.6),at(x,-half.Y+3.3,front+1.2),Color3.fromRGB(56,120,80),Enum.Material.Grass,Enum.PartType.Ball)
   end
+  body.Reflectance=.12
+  -- Curtain-wall fins between the window bays (stopping under the name sign).
+  local fin=Color3.fromRGB(150,160,175)
+  for _,x in {-30,-20,-10,10,20,30} do p("GlassFin",Vector3.new(.5,22.1,.8),at(x,-2.45,front+.4),fin,Enum.Material.Metal) end
+  p("GlassFin",Vector3.new(.5,13,.8),at(0,2,front+.4),fin,Enum.Material.Metal)
+  -- Setback glass tower with a lit window grid, logo, crown and spire.
+  local tx,tz,th=6,-3,32
+  local tower=p("OfficeTower",Vector3.new(26,th,16),at(tx,top+th/2,tz),Color3.fromRGB(38,52,76),Enum.Material.Glass);tower.Reflectance=.15
+  local cool={Color3.fromRGB(140,180,235),Color3.fromRGB(110,150,215),Color3.fromRGB(190,205,230)}
+  local dim=Color3.fromRGB(30,38,52)
+  for row=0,6 do for col,dx in {-9,-3,3,9} do
+   local k=(row*5+col*3+index)%7;local on=k~=0 and k~=4
+   p("TowerWindow",Vector3.new(4.4,2.6,.2),at(tx+dx,top+3+row*3.8,tz+8.05),on and cool[k%3+1] or dim,on and Enum.Material.Neon or Enum.Material.SmoothPlastic)
+  end end
+  for row=0,6 do for col,dz in {-4,0,4} do
+   local on=(row+col+index)%3~=0
+   p("TowerWindow",Vector3.new(.2,2.6,3),at(tx-13.05,top+3+row*3.8,tz+dz),on and cool[(row+col)%3+1] or dim,on and Enum.Material.Neon or Enum.Material.SmoothPlastic)
+  end end
+  local logo=p("OfficeLogo",Vector3.new(14,2.6,.3),at(tx,top+th-2.4,tz+8.2),Color3.fromRGB(18,22,32))
+  label(logo,"LATE SHIFT CO.",Color3.fromRGB(130,180,255),Enum.Font.GothamBlack,Vector2.new(560,100))
+  p("TowerCrown",Vector3.new(26.6,.8,16.6),at(tx,top+th+.4,tz),accent,Enum.Material.Neon)
+  p("TowerTop",Vector3.new(14,5,10),at(tx,top+th+3.3,tz),Color3.fromRGB(32,42,60),Enum.Material.Glass)
+  p("Spire",Vector3.new(.6,14,.6),at(tx,top+th+12.8,tz),metal,Enum.Material.Metal)
+  local beacon=p("SpireBeacon",Vector3.new(1,1,1),at(tx,top+th+20.3,tz),Color3.fromRGB(255,60,60),Enum.Material.Neon,Enum.PartType.Ball)
+  light(beacon,Color3.fromRGB(255,60,60),1.5,14)
  elseif model.Name=="BUS TERMINAL" then
   local board=p("DepartureBoard",Vector3.new(5,2.4,.3),at(-26.5,-3.5,front+.3),Color3.fromRGB(16,18,22))
-  local gui=Instance.new("SurfaceGui");gui.Face=Enum.NormalId.Back;gui.CanvasSize=Vector2.new(300,144);gui.LightInfluence=0;gui.Parent=board
-  local t=Instance.new("TextLabel");t.Size=UDim2.fromScale(1,1);t.BackgroundTransparency=1;t.Text="NEXT BUS\nMALL";t.TextScaled=true;t.Font=Enum.Font.Code;t.TextColor3=Color3.fromRGB(255,190,60);t.Parent=gui
+  label(board,"NEXT BUS\nMALL",Color3.fromRGB(255,190,60),Enum.Font.Code,Vector2.new(300,144))
   bench(9,6,Color3.fromRGB(70,90,110),Enum.Material.Metal)
+  local copper,dark=Color3.fromRGB(74,130,112),Color3.fromRGB(46,70,64)
+  -- Barrel-vaulted train-shed roof with ribs, a skylight ridge and glowing arched ends.
+  local vx,vz,vlen,vd=5,-1,42,18
+  p("TerminalVault",Vector3.new(vlen,vd,vd),at(vx,top-.5,vz),copper,Enum.Material.Metal,Enum.PartType.Cylinder)
+  for x=-12,20,8 do p("VaultRib",Vector3.new(.7,vd+.6,vd+.6),at(x,top-.5,vz),dark,Enum.Material.Metal,Enum.PartType.Cylinder) end
+  p("VaultSkylight",Vector3.new(vlen-2,.4,3),at(vx,top+8.55,vz),Color3.fromRGB(220,170,90),Enum.Material.Neon)
+  for _,s in {-1,1} do p("VaultEndGlow",Vector3.new(.2,vd-3,vd-3),at(vx+s*(vlen/2+.1),top-.5,vz),Color3.fromRGB(230,170,90),Enum.Material.Neon,Enum.PartType.Cylinder) end
+  -- Clock tower stopped at midnight, with a stepped copper cap.
+  local cx,cz=-23,4
+  p("ClockTower",Vector3.new(7,16,7),at(cx,top+8,cz),Color3.fromRGB(196,172,132),Enum.Material.Sandstone)
+  p("ClockRim",Vector3.new(.25,6,6),at(cx,top+11,cz+3.55)*CFrame.Angles(0,rad(90),0),dark,Enum.Material.Metal,Enum.PartType.Cylinder)
+  local face=p("ClockFace",Vector3.new(.3,5.2,5.2),at(cx,top+11,cz+3.6)*CFrame.Angles(0,rad(90),0),Color3.fromRGB(235,220,180),Enum.Material.Neon,Enum.PartType.Cylinder)
+  light(face,Color3.fromRGB(255,225,170),1,10)
+  for _,hand in {{1.5,.4,0},{2.3,.25,6}} do
+   p("ClockHand",Vector3.new(hand[2],hand[1],.15),at(cx,top+11,cz+3.8)*CFrame.Angles(0,0,rad(hand[3]))*CFrame.new(0,hand[1]/2,0),Color3.fromRGB(30,30,34))
+  end
+  p("TowerCap",Vector3.new(8,1,8),at(cx,top+16.5,cz),dark,Enum.Material.Metal)
+  for k,s in {6,4,2} do p("TowerRoof",Vector3.new(s,2,s),at(cx,top+16+k*2,cz),copper,Enum.Material.Metal) end
+  p("TowerFinial",Vector3.new(.4,4,.4),at(cx,top+25,cz),Color3.fromRGB(220,180,80),Enum.Material.Metal)
+  p("TowerFinial",Vector3.new(.9,.9,.9),at(cx,top+27.2,cz),Color3.fromRGB(255,210,90),Enum.Material.Neon,Enum.PartType.Ball)
+  -- Long bus-bay canopy on posts with hanging bay numbers.
+  p("BusCanopy",Vector3.new(52,.6,8),at(0,-1.5,front+4.6),dark,Enum.Material.Metal)
+  p("CanopyEdge",Vector3.new(52,.3,.3),at(0,-1.65,front+8.7),accent,Enum.Material.Neon)
+  p("CanopyGlow",Vector3.new(50,.2,6),at(0,-1.9,front+4.6),Color3.fromRGB(230,190,120),Enum.Material.Neon)
+  for _,x in {-24,-8,8,24} do p("CanopyPost",Vector3.new(.8,11.7,.8),at(x,-7.65,front+8),metal,Enum.Material.Metal,nil,true) end
+  for i,x in {-16,0,16} do
+   local bay=p("BaySign",Vector3.new(4,1.6,.2),at(x,-3.2,front+8.3),Color3.fromRGB(16,18,22))
+   label(bay,"BAY "..i,Color3.fromRGB(255,190,60),Enum.Font.GothamBlack,Vector2.new(200,80))
+  end
  end
 end
 -- Shop street lights stand on the same curb line as the city lamps; a city lamp crowding a shop pole is removed.
@@ -562,6 +734,60 @@ local function dressMall(mall)
   p("CartHandle",Vector3.new(2,.15,.15),cf*CFrame.new(0,3,1.7),Color3.fromRGB(240,90,80))
   for _,w in {{-.8,-1.2},{.8,-1.2},{-.8,1.2},{.8,1.2}} do p("CartWheel",Vector3.new(.2,.5,.5),cf*CFrame.new(w[1],.25,w[2]),Color3.fromRGB(30,30,34),nil,Enum.PartType.Cylinder) end
   p("CartFrame",Vector3.new(1.8,.15,2.8),cf*CFrame.new(0,.6,0),Color3.fromRGB(160,166,174),Enum.Material.Metal)
+ end
+ -- Exterior landmark: the bus loop road runs 1.5 studs in front of the wall, so everything sits flat on the facade,
+ -- above the wall or on the roof. The scene MallSign only had its text on the inside face.
+ local mallSign=mall:FindFirstChild("MallSign")
+ if mallSign and not mallSign:FindFirstChild("StreetFace") then
+  local gui=mallSign:FindFirstChildOfClass("SurfaceGui")
+  if gui then local street=gui:Clone();street.Name="StreetFace";street.Face=Enum.NormalId.Back;street.LightInfluence=0;street.Parent=mallSign end
+ end
+ local indigo,magenta,teal,amber=Color3.fromRGB(58,44,92),Color3.fromRGB(240,80,170),Color3.fromRGB(70,220,210),Color3.fromRGB(255,190,70)
+ local front=-77.25
+ local function text(part,value,color,canvas)
+  local gui=Instance.new("SurfaceGui");gui.Face=Enum.NormalId.Back;gui.CanvasSize=canvas;gui.LightInfluence=0;gui.Parent=part
+  local t=Instance.new("TextLabel");t.Size=UDim2.fromScale(1,1);t.BackgroundTransparency=1;t.Text=value;t.TextScaled=true;t.Font=Enum.Font.GothamBlack;t.TextColor3=color;t.Parent=gui
+ end
+ -- Indigo parapet up to the roof edge behind the sign, matching side cladding, and neon roof edges.
+ p("FrontParapet",Vector3.new(82,6.2,.4),CFrame.new(445,18.3,-77.6),indigo,Enum.Material.Concrete)
+ for _,side in {-1,1} do
+  p("SideCladding",Vector3.new(.3,6.2,46),CFrame.new(445+side*41.1,18.3,-100),indigo,Enum.Material.Concrete)
+  p("RoofEdgeGlow",Vector3.new(.3,.3,46),CFrame.new(445+side*41.2,22.5,-100),teal,Enum.Material.Neon)
+  p("CladdingStripe",Vector3.new(.32,.3,46),CFrame.new(445+side*41.1,15.6,-100),magenta,Enum.Material.Neon)
+ end
+ p("RoofEdgeGlow",Vector3.new(82.4,.3,.3),CFrame.new(445,22.5,-76.4),magenta,Enum.Material.Neon)
+ p("SignTrim",Vector3.new(70.4,.25,.25),CFrame.new(445,20.15,-76.95),teal,Enum.Material.Neon)
+ p("SignTrim",Vector3.new(70.4,.25,.25),CFrame.new(445,15.85,-76.95),magenta,Enum.Material.Neon)
+ -- Lit entrance portal around the doorway gap.
+ for _,x in {438.4,451.6} do
+  p("EntrancePillar",Vector3.new(1.2,14,1),CFrame.new(x,8.4,-76.9),indigo,Enum.Material.Concrete,nil,true)
+  p("PillarGlow",Vector3.new(.3,11.3,.1),CFrame.new(x,7.35,-76.35),teal,Enum.Material.Neon)
+ end
+ local header=p("EntranceHeader",Vector3.new(14.4,2.2,1),CFrame.new(445,14.3,-76.9),Color3.fromRGB(26,22,44))
+ text(header,"ENTRANCE • OPEN 24H",amber,Vector2.new(720,110))
+ local glow=p("EntranceGlow",Vector3.new(12,.2,.8),CFrame.new(445,13.1,-76.9),Color3.fromRGB(255,214,150),Enum.Material.Neon)
+ local l=Instance.new("PointLight");l.Color=Color3.fromRGB(255,214,150);l.Brightness=1.4;l.Range=14;l.Parent=glow
+ -- Vertical shop banners beside the display windows.
+ for i,b in {{407.2,magenta,"SALE"},{436.6,teal,"FRESH"},{453.6,amber,"SNACK"},{482.8,Color3.fromRGB(130,110,240),"24H"}} do
+  p("BannerRod",Vector3.new(3.6,.2,.2),CFrame.new(b[1],13.3,-77),Color3.fromRGB(40,40,46),Enum.Material.Metal)
+  local banner=p("Banner",Vector3.new(3,8,.12),CFrame.new(b[1],9.1,-77.05),b[2]:Lerp(Color3.new(),.55),Enum.Material.Neon)
+  text(banner,table.concat(string.split(b[3],""),"\n"),Color3.fromRGB(255,248,235),Vector2.new(120,320))
+ end
+ -- Glass atrium tower over the entrance with the crescent-moon "Midnight" logo.
+ local roofTop=22.4
+ local atrium=p("AtriumTower",Vector3.new(16,14,8),CFrame.new(445,roofTop+7,-81.5),Color3.fromRGB(90,70,160),Enum.Material.Glass)
+ atrium.Transparency=.25
+ local inside=Instance.new("PointLight");inside.Color=Color3.fromRGB(200,170,255);inside.Brightness=1.2;inside.Range=16;inside.Parent=atrium
+ local panel=p("AtriumFace",Vector3.new(16,14,.2),CFrame.new(445,roofTop+7,-77.4),Color3.fromRGB(34,28,66))
+ for _,x in {437,453} do for _,z in {-77.4,-85.5} do p("AtriumEdge",Vector3.new(.4,14,.4),CFrame.new(x,roofTop+7,z),teal,Enum.Material.Neon) end end
+ p("AtriumCap",Vector3.new(17,.6,9),CFrame.new(445,roofTop+14.3,-81.5),indigo,Enum.Material.Metal)
+ p("AtriumCapGlow",Vector3.new(17.2,.25,.25),CFrame.new(445,roofTop+14,-76.95),magenta,Enum.Material.Neon)
+ local face=CFrame.Angles(0,math.rad(90),0)
+ local moon=p("MoonLogo",Vector3.new(.3,9,9),CFrame.new(445,roofTop+7.4,-77.15)*face,Color3.fromRGB(255,214,110),Enum.Material.Neon,Enum.PartType.Cylinder)
+ p("MoonShadow",Vector3.new(.3,8,8),CFrame.new(447.3,roofTop+8.3,-76.95)*face,panel.Color,nil,Enum.PartType.Cylinder)
+ local ml=Instance.new("PointLight");ml.Color=Color3.fromRGB(255,214,140);ml.Brightness=1.2;ml.Range=16;ml.Parent=moon
+ for _,s in {{450.4,roofTop+11.5,.7},{451.4,roofTop+4,.5},{439.3,roofTop+12,.45}} do
+  p("LogoStar",Vector3.one*s[3],CFrame.new(s[1],s[2],-77.1),Color3.fromRGB(255,240,200),Enum.Material.Neon,Enum.PartType.Ball)
  end
 end
 -- Night-city backdrop around the playable town (grass X -140..510, Z -160..90) so the map no longer reads as a

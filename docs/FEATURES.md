@@ -101,6 +101,10 @@ Versionable source and assets now live alongside this documentation. Rojo 7.7.1 
 - Default noodle bowl/rice plate use teal contrast rims and clearer garnish; Thai Tea uses round layered geometry, ice, a sleeve and straw. Station dish previews fit within 1.85 x 1.7 studs, on the existing plating spot.
 - Mall shelves have package bands, can lids and bottle caps; central supply displays have pantry bags, fresh produce and tea tins with English labels. Checkout and aisle access remain available. Added props are static/noncolliding; real-phone performance still requires measurement.
 
+## Landmark buildings — 2026-11-01
+- Each town landmark has its own runtime silhouette (City.luau): Apartments (brick, balconies, fire escape, penthouse + roof garden), Corner Market (storefront glass, striped awning, FRESH 24/7 billboard, giant apple), City Clinic (white, EMERGENCY canopy, helipad, rooftop cross, ambulance), Late Shift Office (glass curtain wall, lit setback tower with spire), Bus Terminal (copper vault roof, midnight clock tower, bus-bay canopy). Doors and citizen stops are unchanged.
+- Midnight Mall exterior: indigo facade with neon edges, lit entrance portal, shop banners and a glass atrium tower with a crescent-moon logo; the MIDNIGHT MALL / SUPPLIES sign is readable from the street.
+
 ## Kitchen lighting preference — 2026-10-27
 - Kitchen ceiling lights use the original scene values (Brightness 2, Range 23, warm RGB 255/213/164); this supersedes the softened kitchen ceiling lighting note. Food/material improvements and softer mall lighting remain.
 

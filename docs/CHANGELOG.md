@@ -1,5 +1,16 @@
 # Change history
 
+## 2026-11-01 — Landmark buildings get their own look
+- User request: give the town's landmark buildings a model that fits what each place is. All five shared the same 60x27x25 box from the scene.
+- `City.luau` `dressBuilding` now has a per-landmark `looks` table (facade colour/material, roof colour, window light palette, which generic roof items/door awning fit) and builds a signature silhouette at runtime:
+  - APARTMENTS: brick walk-up with upper-floor balconies and railings, zigzag fire escape on the east wall, setback brick penthouse, rooftop garden planters and string lights.
+  - CORNER MARKET: cream facade, wide lit storefront glass with stocked shelves either side of the door, green-and-white striped awning across the frontage, rooftop `FRESH • 24/7` billboard and a giant apple.
+  - CITY CLINIC: white facade with a teal band and cool window light, `EMERGENCY` entrance canopy on two pillars, rooftop helipad with pad lights, lit green rooftop cross, ambulance parked beside the building.
+  - LATE SHIFT OFFICE: blue glass curtain wall with metal fins, a 32-stud setback glass tower with a lit window grid, `LATE SHIFT CO.` logo, neon crown, spire and red beacon.
+  - BUS TERMINAL: sandstone station with a copper barrel-vault roof (ribs, skylight ridge, glowing ends), clock tower showing 11:59/midnight with a stepped copper cap, long bus-bay canopy on posts with `BAY 1–3` signs.
+- MIDNIGHT MALL (follow-up request): exterior landmark in `dressMall` — indigo parapet and side cladding with neon roof edges and sign trim, lit entrance portal (pillars + `ENTRANCE • OPEN 24H` header), vertical `SALE`/`FRESH`/`SNACK`/`24H` banners beside the display windows, and a glass atrium tower over the entrance with a glowing crescent-moon logo. Fixed: the scene `MallSign` only had its `MIDNIGHT MALL / SUPPLIES` text on the inside face; a runtime `StreetFace` copy now shows it to the street. Everything stays flat on the facade or above Y 15 because the bus loop road (`MallBusRoad`, Z −76…−64) runs 1.5 studs in front of the wall.
+- Door, sign, window, citizen route points and existing props are unchanged; new parts are non-colliding except ground-level pillars/posts/ambulance, all kept behind the sidewalk (Z ≤ −58). Source-only runtime change; no Edit scene asset changed.
+
 ## 2026-10-31 — Living town: citizen routines, customers from the street, traffic
 - Player feedback: town NPCs should have their own routines; customers should not pop in at the counter and vanish after buying, but come from and return to their routines; cars should drive on the roads.
 - Citizens (`City.luau`): 24 named townsfolk plus Riley, each with one of 8 roles (Night Shift Worker, Nurse, Student, Jogger, Shop Clerk, Commuter, Night Owl, Retiree). Each role has hour blocks on `SimulationHour` (one hour per real minute from 23:00) listing the stops it picks from: building interiors entered through their doors (Apartments = Home, Corner Market, City Clinic, Late Shift Office, Bus Terminal, Mall), food-stall browsing beside each shop, shop bus stops, park spots, park jogging laps and sidewalk strolls. Routes follow the sidewalks and cross MainStreet only at the four zebra crossings. Citizens now use the detailed customer body; the server still replicates only the route root while walking.

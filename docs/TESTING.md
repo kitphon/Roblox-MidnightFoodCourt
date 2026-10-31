@@ -1,5 +1,14 @@
 # Test evidence and remaining verification
 
+## Landmark building identity — 2026-11-01
+- Environment: connected TEST Studio (PlaceId 120399989321685 / UniverseId 10772566896 confirmed), single-client desktop Play, Studio sandbox startup line.
+- Before: screenshot confirmed all five landmarks were the same box. After: Play-mode `screen_capture` of Apartments, Corner Market, City Clinic, Late Shift Office and Bus Terminal reviewed; each reads as a different place from the street.
+- Server probe: TownDetail parts per landmark 92–192 (~690 total); 22 colliding parts, none with centre Z > −58 (sidewalk starts at −57). 0 game-script errors (only the known optional ConfigService messages).
+- Checkpoint: bridge synced, pending `[]`, SceneDirty false; Edit scene untouched (runtime-only parts).
+- Mall follow-up (same environment): before/after Play screenshots from three angles; sign text readable from the street, header unobstructed after shortening the pillar glow. 42 new exterior parts; none below Y 16 reaches Z > −76 (bus road). 0 game-script errors.
+- Scene guard: during the mall work the bridge reported SceneDirty with no intentional Edit change. All 33 mapped assets were exported to `.sync/scene-review` and compared (`review_scene.py --compare`): 144 entries, all from the 16 ModuleScripts that the raw `MidnightCityModules` export includes (maintained in `src/`; the repo asset is only the folder). Workspace/Lighting/Sound/TextChat/ReplicatedStorage: **0 differences**; maintained `assets/` untouched. The plugin has no acknowledge control, so the user reopened the place: TEST PlaceId/UniverseId reconfirmed, Studio source contains the new code, and the fresh `sync_bridge.py check` passed (29 scripts acknowledged, pending `[]`, SceneDirty false). HttpEnabled reads `true` steadily after the fresh load, i.e. the export's temporary toggle left the place setting as it was. Build/round-trip `verify_repository.py --xml` OK.
+- NOT tested: real-phone frame rate with the extra ~690 parts, multiplayer/live, a player physically walking around the canopy posts/ambulance, citizen routes over a full routine cycle (route points unchanged). No Save/Publish; not committed.
+
 ## Living town: routines, street customers, traffic — 2026-10-31
 - Environment: connected TEST Studio (PlaceId 120399989321685 / UniverseId 10772566896 confirmed), single-client Play, `Profiles.Sandbox=true` (Studio sandbox startup line), Device Emulator view as left by the user. Temporary server QA Scripts and a client serve helper (real `Serve` prompt via `InputHoldBegin`) were used; all are gone after Stop (0 `QA_` leftovers in Edit).
 - Routines: 25 citizens loaded; at 23:xx they were at the Office/Clinic/Market/Terminal/Home interiors, food stalls, park, bus stops or jogging, with matching Activity/Destination attributes. Indoor citizens first showed `Walking` (fixed; re-checked).
