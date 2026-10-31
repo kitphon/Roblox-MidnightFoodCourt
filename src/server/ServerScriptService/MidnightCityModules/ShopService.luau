@@ -777,7 +777,8 @@ local function releaseShop(shop)
   CustomerFlow.ClearDiners(shop)
  end
  if not heir then
-  finish(shop,false);shop.Owner=nil;shop.Locked=false;clearStaff()
+  finish(shop,false);if shop.Owner then Profiles.SetCustody(shop.Owner,nil) end
+  shop.Owner=nil;shop.Locked=false;clearStaff()
   local remaining={};for member in pairs(shop.Members) do table.insert(remaining,member) end
   for _,member in ipairs(remaining) do Service.VisitCity(member) end
   theme(shop);updateOwnerBillboard(shop)
@@ -791,6 +792,10 @@ local function releaseShop(shop)
  shop.Token+=1;shop.Phase="Ready";shop.Time=Catalog.Get("ShiftSeconds");shop.Event="";shop.Order="";shop.Prepared="";shop.Deadline=math.huge
  shop.PartyRemaining=0;shop.CloseReason="";shop.Combo=0;shop.Locked=false;shop.Kicked={}
  lights(shop,true);removeCustomer(shop);clearStaff()
+ -- The heir keeps the kitchen as it was (Cash, career level, upgrades, staff, stock, look) instead of their own starter shop.
+ local departed=shop.Owner;local inherited=departed and Profiles.Get(departed)
+ if inherited then Profiles.SetCustody(heir,inherited) end
+ if departed then Profiles.SetCustody(departed,nil) end
  shop.Owner=heir;heir:SetAttribute("Role","Owner")
  theme(shop);refreshWorkers(shop);refreshDecor(shop);refreshExpansion(shop);updateOwnerBillboard(shop)
  for member in pairs(shop.Members) do tell(member,heir.DisplayName.." now owns this kitchen. Open the shop when ready.") end

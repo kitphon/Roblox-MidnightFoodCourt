@@ -194,6 +194,8 @@ function Inventory.Deliver(player,shop,food)
   -- Any shelf accepts the whole mall order; every kit goes to its own backroom pool.
   storeBag(stock,bag);stock.Transit[key]=nil;return true,"Delivery stored in the backroom ("..(bag.Crates or 1).." crate(s))"
  end)
+ -- First stored mall delivery completes the one-time restock lesson for this player.
+ local own=Profiles.Get(player);if ok and own and not own.RestockTaught then Profiles.Mutate(player,function(d) d.RestockTaught=true;return true end) end
  Inventory.Service.Sync(shop);if ok then RS.MidnightFeedback:FireClient(player,"Ready") end;return ok,msg
 end
 function Inventory.TripLimit() return math.max(1,amount("SupplyTripCrateLimit",8)) end
@@ -287,7 +289,13 @@ function Inventory.Bind(shop)
  end
  sign.Toggle.HoldDuration=.6;sign.Toggle.MaxActivationDistance=6
  sign.Toggle.Triggered:Connect(function(player)
-  if near(player,sign) then local ok,msg=Inventory.Service.ToggleShop(player);RS.MidnightNetwork.Notice:FireClient(player,msg or "Done") end
+  if not near(player,sign) then return end
+  -- ToggleShop acts on the player's own kitchen, so a visitor at this sign must not toggle theirs instead.
+  local pd=Inventory.Service.PlayerData[player]
+  if not pd or pd.ShopId~=shop.Id or shop.Owner~=player then
+   RS.MidnightNetwork.Notice:FireClient(player,shop.Owner and ("Only "..shop.Owner.DisplayName.." can open or close this kitchen") or "This kitchen has no owner");return
+  end
+  local ok,msg=Inventory.Service.ToggleShop(player);RS.MidnightNetwork.Notice:FireClient(player,msg or "Done")
  end)
 end
 function Inventory.Start(service)

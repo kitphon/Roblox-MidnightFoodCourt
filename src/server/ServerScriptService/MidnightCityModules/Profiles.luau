@@ -80,14 +80,40 @@ function Profiles.Load(player)
  unlock(id)
  return data,problem
 end
-function Profiles.Get(player) local s=Profiles.Sessions[player.UserId];return s and s.Data end
+-- Co-op custody: a crew member who inherits a kitchen keeps running the departed owner's shop
+-- (Shop table plus the kitchen look) for the rest of the session. Custody never reaches the heir's own save.
+Profiles.ShopLookKeys={"Theme","StaffStyle","ShopEffect","TeamStyle"}
+local function view(s)
+ local c=s.Custody;if not c then return s.Data end
+ if not s.View then
+  local out=table.clone(s.Data);out.Shop=c.Shop;out.Equipped=table.clone(s.Data.Equipped)
+  for _,k in Profiles.ShopLookKeys do out.Equipped[k]=c.Equipped[k] or "" end
+  s.View=out
+ end
+ return s.View
+end
+function Profiles.SetCustody(player,data)
+ local s=Profiles.Sessions[player.UserId];if not s then return end
+ local look={};if data then for _,k in Profiles.ShopLookKeys do look[k]=data.Equipped and data.Equipped[k] or "" end end
+ s.Custody=data and {Shop=copy(data.Shop),Equipped=look} or nil;s.View=nil
+end
+function Profiles.InCustody(player) local s=Profiles.Sessions[player.UserId];return s~=nil and s.Custody~=nil end
+function Profiles.Get(player) local s=Profiles.Sessions[player.UserId];return s and view(s) end
 function Profiles.Mutate(player,fn)
  local id=player.UserId;lock(id)
  local s=Profiles.Sessions[id]
  if not s or s.Closing then unlock(id);return false,"Profile unavailable" end
- local trial=copy(s.Data)
+ local trial=copy(view(s))
  local ok,allowed,message=pcall(fn,trial)
- if ok and allowed~=false then s.Data=trial;s.Dirty=true end
+ if ok and allowed~=false then
+  local c=s.Custody
+  if c then
+   -- Shop changes stay with the inherited kitchen; the heir's own shop and look are untouched.
+   c.Shop=trial.Shop;trial.Shop=s.Data.Shop
+   for _,k in Profiles.ShopLookKeys do c.Equipped[k]=trial.Equipped[k];trial.Equipped[k]=s.Data.Equipped[k] end
+  end
+  s.Data=trial;s.Dirty=true;s.View=nil
+ end
  unlock(id)
  if not ok then warn("Profile transaction rejected",allowed);return false,"Transaction failed" end
  return allowed~=false,message
@@ -108,7 +134,7 @@ function Profiles.Save(player,release)
    end)
   end)
   success=ok and result~=nil
-  if success then s.Data=result;s.Dirty=false elseif not release then
+  if success then s.Data=result;s.Dirty=false;s.View=nil elseif not release then
    s.Player:Kick("Save connection lost. Please rejoin to protect your progress.")
   end
  end
@@ -128,7 +154,7 @@ function Profiles.Receipt(player,purchaseId,gems)
    return candidate
   end)
  end)
- if ok and result then s.Data=result;s.Dirty=false end
+ if ok and result then s.Data=result;s.Dirty=false;s.View=nil end
  unlock(id);return ok and result~=nil
 end
 function Profiles.Start()

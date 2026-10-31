@@ -119,6 +119,8 @@ function S.Command(player,action)
  if not S.Check(player,false) then return false,"Unlock the permanent Save Slot pass first" end
  local pd=S.Service.PlayerData[player];local shop=pd and S.Service.Shops[pd.ShopId]
  if not shop or shop.Owner~=player then return false,"Only save or load your own kitchen" end
+ -- An inherited co-op kitchen belongs to its departed owner; never copy it into the heir's Save Slot.
+ if Profiles.InCustody(player) then return false,"This kitchen was inherited from its owner. Open your own kitchen to save or load." end
  if action~="SaveDesign" and action~="LoadDesign" and action~="SaveAutoResume" then return false,"Unknown save action" end
  if os.clock()-(S.LastAction[player] or -10)<3 then return false,"Please wait a few seconds" end
  if action=="LoadDesign" and shop.Phase=="Playing" then return false,"Close your shop before loading a design" end

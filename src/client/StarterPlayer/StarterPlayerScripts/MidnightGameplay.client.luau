@@ -307,10 +307,35 @@ Run.RenderStepped:Connect(function()
  local carryingRefill=(state:GetAttribute("SupplyFood") or "")~="" and state:GetAttribute("SupplyMode")~="Delivery"
  local refillLesson=shop~=nil and phase=="Playing" and kitSlot~=nil and not state:GetAttribute("RefillTaught") and (state:GetAttribute("Event") or "")==""
   and (carryingRefill or (state:GetAttribute("OrderUnavailable") and (state:GetAttribute("Back"..({"Noodles","Rice","Tea"})[kitSlot]) or 0)>0))
- guide.Visible=shop~=nil and (refillLesson or step<=5) and phase~="Won" and phase~="Lost"
- guide.SkipTraining.Visible=not refillLesson
- local target=""
- if refillLesson then
+ -- One-time restock lesson for the owner: shown when a kit has no front or backroom stock left, until the first mall delivery.
+ local kitKeys={"Noodles","Rice","Tea"};local emptyKit
+ local supplyMode=state:GetAttribute("SupplyMode") or ""
+ local carriedKit=supplyMode=="Backroom" and Recipes.Slot(state:GetAttribute("SupplyFood") or "") or nil
+ for slot,key in kitKeys do
+  if slot~=carriedKit and (state:GetAttribute("Front"..key) or 0)+(state:GetAttribute("Back"..key) or 0)<=0 then emptyKit=slot;break end
+ end
+ local restockLesson=shop~=nil and not refillLesson and player:GetAttribute("Role")=="Owner" and not state:GetAttribute("RestockTaught")
+  and (state:GetAttribute("Event") or "")=="" and (emptyKit~=nil or supplyMode=="Delivery")
+ guide.Visible=shop~=nil and (refillLesson or restockLesson or step<=5) and phase~="Won" and phase~="Lost"
+ guide.SkipTraining.Visible=not refillLesson and not restockLesson
+ local target="";local worldTarget
+ if restockLesson then
+  local kitName=({"Prep","Kitchen","Drink"})[emptyKit or 1].." kit"
+  local checkout=workspace:FindFirstChild("MidnightCity") and workspace.MidnightCity:FindFirstChild("SuppliesCheckout",true)
+  local root=player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+  local atMall=checkout and root and (root.Position-checkout.Position).Magnitude<40
+  if supplyMode=="Delivery" then
+   guideTitle.Text="NEW • BUY SUPPLIES 3 / 3";guideText.Text="Take the BUS back to your kitchen, then interact with any glowing backroom shelf to store the crates."
+   target=({"StockNoodles","StockRice","StockTea"})[emptyKit or 1]
+  elseif atMall then
+   guideTitle.Text="NEW • BUY SUPPLIES 2 / 3";guideText.Text="Interact with the glowing supply counter and buy "..kitName.." crates with your Cash."
+   worldTarget=checkout
+  else
+   guideTitle.Text="NEW • BUY SUPPLIES 1 / 3";guideText.Text=kitName.."s ran out! Ingredients come from the MALL. Take the BUS at the glowing stop by your kitchen."
+   local stops=workspace:FindFirstChild("MidnightCity") and workspace.MidnightCity:FindFirstChild("BusStops")
+   worldTarget=stops and stops:FindFirstChild("Shop"..tostring(player:GetAttribute("ShopId")))
+  end
+ elseif refillLesson then
   local letter=string.char(64+(Recipes.CookingSlot(order) or kitSlot))
   if carryingRefill then
    guideTitle.Text="NEW • REFILL 2 / 2";guideText.Text="Carry the crate to STATION "..letter.." and interact to refill. Your guest waits while you refill."
@@ -323,7 +348,7 @@ Run.RenderStepped:Connect(function()
   guideTitle.Text=steps[step][1];guideText.Text=steps[step][2];target=steps[step][3]
   if step==2 and recipe==nil then target=Recipes.Station(order) or "" end
  end
- highlight.Adornee=shop and shop:FindFirstChild(target);highlight.Enabled=gui.Enabled and highlight.Adornee~=nil
+ highlight.Adornee=worldTarget or shop and shop:FindFirstChild(target);highlight.Enabled=gui.Enabled and highlight.Adornee~=nil
  updateDishPrompts(gui.Enabled and shop~=nil and (state:GetAttribute("Held") or "")~="" and (state:GetAttribute("Cooking") or "")=="")
  local msg=state:GetAttribute("TeamPing") or "";ping.Visible=msg~="" and shop~=nil;pingText.Text=msg
  pingHighlight.Adornee=shop and shop:FindFirstChild(state:GetAttribute("PingStation") or "");pingHighlight.Enabled=gui.Enabled and ping.Visible and pingHighlight.Adornee~=nil

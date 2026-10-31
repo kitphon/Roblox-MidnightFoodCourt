@@ -271,7 +271,7 @@ function E.Sync(shop,state,player,pd)
  local attrs={RestaurantTier=level,RestaurantRank=tier.Name..(stars>0 and (" ★"..stars) or ""),LegendStars=stars,CareerServed=c.Served,CareerPerfect=c.Perfect,NextRankAt=nextAt,
  ReviewScore=c.Reviews>0 and c.ReviewTotal/c.Reviews or 0,CustomerKind=shop.CustomerKind or "Guest",CustomerTitle=shop.CustomerTitle or "",CustomerBonusPct=math.floor(((shop.CustomerBonus or 1)-1)*100+.5),PartyIndex=shop.CustomerKind=="Party" and (shop.PartyIndex or 0) or 0,PartySize=shop.CustomerKind=="Party" and (shop.PartySize or 0) or 0,Popularity=d and E.Popularity(d) or 0,RushUntil=shop.RushUntil or 0,RushSeconds=math.max(0,math.ceil((shop.RushUntil or 0)-workspace:GetServerTimeNow())),RegularLevel=shop.CustomerRegularLevel or 0,
  SkillTarget=pd.SkillTarget or .65,SkillHit=pd.SkillHit==true,CookQuality=pd.CookQuality or "",HeldQuality=pd.HeldQuality or "Normal",CookScore=pd.CookScore or 0,HeldScore=pd.HeldScore or 0,
- TutorialStep=personal and (personal.TutorialStep or 1) or 1,RefillTaught=personal and personal.RefillTaught==true or false,TeamPing=ping and ping.Message or "",PingStation=ping and ping.Station or "",
+ TutorialStep=personal and (personal.TutorialStep or 1) or 1,RefillTaught=personal and personal.RefillTaught==true or false,RestockTaught=personal and personal.RestockTaught==true or false,TeamPing=ping and ping.Message or "",PingStation=ping and ping.Station or "",
  GoalManual=g.Manual or 0,GoalPerfect=g.Perfect or 0,GoalRefills=g.Refills or 0,FeatureSlot=d and d.Shop.FeatureSlot or 0}
  for k,v in attrs do state:SetAttribute(k,v) end
 end
