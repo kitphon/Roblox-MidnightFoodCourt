@@ -1,5 +1,15 @@
 # Change history
 
+## 2026-10-31 — City backdrop around the town
+- Player feedback: the map felt like a floating island with an empty grey void past the town. `City.luau` now builds an `Outskirts` model at runtime (`buildOutskirts`, called first in `City.Start`): dark concrete ground at grass height out to the baseplate edge (players no longer step down onto grey baseplate), MainStreet with sidewalks, lane marks and street lamps continuing to the horizon on both ends (12 nearest lamps have real PointLights), a collidable street-front ring of mid-rise blocks just past the grass, a taller second ring, and ~70 hazy skyline towers up to ~800 studs out with lit window rows, a few neon signs and red roof beacons.
+- Deterministic (seeded) layout; road corridor kept clear; no shadows/touch/queries on decor; `ModelStreamingMode=Persistent` so StreamingEnabled still sends the far skyline. ~1,430 parts (853 window strips). No Edit-mode scene asset changed.
+
+## 2026-10-31 — Store listing and images
+- Added store/STORE_LISTING.md (name, 936-character English description, genre/devices, Maturity questionnaire notes, update note) and store/images/ (512×512 icon + four 1920×1080 thumbnails captured in Studio Play). No game source or asset change; nothing entered into the Creator Dashboard.
+
+## 2026-10-31 — Release preflight for the next TEST publish
+- Added docs/RELEASE_CHECKLIST.md: unpublished changes since v133, preflight results, Studio publish steps, post-publish live checks and pre-public-launch items. No game source or asset change.
+
 ## 2026-10-31 — Dine-in guests at the Dining Area
 - When a shop owns the Dining Area upgrade, a served solo guest (not a Dinner Party) has a 40% chance (`DineInChance` config, fallback 0.4) to carry the meal to a free `DiningSeat` instead of leaving with a takeaway bag. They walk around the table, sit facing it with the dish on the table, eat for 10–16 s with a hand-to-mouth motion, then walk back to the street and despawn.
 - Diners move to a `DiningGuests` folder and stop being `shop.Customer`, so the next guest arrives after the normal spacing while they eat; one guest per seat. Closing/out-of-stock departures and parties keep the takeaway behaviour. Diners are removed when the shop is released or has no Dining Area. Score, cash and order flow unchanged.

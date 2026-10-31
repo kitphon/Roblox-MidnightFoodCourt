@@ -1,5 +1,24 @@
 # Test evidence and remaining verification
 
+## City backdrop (Outskirts) — 2026-10-31
+- Environment: connected TEST Studio (PlaceId 120399989321685 / UniverseId 10772566896 confirmed), single-client Play, sandbox, desktop viewport.
+- Server: `Outskirts` built with 1,428 parts (175 blocks, 853 window strips, 44 lamps, 12 PointLights), `Persistent` streaming mode; scan found 0 backdrop blocks inside the playable grass rectangle or the street corridor. Client received all 1,428 parts. First pass added 2,035 parts (workspace ~5,790 → 7,822); window strips were then cut from 1,468 to 853, so the backdrop adds ~1,430 (workspace ~7,220).
+- Visual: client RenderStep camera captures from the shop row looking north, between town buildings looking south, east along MainStreet past the park, west along the shop street, and a high overview — all show lit city instead of empty ground. Camera binding removed afterwards; 0 script errors (only the known optional ConfigService messages).
+- Not tested: real phone / low graphics frame rate with the extra parts, multiplayer/live server, bus ride onto the street extension. Pre-existing oddity noticed (not changed): the park `Fountain` part (445, -31) sits partly on MainStreet.
+- Checkpoint: Play stopped; Rojo XML build + `verify_repository.py --xml` OK (29 scripts, 33 assets, 62 paths); bridge status synced / pending [] / SceneDirty false; City.luau staged so `sync_bridge.py check` passed (SYNCED, 29 scripts). Not committed; no Save/Publish.
+
+## Store image capture — 2026-10-31
+- Environment: connected TEST Studio, single-client Play, sandbox (`Studio sandbox` startup line). Device Emulator turned off by the user; viewport 1630×612.
+- A client-side RenderStep camera, hidden ScreenGuis and `MaxPromptsVisible=0` framed the shots; owner sign text and OPEN sign were changed client-side only for the capture. TutorialSkip + real StartShift prompt hold opened a shift; a real Cook prompt produced the timing-bar frame. Captures came from the Windows desktop (monitor 2) and were cropped/upscaled with Pillow.
+- Side effect: two missed timing cooks in the sandbox (POOR, lives 5→3); sandbox profile only. Play stopped afterwards; no Edit-mode change. Not captured: Dining Area diners, mall, co-op.
+
+## Release preflight — 2026-10-31
+- Environment: connected TEST Studio, PlaceId 120399989321685 / UniverseId 10772566896 confirmed (Edit PlaceVersion 133).
+- `sync_bridge.py check`: SYNCED, 29 scripts. Rojo binary/XML build + `verify_repository.py --xml`: 29 scripts, 33 assets, 62 paths, exact round-trip.
+- Place contains only the 29 maintained scripts. Studio-only flags (`StudioUsesDataStore`, `StudioPurchaseSimulation`, `EnableStudioTesting`) are gated by `RunService:IsStudio()`. MonetizationConfig has 11 pass IDs and 3 Gems product IDs.
+- Single-client Studio Play smoke (sandbox): server and client loaded (MidnightState + all game ScreenGuis present) with 0 errors; only the known optional ConfigService missing-key messages. Play stopped.
+- Not tested: gameplay replay of the unpublished commits beyond their own sessions, live server, real phone, real purchases. No Save/Publish performed in this preflight.
+
 ## Dine-in guests at the Dining Area — 2026-10-31
 - Environment: connected TEST Studio (PlaceId 120399989321685 / UniverseId 10772566896), single desktop client Play, `Profiles.Sandbox=true` asserted. Temporary server QA Scripts (gone after Stop) added sandbox Bank, bought Dining Area ×2 through `Service.Command(...,"Upgrade","Space")` (4 seats), opened the shift, then drove `CustomerFlow.Spawn`/`Depart` directly with a served dish.
 - Result: 12 visits → 5 dine-in, 7 takeaway; every departure called the next-customer callback without waiting for the diner; max 3 simultaneous diners, no seat shared. With the real `NOODLES` key the dish sat on the table on the diner's side; screenshot showed two guests seated at the back seats eating. Diners left and the folder emptied ~13 s later. No script errors (only the usual optional ConfigService notices).

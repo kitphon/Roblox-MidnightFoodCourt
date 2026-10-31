@@ -519,7 +519,142 @@ local function dressMall(mall)
   p("CartFrame",Vector3.new(1.8,.15,2.8),cf*CFrame.new(0,.6,0),Color3.fromRGB(160,166,174),Enum.Material.Metal)
  end
 end
+-- Night-city backdrop around the playable town (grass X -140..510, Z -160..90) so the map no longer reads as a
+-- floating island: matching ground out to the baseplate edge, MainStreet running on to the horizon, a ring of
+-- lit mid-rise blocks just past the grass and a hazy tower skyline beyond. Purely decorative: no collisions
+-- except the near blocks, no shadows, no queries. Persistent so StreamingEnabled still sends the far skyline.
+local PLAY_MIN,PLAY_MAX=Vector2.new(-140,-160),Vector2.new(510,90)
+local STREET_Z,STREET_CLEAR=-35,34 -- MainStreet centre and half-width kept free of backdrop buildings
+local EDGE=1000 -- stay inside the 2048-stud baseplate
+local function buildOutskirts()
+ if world:FindFirstChild("Outskirts") then return end
+ local model=Instance.new("Model");model.Name="Outskirts";model.ModelStreamingMode=Enum.ModelStreamingMode.Persistent
+ local rng=Random.new(1123)
+ local function part(n,size,cf,col,material,collide)
+  local a=Instance.new("Part");a.Name=n;a.Size=size;a.CFrame=cf;a.Color=col;a.Material=material or Enum.Material.SmoothPlastic
+  a.Anchored=true;a.CanCollide=collide or false;a.CanTouch=false;a.CanQuery=collide or false;a.CastShadow=false
+  a.TopSurface=Enum.SurfaceType.Smooth;a.BottomSurface=Enum.SurfaceType.Smooth;a.Parent=model;return a
+ end
+ local center=(PLAY_MIN+PLAY_MAX)/2
+ -- Ground at grass height (top Y 1) so the town edge continues instead of stepping down to the grey baseplate.
+ local ground=Color3.fromRGB(38,42,50)
+ for _,r in ipairs({
+  {-EDGE,PLAY_MIN.X,-EDGE,EDGE},{PLAY_MAX.X,EDGE,-EDGE,EDGE},
+  {PLAY_MIN.X,PLAY_MAX.X,-EDGE,PLAY_MIN.Y},{PLAY_MIN.X,PLAY_MAX.X,PLAY_MAX.Y,EDGE},
+ }) do
+  part("Ground",Vector3.new(r[2]-r[1],1,r[4]-r[3]),CFrame.new((r[1]+r[2])/2,.5,(r[3]+r[4])/2),ground,Enum.Material.Concrete,true)
+ end
+ -- MainStreet, its sidewalks, lane marks and street lamps carry on past both ends of town.
+ local lampWarm=Color3.fromRGB(255,214,150)
+ for _,side in ipairs({{-EDGE,PLAY_MIN.X},{PLAY_MAX.X,EDGE}}) do
+  local x0,x1=side[1],side[2];local length=x1-x0;local mid=(x0+x1)/2
+  part("Street",Vector3.new(length,.15,25),CFrame.new(mid,1.08,STREET_Z),Color3.fromRGB(32,34,40),Enum.Material.Asphalt)
+  part("Sidewalk",Vector3.new(length,.3,9),CFrame.new(mid,1.2,-18),Color3.fromRGB(70,74,84),Enum.Material.Concrete)
+  part("Sidewalk",Vector3.new(length,.3,10),CFrame.new(mid,1.2,-52),Color3.fromRGB(70,74,84),Enum.Material.Concrete)
+  local nearEnd=x0<0 and x1 or x0
+  for x=x0+15,x1-15,30 do part("LaneMark",Vector3.new(6,.03,.22),CFrame.new(x,1.17,STREET_Z),Color3.fromRGB(214,200,150)) end
+  for x=x0+30,x1-10,60 do for _,z in ipairs({-22,-48}) do
+   part("LampPole",Vector3.new(.35,13,.35),CFrame.new(x,7.5,z),Color3.fromRGB(46,50,58))
+   local head=part("Lamp",Vector3.new(2,.2,1.5),CFrame.new(x,14.1,z),lampWarm,Enum.Material.Neon)
+   -- Real light only on the stretch players can see clearly; further lamps just glow through the haze.
+   if math.abs(x-nearEnd)<200 then local l=Instance.new("PointLight");l.Color=lampWarm;l.Brightness=1.2;l.Range=26;l.Parent=head end
+  end end
+ end
+ -- Neon blooms toward white, so window colours are kept fairly saturated to stay warm/cool at night.
+ local windowColors={Color3.fromRGB(235,160,70),Color3.fromRGB(240,190,110),Color3.fromRGB(90,160,230),Color3.fromRGB(150,120,230)}
+ local signColors={Color3.fromRGB(255,92,170),Color3.fromRGB(70,226,230),Color3.fromRGB(170,110,255),Color3.fromRGB(255,170,70)}
+ local bodyColors={Color3.fromRGB(30,34,46),Color3.fromRGB(38,40,54),Color3.fromRGB(26,30,40),Color3.fromRGB(44,42,56)}
+ -- One building: dark body, lit window rows on the faces turned toward town, roof trim, optional sign/beacon.
+ local function building(pos,width,depth,height,opts)
+  local cf=CFrame.new(pos.X,1+height/2,pos.Y)
+  part("Block",Vector3.new(width,height,depth),cf,bodyColors[rng:NextInteger(1,#bodyColors)],Enum.Material.Concrete,opts.collide)
+  part("RoofTrim",Vector3.new(width+.8,.8,depth+.8),cf*CFrame.new(0,height/2+.4,0),Color3.fromRGB(20,22,30))
+  local toTown=(center-pos).Unit
+  local faces={}
+  local xFace={Vector3.new(math.sign(toTown.X),0,0),depth,width};local zFace={Vector3.new(0,0,math.sign(toTown.Y)),width,depth}
+  if opts.oneFace then faces={math.abs(toTown.X)>math.abs(toTown.Y) and xFace or zFace}
+  else
+   if math.abs(toTown.X)>.25 then table.insert(faces,xFace) end
+   if math.abs(toTown.Y)>.25 then table.insert(faces,zFace) end
+  end
+  local floor=opts.floor;local budget=opts.windows
+  for _,face in ipairs(faces) do
+   local normal,span,thick=face[1],face[2],face[3]
+   local along=Vector3.new(math.abs(normal.Z),0,math.abs(normal.X))
+   local rows={};for y=floor,height-floor*.6,floor do table.insert(rows,y) end
+   for _=1,math.min(budget,#rows) do
+    local y=table.remove(rows,rng:NextInteger(1,#rows))
+    local length=span*rng:NextNumber(.25,.85);local offset=rng:NextNumber(-1,1)*(span-length)/2*.9
+    local center3=cf.Position+normal*(thick/2+.06)+along*offset+Vector3.new(0,y-height/2,0)
+    local size=normal.X~=0 and Vector3.new(.12,floor*.42,length) or Vector3.new(length,floor*.42,.12)
+    local w=part("Windows",size,CFrame.new(center3),windowColors[rng:NextInteger(1,#windowColors)],Enum.Material.Neon)
+    w.Transparency=rng:NextNumber(0,.35)
+   end
+  end
+  if opts.sign and #faces>0 then
+   local normal,span,thick=faces[1][1],faces[1][2],faces[1][3]
+   local h=math.max(3,floor*.8);local size=normal.X~=0 and Vector3.new(.3,h,span*.6) or Vector3.new(span*.6,h,.3)
+   part("Sign",size,CFrame.new(cf.Position+normal*(thick/2+.4)+Vector3.new(0,height/2-h,0)),signColors[rng:NextInteger(1,#signColors)],Enum.Material.Neon)
+  end
+  if height>110 then
+   part("Antenna",Vector3.new(.6,14,.6),cf*CFrame.new(0,height/2+7.8,0),Color3.fromRGB(46,50,58))
+   part("Beacon",Vector3.new(1.4,1.4,1.4),cf*CFrame.new(0,height/2+15.5,0),Color3.fromRGB(255,60,60),Enum.Material.Neon).Shape=Enum.PartType.Ball
+  end
+ end
+ local function inStreet(z,halfDepth) return math.abs(z-STREET_Z)<STREET_CLEAR+halfDepth end
+ -- Near ring: a street-front row of mid-rise blocks a short walk past the grass, with gaps between them.
+ local function row(from,to,fixed,isX,depthRange,heightRange,gapRange,opts)
+  local t=from
+  while t<to do
+   local width=rng:NextNumber(18,34);if t+width>to then break end
+   local depth=rng:NextNumber(depthRange[1],depthRange[2]);local height=rng:NextNumber(heightRange[1],heightRange[2])
+   local mid=t+width/2;local pos
+   if isX then pos=Vector2.new(mid,fixed+math.sign(fixed-center.Y)*depth/2)
+   else pos=Vector2.new(fixed+math.sign(fixed-center.X)*depth/2,mid) end
+   local blocked=not isX and inStreet(mid,width/2)
+   if not blocked then
+    if isX then building(pos,width,depth,height,opts) else building(pos,depth,width,height,opts) end
+   end
+   t+=width+rng:NextNumber(gapRange[1],gapRange[2])
+  end
+ end
+ local near={floor=5,windows=3,collide=true}
+ local back={floor=6,windows=3,oneFace=true}
+ row(PLAY_MIN.X-40,PLAY_MAX.X+40,PLAY_MAX.Y+18,true,{16,26},{18,40},{4,10},near)
+ row(PLAY_MIN.X-40,PLAY_MAX.X+40,PLAY_MIN.Y-18,true,{16,26},{18,40},{4,10},near)
+ row(PLAY_MIN.Y-10,PLAY_MAX.Y+10,PLAY_MIN.X-18,false,{16,26},{18,40},{4,10},near)
+ row(PLAY_MIN.Y-10,PLAY_MAX.Y+10,PLAY_MAX.X+18,false,{16,26},{18,40},{4,10},near)
+ row(PLAY_MIN.X-90,PLAY_MAX.X+90,PLAY_MAX.Y+60,true,{20,30},{38,70},{8,20},back)
+ row(PLAY_MIN.X-90,PLAY_MAX.X+90,PLAY_MIN.Y-60,true,{20,30},{38,70},{8,20},back)
+ row(PLAY_MIN.Y-50,PLAY_MAX.Y+50,PLAY_MIN.X-60,false,{20,30},{38,70},{8,20},back)
+ row(PLAY_MIN.Y-50,PLAY_MAX.Y+50,PLAY_MAX.X+60,false,{20,30},{38,70},{8,20},back)
+ -- A few neon signs on the street-front row so the edge of town feels like a busy night district.
+ local fronts={}
+ for _,b in model:GetChildren() do if b.Name=="Block" and b.CanCollide then table.insert(fronts,b) end end
+ -- Far skyline: towers scattered between 170 and ~800 studs past the town, thinning out with distance.
+ local placed=0;local tries=0
+ while placed<70 and tries<2000 do
+  tries+=1
+  local p=Vector2.new(rng:NextNumber(-EDGE+40,EDGE-40),rng:NextNumber(-EDGE+40,EDGE-40))
+  local dx=math.max(PLAY_MIN.X-p.X,0,p.X-PLAY_MAX.X);local dz=math.max(PLAY_MIN.Y-p.Y,0,p.Y-PLAY_MAX.Y)
+  local gap=math.max(dx,dz)
+  if gap>170 and rng:NextNumber()<1.15-gap/900 and not (dz==0 and inStreet(p.Y,40)) then
+   local width=rng:NextNumber(28,60)
+   building(p,width,width*rng:NextNumber(.7,1.3),rng:NextNumber(60,210)*(1-gap/2000),{floor=9,windows=6,oneFace=true,sign=rng:NextNumber()<.12})
+   placed+=1
+  end
+ end
+ for i,b in ipairs(fronts) do if i%4==0 then
+  local toTown=(center-Vector2.new(b.Position.X,b.Position.Z)).Unit
+  local normal=math.abs(toTown.X)>math.abs(toTown.Y) and Vector3.new(math.sign(toTown.X),0,0) or Vector3.new(0,0,math.sign(toTown.Y))
+  local span=normal.X~=0 and b.Size.Z or b.Size.X;local thick=normal.X~=0 and b.Size.X or b.Size.Z
+  local size=normal.X~=0 and Vector3.new(.3,3,span*.6) or Vector3.new(span*.6,3,.3)
+  part("Sign",size,CFrame.new(b.Position+normal*(thick/2+.4)+Vector3.new(0,b.Size.Y/2-3,0)),signColors[(i/4-1)%#signColors+1],Enum.Material.Neon)
+ end end
+ model.Parent=world
+end
 function City.Start()
+ buildOutskirts()
  local mall=world:FindFirstChild("ShoppingMall");if mall then dressMall(mall) end
  City.DressTrees(world,"ParkTree","Canopy")
  local index=0
