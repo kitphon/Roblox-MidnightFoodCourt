@@ -1,5 +1,12 @@
 # Change history
 
+## 2026-10-31 — Player feedback: sign, co-op refill, climbing, discard, return ingredients
+- OPEN/CLOSED sign no longer sits beside the Radio: `Inventory.Bind` moves it at runtime from the counter (2.5 studs from the Radio) onto the left front post, facing the street (7.1 studs away), hides the old counter sign feet, and makes its Toggle prompt a 0.6 s hold with 6-stud reach. Edit-mode scene asset unchanged.
+- Station refill while carrying ingredients works again for owner and crew: the HUD's "only the actionable station" filter disabled every Cook prompt while `SupplyFood` was set, so a picked-up crate could never be put into its station. The matching station is now enabled while carrying backroom ingredients, whether the shop is open or closed.
+- Counter climbing: every spawned character gets `Humanoid.AutoJumpEnabled=false` and the Climbing state disabled (the map has no ladders/trusses), in addition to `Player.AutoJumpEnabled=false`.
+- Wrong dish: the CARRYING card shows a 🗑 button while holding a dish; first tap arms it (`Tap again to discard`, 2.5 s), second tap sends `DiscardHeld`. The server clears the held dish without refund or strike.
+- Wrong ingredients: any backroom shelf takes the carried crate back into its own backroom pool. At the same shelf the prompt reads `Return ingredients`; at another shelf `Swap ingredients` returns it and picks up that shelf's ingredients in one action.
+
 ## 2026-10-31 — Trees off roads/sidewalks, aligned street lights
 - Trees no longer grow out of the street or sidewalk. The park's front row (scene asset at Z −25) sat on MainStreet and every shop's front tree pair (Z −14) stood on the ShopSidewalk edge with bushes on the walkway. `City.DressTrees` now finds the nearest spot clear of Asphalt roads, `*Sidewalk`/`*Walkway` parts (trunk 3.5 studs past the edge) and park benches (4 studs) before adding bushes, and keeps each moved row straight: shop front rows now stand at Z −10, the park front row at Z −6 behind the benches.
 - Street lights line up: each shop's `StreetPole`/`StreetLight` (Z −19) moves onto the city lamp curb line (Z −22) via new `City.AlignStreetLights`, called from shop setup; city lamps closer than 8 studs to a shop light (X −25, 200, 245) are removed so poles never stand side by side.

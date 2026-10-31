@@ -1,5 +1,15 @@
 # Test evidence and remaining verification
 
+## Player feedback fixes (sign, refill, climbing, discard, return) — 2026-10-31
+- Environment: connected `Midnight Food Court [TEST]`, PlaceId 120399989321685 / UniverseId 10772566896, single-client desktop Studio sandbox Play (no touch). Source-only runtime change; no Edit scene/model change.
+- Sign: in Play all four shops' OPEN/CLOSED sign moved to the left FrontPost (e.g. Shop1 −11, 6, −12.41), 7.1 studs from the Radio, Toggle hold 0.6 s / reach 6. Street screenshot reviewed (OPEN sign on the post).
+- Return/swap through the real `TakeStock` remote at the shelves: Rice taken (Back 6→3), returned (Back 3→6, `Returned … ingredients to the backroom`), taken again then swapped at the Noodles shelf (Rice Back 6, Noodles Back 6→3, carrying NOODLES). Local prompt labels read `Return ingredients` / `Swap ingredients`. Thai Tea return message rechecked after the wording change.
+- Refill: carrying NOODLES with the shop closed, standing on the kitchen side of NoodleStation, the Cook prompt was Enabled (previously the HUD forced it off). `FillStock` (same `Inventory.Restock` the prompt calls) refilled Front 3→6. Limitation: in this MCP Play session no ProximityPrompt accepted input (real E key and `InputHoldBegin` on both the station and a shelf never began a hold), so the physical prompt hold itself was not exercised.
+- Discard: a temporary Play-only server QA script put a dish in hand (and opened the shop); the 🗑 button appeared, two real mouse clicks within the arm window cleared Held (Thai Tea), button hid, Strikes 0. Direct `DiscardHeld` also returned `Threw away Fried Rice`. The QA script was destroyed.
+- Climbing: character Humanoid AutoJumpEnabled=false, Climbing state disabled. `Humanoid:MoveTo` into the counter from the street side and from the kitchen side stopped at the counter with 0.00 / 0.07 rise and no state changes.
+- LogService 0 errors. Binary/XML build and 29-source round-trip passed.
+- Not tested: real phone thumbstick against the counter, two-player co-op refill by a crew member (fix is in the shared client path used by owner and crew), touch tap on the 🗑 button, Thai locale. No Save or Publish.
+
 ## Trees off roads/sidewalks, aligned street lights — 2026-10-31
 - Environment: TEST place, single-client Studio sandbox Play after each sync; server-side runtime decor change (City.luau, ShopService.luau).
 - Before: 22 park vegetation parts on MainStreet; shop front trunks/bushes on ShopSidewalk; 8 shop StreetPoles at Z −19 vs 13 CityLampPoles at Z −22 (some only 2–3 studs apart in X).

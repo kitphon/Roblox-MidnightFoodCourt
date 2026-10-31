@@ -133,7 +133,12 @@ function Inventory.Take(player,shop,food)
  local bag=Inventory.Bag(player,shop)
  if bag then
   if bag.Mode=="Delivery" then return Inventory.Deliver(player,shop,food) end
-  return false,"Carry this crate to the matching cooking station"
+  -- Wrong pick: any shelf takes the carried ingredients back into their own backroom pool.
+  -- At a different shelf the player then picks up that shelf's ingredients in the same action.
+  local carried=Recipes.Get(bagRecipe(shop,bag))
+  Inventory.Return(player,shop)
+  if Inventory.Bag(player,shop) then Inventory.Service.Sync(shop);return false,"Could not return the ingredients" end
+  if bag.Food==food then Inventory.Service.Sync(shop);RS.MidnightFeedback:FireClient(player,"Ready");return true,"Returned "..(carried and carried.Name.." " or "").."ingredients to the backroom" end
  end
  if pd.Held~="" or pd.Cooking~="" then return false,"Empty your hands first" end
  local orderRecipe=Recipes.Get(shop.Order)
@@ -271,6 +276,16 @@ function Inventory.Bind(shop)
   end)
  end
  local sign=shop.Model:WaitForChild("OpenClose")
+ -- The counter sign sat 2.5 studs from the Radio, so fixing a WHISPER often closed the shop by mistake.
+ -- Mount it on the left front post instead, facing the street, with a longer hold and shorter reach.
+ local post
+ for _,p in shop.Model:GetChildren() do if p.Name=="FrontPost" and p:IsA("BasePart") and (not post or (p.Position-sign.Position).Magnitude<(post.Position-sign.Position).Magnitude) then post=p end end
+ if post and not sign:GetAttribute("MovedToPost") then
+  sign:SetAttribute("MovedToPost",true)
+  sign.CFrame=CFrame.new(post.Position.X,post.Position.Y-1.5,post.Position.Z-post.Size.Z/2-sign.Size.Z/2-.02)
+  for _,foot in shop.Model:GetChildren() do if foot.Name=="OpenSignFoot" and foot:IsA("BasePart") then foot.Transparency=1;foot.CanCollide=false;foot.CanQuery=false end end
+ end
+ sign.Toggle.HoldDuration=.6;sign.Toggle.MaxActivationDistance=6
  sign.Toggle.Triggered:Connect(function(player)
   if near(player,sign) then local ok,msg=Inventory.Service.ToggleShop(player);RS.MidnightNetwork.Notice:FireClient(player,msg or "Done") end
  end)

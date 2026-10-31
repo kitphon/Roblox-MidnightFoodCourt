@@ -939,6 +939,14 @@ function Service.Command(player,action,id)
  if action=="BuySupplies" then return Inventory.Buy(player,shop,id) end
  if action=="TakeStock" then return Inventory.Take(player,shop,id) end
  if action=="FillStock" then return Inventory.Restock(player,shop,id) end
+ if action=="DiscardHeld" then
+  -- A wrong or unwanted dish can be thrown away; its ingredients are already used, so nothing is refunded.
+  if not shop or not shop.Members[player] then return false,"Join a kitchen first" end
+  if pd.Held=="" then return false,"Your hands are empty" end
+  local recipe=Recipes.Get(pd.Held)
+  pd.Held="";pd.HeldQuality=nil;pd.HeldScore=nil;Service.Sync(shop)
+  return true,"Threw away "..(recipe and recipe.Name or "the dish")
+ end
  if action=="Join" then return Service.Join(player,tonumber(id)) end
  if action=="Home" then return Service.ReturnHome(player) end
  if action=="Leave" then return Service.VisitCity(player) end

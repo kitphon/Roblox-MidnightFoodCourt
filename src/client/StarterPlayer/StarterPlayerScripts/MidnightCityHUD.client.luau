@@ -113,6 +113,20 @@ local heldCard=card(794,118,148,190);heldCard.Name="CarryingCard";local carrying
 local changeHeld,heldIconHolder=icon(heldCard,"",2,33,144,104)
 local heldDish=text(heldCard,"",6,140,136,19,12,C.white);heldDish.Name="DishName"
 local heldLabel=text(heldCard,"—",10,158,128,22,14,C.gold)
+-- Throw away a wrong dish. Two taps (the first arms it) so a stray touch never wastes a good meal.
+local discard=Instance.new("TextButton");discard.Name="DiscardHeld";discard.Position=UDim2.fromOffset(102,96);discard.Size=UDim2.fromOffset(42,42);discard.BackgroundColor3=Color3.fromRGB(70,40,58);discard.Text="🗑";discard.TextSize=22;discard.TextColor3=C.white;discard.Font=Enum.Font.BuilderSansBold;discard.AutoButtonColor=true;discard.Visible=false;discard.ZIndex=3;discard.Parent=heldCard;rounded(discard,21)
+local discardStroke=Instance.new("UIStroke");discardStroke.Color=C.red;discardStroke.Thickness=1.5;discardStroke.Transparency=.35;discardStroke.ApplyStrokeMode=Enum.ApplyStrokeMode.Border;discardStroke.Parent=discard
+local discardArmed=0
+local function resetDiscard() discardArmed=0;discard.Size=UDim2.fromOffset(42,42);discard.Position=UDim2.fromOffset(102,96);discard.Text="🗑";discard.TextSize=22 end
+discard.Activated:Connect(function()
+ if os.clock()-discardArmed>2.5 then
+  discardArmed=os.clock();discard.Position=UDim2.fromOffset(6,96);discard.Size=UDim2.fromOffset(138,42);discard.Text="🗑 Tap again to discard";discard.TextSize=13
+  local armedAt=discardArmed;task.delay(2.5,function() if discardArmed==armedAt then resetDiscard() end end)
+  return
+ end
+ resetDiscard()
+ task.spawn(function() pcall(function() game.ReplicatedStorage.MidnightNetwork.Command:InvokeServer("DiscardHeld") end) end)
+end)
 local combo=text(canvas,"",330,305,300,28,29,C.gold)
 local taskCard=card(300,520,360,98)
 local changeTask=icon(taskCard,"BELL",0,0,100,94,1.1,.85)
@@ -217,10 +231,12 @@ local function refreshNearbyCookHighlight()
    if prompt and prompt:IsA("ProximityPrompt") then
     -- Only expose the station that can advance this player's current task. This keeps
     -- native E/touch prompt icons off idle unlocked stations without weakening server validation.
-    local actionable=target==station and state:GetAttribute("Phase")=="Playing"
+    -- Carrying backroom ingredients makes the matching station the refill target, open or closed.
+    local refilling=(state:GetAttribute("SupplyFood") or "")~="" and state:GetAttribute("SupplyMode")=="Backroom"
+    local actionable=target==station and (refilling or state:GetAttribute("Phase")=="Playing"
      and state:GetAttribute("CustomerStage")=="Ordering"
      and (state:GetAttribute("Held") or "")=="" and (state:GetAttribute("Cooking") or "")==""
-     and (state:GetAttribute("SupplyFood") or "")==""
+     and (state:GetAttribute("SupplyFood") or "")=="")
     prompt.Enabled=actionable and hasClearCookingPath(root,station)
    end
    if prompt and prompt:IsA("ProximityPrompt") and prompt.Enabled and position then
@@ -324,6 +340,15 @@ local function update()
   heldDish.Text=supplyMode=="Delivery" and "Mall supplies" or foodName(supplyRecipe)
   heldLabel.Text=supplyMode=="Delivery" and ("CRATES ×"..tostring(state:GetAttribute("SupplyCrates") or 1)) or ("INGREDIENTS ×"..tostring(state:GetAttribute("SupplyQuantity") or 0))
  else changeHeld(h);heldLabel.Text=h~="" and "READY" or "—" end
+ -- Shelves take a wrong pick back; the label is local so each player sees their own action.
+ for i,bin in {"StockNoodles","StockRice","StockTea"} do
+  local prompt=shop and shop:FindFirstChild(bin) and shop[bin]:FindFirstChild("TakeStock")
+  if prompt then
+   prompt.ActionText=supplyMode~="Backroom" and "Take / deliver stock" or Recipes.Slot(supply)==i and "Return ingredients" or "Swap ingredients"
+  end
+ end
+ discard.Visible=h~="" and supply==""
+ if not discard.Visible then resetDiscard() end
  stats.Visible=shop~=nil
  orderCard.Visible=phase=="Playing";heldCard.Visible=phase=="Playing" or supply~=""
  cookingCard.Visible=c~=""

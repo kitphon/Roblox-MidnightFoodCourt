@@ -8,6 +8,15 @@ local player=Players.LocalPlayer
 -- Keep obstacle collisions deliberate on touch controls: players may still use
 -- the jump button, but walking into counters or cooking stations must stop them.
 player.AutoJumpEnabled=false
+-- Player.AutoJumpEnabled is only copied on spawn, and the counter/countertop ledges can still read
+-- as climbable. Apply both locks to every character; the map has no ladders or trusses.
+local function lockCharacterMovement(char)
+ local humanoid=char:WaitForChild("Humanoid",10);if not humanoid then return end
+ humanoid.AutoJumpEnabled=false
+ humanoid:SetStateEnabled(Enum.HumanoidStateType.Climbing,false)
+end
+if player.Character then task.spawn(lockCharacterMovement,player.Character) end
+player.CharacterAdded:Connect(lockCharacterMovement)
 local state=player:WaitForChild("MidnightState")
 local Recipes=require(RS.MidnightStyle.RecipeCatalog)
 local network=RS.MidnightNetwork
