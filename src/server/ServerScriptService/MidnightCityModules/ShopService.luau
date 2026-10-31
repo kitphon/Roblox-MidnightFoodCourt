@@ -317,7 +317,12 @@ local function reward(shop,actor,quality,score)
  local d=shopData(shop);local decor=d and d.Upgrades.Decor or 0
  local city=workspace:FindFirstChild("MidnightCity")
  local multiplier=city and city:GetAttribute("Event")=="Lunch Rush" and 1.2 or 1
- local amount=math.floor((shop.Bundle and 2.2 or 1)*(Catalog.Get("ServeReward")+math.min(shop.Combo-1,5)*5+decor*5)*multiplier)
+ local menuValue=Recipes.Price(shop.Order)
+ if shop.Bundle then
+  menuValue=0
+  for _,dish in shop.Bundle.Items do menuValue+=Recipes.Price(dish) end
+ end
+ local amount=math.floor((menuValue+math.min(shop.Combo-1,5)*5+decor*5)*multiplier)
  amount=Experience.Reward(shop,actor,quality,amount,score)
  if actor and actor:GetAttribute("Role")=="Waiter" then -- Waiter role: +10% on meals they serve
   local extra=math.floor(amount*.1);amount+=extra
@@ -404,6 +409,14 @@ local function near(player,part)
  local char=player.Character;local root=char and char:FindFirstChild("HumanoidRootPart");local humanoid=char and char:FindFirstChildOfClass("Humanoid")
  return root and humanoid and humanoid.Health>0 and (root.Position-part.Position).Magnitude<=10
 end
+local function hasClearInteractionPath(player,part)
+ local char=player.Character;local root=char and char:FindFirstChild("HumanoidRootPart");if not root then return false end
+ local origin=(char:FindFirstChild("Head") and char.Head.Position) or (root.Position+Vector3.new(0,1.5,0))
+ local destination=part.Position+Vector3.new(0,math.min(part.Size.Y*.25,1),0)
+ local params=RaycastParams.new();params.FilterType=Enum.RaycastFilterType.Exclude;params.FilterDescendantsInstances={char};params.RespectCanCollide=true
+ local hit=workspace:Raycast(origin,destination-origin,params)
+ return not hit or hit.Instance==part or hit.Instance:GetAttribute("CookingStation")==part.Name
+end
 function Service.PickupPrepared(player)
  local pd=personal(player);local shop=pd and Service.Shops[pd.ShopId]
  if not shop or not shop.Members[player] or shop.Phase~="Playing" or shop.CustomerStage~="Ordering" or shop.Prepared=="" then return false,"No meal ready" end
@@ -454,11 +467,14 @@ local function cook(player,shop,food)
   end
  end)
 end
-local function bind(shop,name,promptName,fn)
+local function bind(shop,name,promptName,fn,requireClearPath)
  local part=shop.Model:WaitForChild(name);local prompt=part:WaitForChild(promptName)
+ -- Station equipment can sit between the avatar and the prompt, so the built-in LOS test is too strict.
+ -- The matching client/server raycasts allow that equipment but reject walls and other solid barriers.
+ if requireClearPath then prompt.RequiresLineOfSight=false end
  prompt.Triggered:Connect(function(player)
   local pd=personal(player)
-  if pd and pd.ShopId==shop.Id and shop.Members[player] and near(player,part) then fn(player) end
+  if pd and pd.ShopId==shop.Id and shop.Members[player] and near(player,part) and (not requireClearPath or hasClearInteractionPath(player,part)) then fn(player) end
  end)
 end
 local function spawnWorker(shop,kind,index)
@@ -940,7 +956,7 @@ function Service.Command(player,action,id)
  end
  if action=="Deposit" then
   if not shop or shop.Owner~=player then return false,"Owner only" end
-  local ok,msg=Profiles.Mutate(player,function(profile) if profile.Coins<100 then return false,"Need 100 Style Coins" end;profile.Coins-=100;profile.Shop.Bank+=100;return true,"Converted 100 Style Coins to Kitchen Cash (one-way)" end);Service.SyncPlayer(player);return ok,msg
+  local ok,msg=Profiles.Mutate(player,function(profile) if profile.Coins<100 then return false,"Need 100 Style Coins" end;profile.Coins-=100;profile.Shop.Bank+=100;return true,"Converted 100 Style Coins to Cash (one-way)" end);Service.SyncPlayer(player);return ok,msg
  end
  if action=="Role" then
   if not shop or shop.Owner~=player then return false,"Owner only" end
@@ -950,7 +966,7 @@ function Service.Command(player,action,id)
   local member=Players:GetPlayerByUserId(tonumber(userId))
   if not member or member==shop.Owner or not shop.Members[member] then return false,"Crew member not found" end
   member:SetAttribute("Role",role)
-  local perks={Chef=" • cook 20% faster",Waiter=" • +10% on meals you serve",Technician=" • +$15 Kitchen Cash per repair"}
+  local perks={Chef=" • cook 20% faster",Waiter=" • +10% on meals you serve",Technician=" • +$15 Cash per repair"}
   tell(member,"You are now the "..role..(perks[role] or ""))
   return true,member.DisplayName.." assigned as "..role
  end
@@ -994,7 +1010,7 @@ function Service.Command(player,action,id)
    local level=profile.Shop.Upgrades[id] or 0
    if level>=item.Max then return false,"Maximum level" end
    local price=Catalog.Cost(item,level+1)
-   if profile.Shop.Bank<price then return false,"Not enough Kitchen Cash" end
+   if profile.Shop.Bank<price then return false,"Not enough Cash" end
    profile.Shop.Bank-=price;profile.Shop.Upgrades[id]=level+1;return true,item.Name.." level "..(level+1)
   end)
   if ok then Experience.Tutorial(player,"Upgrade") end
@@ -1005,8 +1021,8 @@ function Service.Command(player,action,id)
   local ok,message=Profiles.Mutate(player,function(profile)
    if profile.Shop.Workers[id] then return false,"Already hired" end
    local price=Catalog.Cost(item)
-   if profile.Shop.Bank<price then return false,"Not enough Kitchen Cash" end
-   profile.Shop.Bank-=price;profile.Shop.Workers[id]=true;return true,item.Name.." hired • Kitchen Cash -$"..price
+   if profile.Shop.Bank<price then return false,"Not enough Cash" end
+   profile.Shop.Bank-=price;profile.Shop.Workers[id]=true;return true,item.Name.." hired • Cash -$"..price
   end)
   refreshWorkers(shop);Service.SyncPlayer(player);return ok,message
  end
@@ -1239,7 +1255,7 @@ function Service.Start()
     local food=shopFoods(s)[n]
     if not food or not table.find(shopFoods(s),food) then tell(p,"This cooking station is locked");return end
     cook(p,s,food)
-   end) end
+   end,true) end
    bind(s,"Serve","Serve",function(p)
     if s.Phase~="Playing" or s.CustomerStage~="Ordering" then tell(p,"Wait for the next customer");return end
     if s.Event=="SHADOW" then tell(p,"Banish the shadow behind the radio first");return end
@@ -1256,7 +1272,7 @@ function Service.Start()
       clearEvent(s)
       if p:GetAttribute("Role")=="Technician" and s.Owner then -- Technician role: repair bonus
        Profiles.Mutate(s.Owner,function(profile) profile.Shop.Bank+=15;return true end)
-       tell(p,"Technician repair bonus • +$15 Kitchen Cash")
+       tell(p,"Technician repair bonus • +$15 Cash")
       end
       Service.Sync(s)
      end

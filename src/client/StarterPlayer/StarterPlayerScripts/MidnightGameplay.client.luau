@@ -14,13 +14,14 @@ local network=RS.MidnightNetwork
 local gui=Instance.new("ScreenGui");gui.Name="MidnightGameplay";gui.IgnoreGuiInset=true;gui.ResetOnSpawn=false;gui.DisplayOrder=12;gui.Parent=player.PlayerGui
 local root=Instance.new("Frame");root.Size=UDim2.fromOffset(960,640);root.AnchorPoint=Vector2.new(.5,.5);root.Position=UDim2.fromScale(.5,.5);root.BackgroundTransparency=1;root.Parent=gui
 local scale=Instance.new("UIScale");scale.Parent=root
-local C={bg=Color3.fromRGB(19,35,42),mint=Color3.fromRGB(111,231,193),gold=Color3.fromRGB(255,199,101),white=Color3.fromRGB(237,241,230)}
-local function corner(o) local c=Instance.new("UICorner");c.CornerRadius=UDim.new(0,12);c.Parent=o end
+local C={bg=Color3.fromRGB(22,24,44),mint=Color3.fromRGB(102,232,196),gold=Color3.fromRGB(255,203,92),white=Color3.fromRGB(245,246,255)}
+local function corner(o) local c=Instance.new("UICorner");c.CornerRadius=UDim.new(0,16);c.Parent=o end
 local function box(name,x,y,w,h)
- local f=Instance.new("Frame");f.Name=name;f.Position=UDim2.fromOffset(x,y);f.Size=UDim2.fromOffset(w,h);f.BackgroundColor3=C.bg;f.BorderSizePixel=0;f.Parent=root;corner(f);return f
+ local f=Instance.new("Frame");f.Name=name;f.Position=UDim2.fromOffset(x,y);f.Size=UDim2.fromOffset(w,h);f.BackgroundColor3=C.bg;f.BackgroundTransparency=.06;f.BorderSizePixel=0;f.Parent=root;corner(f)
+ local s=Instance.new("UIStroke");s.Color=C.white;s.Transparency=.86;s.Thickness=1.5;s.ApplyStrokeMode=Enum.ApplyStrokeMode.Border;s.Parent=f;return f
 end
 local function text(p,name,value,x,y,w,h,size,color)
- local t=Instance.new("TextLabel");t.Name=name;t.Text=value;t.Position=UDim2.fromOffset(x,y);t.Size=UDim2.fromOffset(w,h);t.BackgroundTransparency=1;t.TextColor3=color or C.white;t.Font=Enum.Font.GothamBold;t.TextSize=size or 15;t.TextWrapped=true;t.Parent=p;return t
+ local t=Instance.new("TextLabel");t.Name=name;t.Text=value;t.Position=UDim2.fromOffset(x,y);t.Size=UDim2.fromOffset(w,h);t.BackgroundTransparency=1;t.TextColor3=color or C.white;t.Font=Enum.Font.BuilderSansBold;t.TextSize=size or 15;t.TextWrapped=true;t.Parent=p;return t
 end
 local networkError
 local busy=false
@@ -29,18 +30,22 @@ local function send(action,id)
  task.spawn(function() local ok,r=pcall(function() return network.Command:InvokeServer(action,id) end);busy=false;if ok and r and (not r.Ok or action=="PassMeal") then networkError=r.Message elseif not ok then networkError="Could not connect. Please try again." end end)
 end
 local function button(p,name,value,x,y,w,h,fn)
- local b=Instance.new("TextButton");b.Name=name;b.Text=value;b.Position=UDim2.fromOffset(x,y);b.Size=UDim2.fromOffset(w,h);b.BackgroundColor3=C.mint;b.TextColor3=C.bg;b.TextSize=13;b.Font=Enum.Font.GothamBold;b.BorderSizePixel=0;b.Parent=p;corner(b);b.Activated:Connect(fn);return b
+ local b=Instance.new("TextButton");b.Name=name;b.Text=value;b.Position=UDim2.fromOffset(x,y);b.Size=UDim2.fromOffset(w,h);b.BackgroundColor3=C.mint;b.TextColor3=C.bg;b.TextSize=13;b.Font=Enum.Font.BuilderSansBold;b.BorderSizePixel=0;b.Parent=p;corner(b);b.Activated:Connect(fn);return b
 end
-local rankCard=box("RestaurantProgress",8,58,474,32)
+local rankCard=box("RestaurantProgress",14,60,462,28)
 local hud=player.PlayerGui:WaitForChild("MidnightHUD")
 local topStats=hud:FindFirstChild("TopStats",true)
 while not topStats do task.wait();topStats=hud:FindFirstChild("TopStats",true) end
 rankCard.Parent=topStats
-rankCard.BackgroundTransparency=1
-local levelText=text(rankCard,"Level","Lv. 1",4,0,49,25,18,C.gold)
-local rankText=text(rankCard,"Rank","Corner Kitchen",58,0,252,19,13,C.white)
-local progressText=text(rankCard,"Orders","0 / 8 orders  ›",310,0,154,19,11,C.mint)
-local progressBack=Instance.new("Frame");progressBack.Name="ProgressTrack";progressBack.Position=UDim2.fromOffset(8,26);progressBack.Size=UDim2.fromOffset(458,4);progressBack.BackgroundColor3=Color3.fromRGB(54,76,80);progressBack.BorderSizePixel=0;progressBack.Parent=rankCard;corner(progressBack)
+rankCard.BackgroundTransparency=1;rankCard:FindFirstChildOfClass("UIStroke"):Destroy()
+-- Keep the always-visible header glanceable on a phone. Rank names belong in
+-- Journey, where their meaning and rewards have room to be explained.
+local levelText=text(rankCard,"Level","LEVEL 1",0,0,120,18,15,C.gold)
+levelText.TextXAlignment=Enum.TextXAlignment.Left
+-- Spell out what the counter means ("8 more orders to Level 2") instead of a bare "0 / 8".
+local progressText=text(rankCard,"Orders","8 more orders to Level 2  ›",120,0,342,18,14,C.mint)
+progressText.TextXAlignment=Enum.TextXAlignment.Right
+local progressBack=Instance.new("Frame");progressBack.Name="ProgressTrack";progressBack.Position=UDim2.fromOffset(0,21);progressBack.Size=UDim2.fromOffset(462,6);progressBack.BackgroundColor3=Color3.fromRGB(58,62,96);progressBack.BorderSizePixel=0;progressBack.Parent=rankCard;corner(progressBack)
 local progressFill=Instance.new("Frame");progressFill.Name="ProgressFill";progressFill.Size=UDim2.fromScale(0,1);progressFill.BackgroundColor3=C.mint;progressFill.BorderSizePixel=0;progressFill.Parent=progressBack;corner(progressFill)
 local rankOpen=Instance.new("TextButton");rankOpen.Name="OpenJourney";rankOpen.Size=UDim2.fromScale(1,1);rankOpen.BackgroundTransparency=1;rankOpen.Text="";rankOpen.Parent=rankCard
 rankOpen.Activated:Connect(function() local event=player.PlayerGui:FindFirstChild("OpenMidnightManagement");if event then event:Fire("Journey") end end)
@@ -51,7 +56,7 @@ local promotionUntil=0
 local lastShop,lastLevel,lastServed,lastNext,lastStars
 local cooking=box("CookingSkill",300,348,360,78);cooking.Visible=false
 local cookTitle=text(cooking,"Action","PRESS F / TAP IN THE GOLD ZONE",8,3,344,22,14,C.gold)
-local track=Instance.new("Frame");track.Name="TimingTrack";track.Position=UDim2.fromOffset(12,33);track.Size=UDim2.fromOffset(220,20);track.BackgroundColor3=Color3.fromRGB(52,78,79);track.BorderSizePixel=0;track.ClipsDescendants=true;track.Parent=cooking;corner(track)
+local track=Instance.new("Frame");track.Name="TimingTrack";track.Position=UDim2.fromOffset(12,33);track.Size=UDim2.fromOffset(220,20);track.BackgroundColor3=Color3.fromRGB(58,62,96);track.BorderSizePixel=0;track.ClipsDescendants=true;track.Parent=cooking;corner(track)
 local zone=Instance.new("Frame");zone.Name="PerfectZone";zone.Size=UDim2.fromScale(.15,1);zone.BackgroundColor3=C.gold;zone.BorderSizePixel=0;zone.Parent=track
 local marker=Instance.new("Frame");marker.Name="TimingMarker";marker.Size=UDim2.fromOffset(4,24);marker.BackgroundColor3=C.white;marker.BorderSizePixel=0;marker.Parent=track
 local visibleCookingPhase=0
@@ -63,8 +68,6 @@ local function timingAction()
 end
 local hit=button(cooking,"TimingAction","TOSS [F]",242,30,108,36,timingAction)
 local result=text(cooking,"Quality","Hit the gold zone!",8,56,220,18,12,C.mint)
-local customer=box("CustomerType",300,115,360,28)
-local customerText=text(customer,"Title","",6,2,348,26,13,C.mint)
 local guide=box("FirstShiftGuide",18,463,258,124)
 local guideTitle=text(guide,"Step","",9,4,240,24,16,C.gold)
 local guideText=text(guide,"Instruction","",10,28,238,62,13,C.white)
@@ -73,11 +76,11 @@ guideText.TextScaled=true;guideText.TextYAlignment=Enum.TextYAlignment.Top
 local guideFit=Instance.new("UITextSizeConstraint");guideFit.MaxTextSize=13;guideFit.MinTextSize=9;guideFit.Parent=guideText
 button(guide,"SkipTraining","Skip",174,94,72,24,function() send("TutorialSkip") end)
 local steps={
- {"1 / 5 • OPEN YOUR SHOP","Walk to the golden bell and open your shop.","StartShift"},
- {"2 / 5 • COOK AN ORDER","Follow the dish icon to its cooking station and interact.",""},
- {"3 / 5 • PRESS F IN GOLD","Press F or tap the action button when the white marker is in the gold zone. Practice only: you cannot fail.",""},
- {"4 / 5 • SERVE YOUR GUEST","Carry your finished dish to the serving counter.","Serve"},
- {"5 / 5 • YOUR FIRST UPGRADE","Buy an upgrade at the backroom Upgrade Desk. Your next guest waits for you.",""}
+ {"STEP 1 OF 5 • OPEN YOUR SHOP","Walk to the golden bell and open your shop.","StartShift"},
+ {"STEP 2 OF 5 • COOK AN ORDER","Follow the dish icon to its cooking station and interact.",""},
+ {"STEP 3 OF 5 • PRESS F IN GOLD","Press F or tap the action button when the white marker is in the gold zone. Practice only: you cannot fail.",""},
+ {"STEP 4 OF 5 • SERVE YOUR GUEST","Carry your finished dish to the serving counter.","Serve"},
+ {"STEP 5 OF 5 • FIRST UPGRADE","Buy an upgrade at the backroom Upgrade Desk. Your next guest waits for you.",""}
 }
 -- Local prompts target a specific teammate; the server validates every transfer.
 local dishPrompts={}
@@ -192,10 +195,10 @@ Run.RenderStepped:Connect(function()
  local guideX=kitchenButton and not UIS.TouchEnabled and (kitchenButton.AbsolutePosition.X-root.AbsolutePosition.X)/sideScale or leftEdge
  local guideY=(buttonTop-16-root.AbsolutePosition.Y)/sideScale-guide.Size.Y.Offset*guideScale
  guide.Position=UDim2.fromOffset(guideX,guideY)
- -- Short landscape screens (phones): if the guide would cover the FRONT / BACK stock card, sit beside it instead.
+ -- Short landscape screens (phones): if the guide would cover the READY / IN BACK stock card, sit beside it instead.
  -- Uses the 960x640 canvas both HUD layers share (MidnightCityHUD: StockCard at leftEdge,325, 148x134 scaled .9),
  -- because AbsolutePosition across ScreenGuis is unreliable under device emulation.
- local hud=player.PlayerGui:FindFirstChild("MidnightHUD");local stockCard=hud and hud:FindFirstChild("StockCard",true)
+  local stockCard=hud and hud:FindFirstChild("StockCard",true)
  if stockCard and stockCard.Visible and guideY<325+134*.9+8/sideScale then
   guide.Position=UDim2.fromOffset(leftEdge+148*.9+12/sideScale,guideY)
  end
@@ -206,18 +209,25 @@ Run.RenderStepped:Connect(function()
    guide.Parent=gui;gs.Scale=.9;guide.Position=UDim2.fromOffset(16,math.max(16,size.Y-((state:GetAttribute("Cooking")~="" and state:GetAttribute("Phase")=="Playing") and 124 or 24)-(kitchenButton and kitchenButton.AbsoluteSize.Y or 46)-16-guide.Size.Y.Offset*.9))
   else guide.Parent=root;gs.Scale=guideScale end
   if kitchenButton then
-   local active=state:GetAttribute("Cooking")~="" and state:GetAttribute("Phase")=="Playing"
-   -- Idle: bottom-right just above the jump button (left 40% is Roblox's thumbstick zone; the bottom row
-   -- is left for the task card). Jump is 70px at (1,-95,1,-90) on small screens, 120px at (1,-170,1,-210)
-   -- otherwise. Cooking keeps the old spots.
-   local small=math.min(size.X,size.Y)<=500
-   if active then
-    kitchenButton.AnchorPoint=portrait and Vector2.new(0,1) or Vector2.new(0,0)
-    kitchenButton.Position=portrait and UDim2.new(0,16,1,-124) or UDim2.fromOffset(16,16)
-   else
-    kitchenButton.AnchorPoint=Vector2.new(1,1)
-    kitchenButton.Position=UDim2.new(1,-16,1,small and -102 or -222)
-   end
+    -- Match the HUD canvas transform directly. AbsolutePosition across separate ScreenGuis is
+    -- inconsistent in Studio's device emulator and previously put this button over the card.
+    local carryingX,carryingY,carryingWidth,carryingHeight
+    if portrait then
+     carryingX=size.X-16-148*.9
+     carryingY=100
+     carryingWidth=148*.9*.9
+     carryingHeight=190*.9*.9
+    else
+     local canvasX=(size.X-960*sideScale)/2
+     local canvasY=(size.Y-640*sideScale)/2
+     carryingX=canvasX+(960-leftEdge-148*.9)*sideScale
+     carryingY=canvasY+118*sideScale
+     carryingWidth=148*.9*sideScale
+     carryingHeight=190*.9*sideScale
+    end
+    kitchenButton.AnchorPoint=Vector2.zero
+    kitchenButton.Position=UDim2.fromOffset(carryingX,carryingY+carryingHeight+8)
+    kitchenButton.Size=UDim2.fromOffset(carryingWidth,40)
   end
  end
  local pg=player.PlayerGui;local manage=pg:FindFirstChild("MidnightManagement");local style=pg:FindFirstChild("MidnightStyleShop")
@@ -244,13 +254,14 @@ Run.RenderStepped:Connect(function()
   sound("Perfect")
  end
  lastLevel=level
- levelText.Text="Lv. "..level
- rankText.Text=state:GetAttribute("RestaurantRank") or "Corner Kitchen"
+ levelText.Text="LEVEL "..level..(level>=5 and stars>0 and ("  ★"..stars) or "")
  -- After Kitchen Legend the bar tracks progress to the next Legend Star (every 50 orders from 125).
  local starsMaxed=level>=5 and nextAt<=served
- progressText.Text=level<5 and (served.." / "..nextAt.." orders  •  Journey ›")
-  or starsMaxed and ("★"..stars.." MAX • "..served.." orders")
-  or ("★"..stars.." • "..served.." / "..nextAt.." next star")
+ local left=math.max(0,nextAt-served)
+ local orders=left.." more order"..(left==1 and "" or "s")
+ progressText.Text=(level<5 and (orders.." to Level "..(level+1))
+  or starsMaxed and "All Legend Stars earned"
+  or (orders.." to the next ★")).."  ›"
  if served~=lastServed or nextAt~=lastNext then
   lastServed=served;lastNext=nextAt
   local fill
@@ -273,7 +284,7 @@ Run.RenderStepped:Connect(function()
   local training=(state:GetAttribute("TutorialStep") or 1)==3
   cookTitle.Text=training and "PRESS F / TAP WHEN WHITE REACHES GOLD" or (action.." • HIT THE GOLD ZONE")
   hit.Text=UIS.TouchEnabled and (inGold and "TAP NOW!" or ("TAP "..action)) or (inGold and "PRESS F NOW!" or (action.." [F]"));hit.Active=not state:GetAttribute("SkillHit")
-  hit.BackgroundColor3=hit.Active and (inGold and C.gold or C.mint) or Color3.fromRGB(75,91,90)
+  hit.BackgroundColor3=hit.Active and (inGold and C.gold or C.mint) or Color3.fromRGB(70,74,104)
   hit.Size=inGold and UDim2.fromOffset(112,40) or UDim2.fromOffset(108,36)
   result.Text=state:GetAttribute("SkillHit") and (string.upper(state:GetAttribute("CookQuality") or "Poor").." • "..tostring(state:GetAttribute("CookScore") or 0).."/100") or training and "Practice try • No penalty if you miss" or "Closer to gold = higher score"
   -- Local wrist movement gives cooking feedback without needing uploaded animations.
@@ -305,8 +316,6 @@ Run.RenderStepped:Connect(function()
  end
  highlight.Adornee=shop and shop:FindFirstChild(target);highlight.Enabled=gui.Enabled and highlight.Adornee~=nil
  updateDishPrompts(gui.Enabled and shop~=nil and (state:GetAttribute("Held") or "")~="" and (state:GetAttribute("Cooking") or "")=="")
- customer.Visible=shop~=nil and phase=="Playing" and state:GetAttribute("Event")=="" and (state:GetAttribute("CustomerStage")=="Ordering" or state:GetAttribute("CustomerStage")=="Arriving")
- customerText.Text=(state:GetAttribute("CustomerTitle") or "Guest")..((state:GetAttribute("CustomerKind")=="Reviewer") and " • BONUS REVIEW" or "")
  local msg=state:GetAttribute("TeamPing") or "";ping.Visible=msg~="" and shop~=nil;pingText.Text=msg
  pingHighlight.Adornee=shop and shop:FindFirstChild(state:GetAttribute("PingStation") or "");pingHighlight.Enabled=gui.Enabled and ping.Visible and pingHighlight.Adornee~=nil
  if networkError then feedbackText.Text=networkError;feedbackUntil=now+2;networkError=nil end

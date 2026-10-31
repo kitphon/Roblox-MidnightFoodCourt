@@ -14,10 +14,10 @@ local Catalog=require(shared.StyleCatalog)
 local Config=require(shared.MonetizationConfig)
 local Renderer=require(shared.StyleRenderer)
 local gui=Instance.new("ScreenGui");gui.Name="MidnightStyleShop";gui.ResetOnSpawn=false;gui.IgnoreGuiInset=true;gui.DisplayOrder=30;gui.Parent=player:WaitForChild("PlayerGui")
-local C={bg=Color3.fromRGB(17,30,38),panel=Color3.fromRGB(29,48,56),white=Color3.fromRGB(239,241,231),mint=Color3.fromRGB(112,232,197),gold=Color3.fromRGB(255,200,102),muted=Color3.fromRGB(163,183,184)}
-local function round(p) local c=Instance.new("UICorner");c.CornerRadius=UDim.new(0,12);c.Parent=p end
+local C={bg=Color3.fromRGB(22,24,44),panel=Color3.fromRGB(36,40,68),white=Color3.fromRGB(245,246,255),mint=Color3.fromRGB(102,232,196),gold=Color3.fromRGB(255,203,92),muted=Color3.fromRGB(166,172,204)}
+local function round(p) local c=Instance.new("UICorner");c.CornerRadius=UDim.new(0,14);c.Parent=p end
 local function text(p,s,x,y,w,h,size,color)
- local l=Instance.new("TextLabel");l.BackgroundTransparency=1;l.Position=UDim2.fromOffset(x,y);l.Size=UDim2.fromOffset(w,h);l.Text=s;l.TextSize=size or 15;l.TextColor3=color or C.white;l.Font=Enum.Font.GothamBold;l.TextWrapped=true;l.TextXAlignment=Enum.TextXAlignment.Left;l.Parent=p;return l
+ local l=Instance.new("TextLabel");l.BackgroundTransparency=1;l.Position=UDim2.fromOffset(x,y);l.Size=UDim2.fromOffset(w,h);l.Text=s;l.TextSize=size or 15;l.TextColor3=color or C.white;l.Font=Enum.Font.BuilderSansBold;l.TextWrapped=true;l.TextXAlignment=Enum.TextXAlignment.Left;l.Parent=p;return l
 end
 local cardWidth=364
 local isCompact=false
@@ -30,12 +30,13 @@ end
 local function button(p,s,x,y,w,h,fn,color,enabled)
  local phoneCard=p:GetAttribute("StyleCard") and isPhone
  if phoneCard then h=40;y=PHONE_BUTTON_Y elseif p:GetAttribute("StyleCard") and isCompact then h=56;y=244 end
- local b=Instance.new("TextButton");b.Position=UDim2.fromOffset(x,y);b.Size=UDim2.fromOffset(w,UIS.TouchEnabled and not phoneCard and math.max(h,48) or h);b.BackgroundColor3=enabled==false and C.panel or color or C.mint;b.TextColor3=enabled==false and C.muted or C.bg;b.BorderSizePixel=0;b.Font=Enum.Font.GothamBold;b.TextSize=14;b.Text=s;b.Active=enabled~=false;b.AutoButtonColor=b.Active;b.Parent=p;round(b);if s=="Preview" then b.BackgroundColor3=C.panel;b.TextColor3=C.muted end;b.Activated:Connect(function() if b.Active then fn() end end)
+ local b=Instance.new("TextButton");b.Position=UDim2.fromOffset(x,y);b.Size=UDim2.fromOffset(w,UIS.TouchEnabled and not phoneCard and math.max(h,48) or h);b.BackgroundColor3=enabled==false and C.panel or color or C.mint;b.TextColor3=enabled==false and C.muted or C.bg;b.BorderSizePixel=0;b.Font=Enum.Font.BuilderSansBold;b.TextSize=14;b.Text=s;b.Active=enabled~=false;b.AutoButtonColor=b.Active;b.Parent=p;round(b);if s=="Preview" then b.BackgroundColor3=C.panel;b.TextColor3=C.muted end;b.Activated:Connect(function() if b.Active then fn() end end)
  if phoneCard then fit(b,14) end
  return b
 end
 local dim=Instance.new("TextButton");dim.Name="StyleBackdrop";dim.Size=UDim2.fromScale(1,1);dim.BackgroundColor3=Color3.new();dim.BackgroundTransparency=.25;dim.Text="";dim.AutoButtonColor=false;dim.Active=true;dim.Visible=false;dim.Parent=gui
 local panel=Instance.new("Frame");panel.Name="StylePanel";panel.Active=true;panel.AnchorPoint=Vector2.new(.5,.5);panel.Position=UDim2.fromScale(.5,.5);panel.Size=UDim2.fromOffset(980,650);panel.BackgroundColor3=C.bg;panel.BorderSizePixel=0;panel.Visible=false;panel.Parent=gui;round(panel)
+do local s=Instance.new("UIStroke");s.Color=C.white;s.Transparency=.86;s.Thickness=1.5;s.ApplyStrokeMode=Enum.ApplyStrokeMode.Border;s.Parent=panel end
 local scale=Instance.new("UIScale");scale.Parent=panel
 local shopTitle=text(panel,"SHOP",20,13,330,30,24)
 local balance=text(panel,"",520,17,380,28,17,C.gold)
@@ -65,7 +66,7 @@ local kindTab={Theme="Themes",StaffStyle="Outfits",ShopEffect="Effects",Decorati
 local previewState
 local prices={}
 local function thumbnail(parent,item,width)
- local v=Instance.new("ViewportFrame");v.Size=UDim2.fromOffset(width,isPhone and PHONE_THUMB or 112);v.Position=UDim2.fromOffset(12,isPhone and 10 or 12);v.BackgroundColor3=Color3.fromRGB(12,22,31);v.BorderSizePixel=0;v.Ambient=Color3.fromRGB(185,185,185);v.LightColor=Color3.fromRGB(255,231,207);v.LightDirection=Vector3.new(-1,-1,-1);v.Parent=parent;round(v)
+ local v=Instance.new("ViewportFrame");v.Size=UDim2.fromOffset(width,isPhone and PHONE_THUMB or 112);v.Position=UDim2.fromOffset(12,isPhone and 10 or 12);v.BackgroundColor3=Color3.fromRGB(16,18,34);v.BorderSizePixel=0;v.Ambient=Color3.fromRGB(185,185,185);v.LightColor=Color3.fromRGB(255,231,207);v.LightDirection=Vector3.new(-1,-1,-1);v.Parent=parent;round(v)
  local world=Instance.new("WorldModel");world.Parent=v
  local model=Instance.new("Model");model.Parent=world
  local function p(name,size,pos,color)
@@ -354,7 +355,7 @@ local function command(action,id)
 end
 local function itemState(frame,action,owned,equipped,cost,currency)
  local badge=Instance.new("TextLabel");badge.Name="OwnershipBadge";badge.Size=UDim2.fromOffset(isPhone and 92 or 112,isPhone and 22 or 26);badge.Position=UDim2.fromOffset(cardWidth-(isPhone and 102 or 124),isPhone and 14 or 14)
- badge.Font=Enum.Font.GothamBold;badge.TextSize=isPhone and 10 or 11;badge.BorderSizePixel=0
+ badge.Font=Enum.Font.BuilderSansBold;badge.TextSize=isPhone and 10 or 11;badge.BorderSizePixel=0
  badge.BackgroundColor3=equipped and Color3.fromRGB(29,105,76) or owned and Color3.fromRGB(38,64,85) or Color3.fromRGB(82,61,27)
  badge.TextColor3=C.white;badge.Text=equipped and "✓ EQUIPPED" or owned and "OWNED" or cost and (tostring(cost).." "..(currency or "GEMS")) or "PREMIUM PACK";badge.Parent=frame;round(badge)
  if action then
@@ -437,7 +438,7 @@ render=function()
   b.Visible=not secondaryCategories[name] or showMoreStyles or selected
   b.Text=categoryLabels[name] or name
   if name=="More" then b.Text=showMoreStyles and "Fewer styles" or "More styles" end
-  b:SetAttribute("Selected",selected);b.BackgroundColor3=name=="Gems" and Color3.fromRGB(100,66,162) or selected and Color3.fromRGB(39,85,77) or name=="Packs" and Color3.fromRGB(94,70,31) or C.panel;b.TextColor3=selected and C.gold or C.white
+  b:SetAttribute("Selected",selected);b.BackgroundColor3=name=="Gems" and Color3.fromRGB(100,66,162) or selected and Color3.fromRGB(38,92,96) or name=="Packs" and Color3.fromRGB(94,70,31) or C.panel;b.TextColor3=selected and C.gold or C.white
   b.SelectionBar.Visible=selected;b.SelectionOutline.Transparency=selected and .15 or 1
  end
  local own=snapshot.Style.Owned;local eq=snapshot.Style.Equipped

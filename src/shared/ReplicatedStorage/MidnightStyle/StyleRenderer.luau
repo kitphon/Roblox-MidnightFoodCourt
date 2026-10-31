@@ -79,8 +79,8 @@ function R.BuildMenu(model,themeId,parent)
   miniature:SetAttribute("DisplayRecipe",food)
   local lamp=part(board,"MenuDisplayLight_"..i,Vector3.new(.05,.05,.05),center+Vector3.new(0,.35,-1.1),Color3.new(1,1,1));lamp.Transparency=1
   local light=Instance.new("PointLight");light.Color=Color3.fromRGB(255,241,222);light.Brightness=2;light.Range=2.3;light.Shadows=false;light.Parent=lamp
-  textLabel(card,"DishName",Recipes.Get(food).Name,10,64,272,26,col(skin.Text),25)
-  textLabel(card,"BaseDish","MADE TO ORDER",10,91,272,16,col(skin.Accent),16)
+  textLabel(card,"DishName",recipe.Name,10,64,272,26,col(skin.Text),25)
+  textLabel(card,"BaseDish","$"..Recipes.Price(food).."  •  MADE TO ORDER",10,91,272,16,col(skin.Accent),16)
  end
  return board
 end

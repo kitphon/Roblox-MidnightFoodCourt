@@ -1,5 +1,58 @@
 # Test evidence and remaining verification
 
+## Top bar clarity and modern UI style — phone follow-up — 2026-10-31
+- Environment: same TEST place, user-enabled Studio Device Emulator, touch-enabled landscape 801×413, single-client sandbox Play. Source-only client change; no Edit scene/model change.
+- Screenshots reviewed at phone size: top bar (all labels `TextFits=true`, no overlap with MIDNIGHT logo or ♫ button), stock card, tutorial guide, task card, KITCHEN button, Kitchen overview, SHOP (My Look), Upgrade Desk (character placed at the desk so the 14-stud auto-close stays open) and Mall supplies (character placed at SuppliesCheckout). All windows fit with no clipped text.
+- After the fraction-wording change, a fresh phone Play found no visible HUD/Gameplay TextLabel with `TextFits=false`; stock card read `READY • IN BACK` / `3 • 6`; Upgrade cards read `Kitchen • Level 0 of 3`. LogService had 0 error messages.
+- Not exercised: Quests tab, set-meal/party order card text, tutorial steps 2–5, Legend Star wording, themed shops, Thai locale, real phone, multiplayer. No Save or Publish.
+
+- Environment: connected `Midnight Food Court [TEST]`, confirmed PlaceId 120399989321685 / UniverseId 10772566896, single-client desktop Studio sandbox Play (1630-wide viewport, no touch). Source-only client change; no Edit scene/model change.
+- Confirmed Studio Source contained the edits for all four client scripts before Play. Runtime PlayerGui inspection of TopStats: card 580–1049 px, content 594–1035 px (14 px both sides); TIME LEFT / CASH / LIVES columns each 143 px wide; every label `TextFits=true`; progress text read `8 more orders to Level 2  ›` with `LEVEL 1`.
+- Screenshots reviewed: top bar, stock card, tutorial guide, task card and the Kitchen overview window in the new palette/font; default-theme HUD cards match after the follow-up fix. Studio console showed no game-script error (only the existing optional ConfigService notices).
+- Checkpoint: Play stopped; Rojo XML build + `verify_repository.py` passed (29 scripts, 33 assets, exact round-trip); after staging the reviewed client scripts (no commit), `tools/sync_bridge.py check` passed — 29 scripts acknowledged, no pending/conflicts/SceneDirty.
+- Not tested: phone/Device Emulator layout with the new font metrics, Thai locale, purchased menu themes on HUD cards, SHOP/Upgrade/Mall windows visually, Legend-star wording at Level 5, multiplayer. No Save or Publish.
+
+## Cash display-name consistency — 2026-10-31
+- Environment: connected `Midnight Food Court [TEST]`, confirmed PlaceId 120399989321685 / UniverseId 10772566896, single-client Studio sandbox Play. Source-only text change; no Edit scene/model change.
+- Static search found no remaining `Kitchen Cash` player-facing string in `src/`. Rojo XML build and repository verification passed: 29 scripts, 33 binary assets, 62 mapped paths, with exact normalized source round-trip.
+- Runtime PlayerGui inspection found `CASH` in both the top HUD and Kitchen wallet and no `KITCHEN CASH` text. The Studio console showed no game-script error; only the existing optional ConfigService missing-key notices appeared.
+- Profile keys and values were not changed (`Shop.Bank`, `Coins`, `Gems` remain separate). Purchase/reward flows, Thai locale, mobile layout, multiplayer, Save, and Publish were not exercised in this wording-only test.
+
+## Menu pricing and starter cash — 2026-10-31
+- Environment: connected `Midnight Food Court [TEST]` Edit/Play session, confirmed PlaceId 120399989321685 / UniverseId 10772566896, one Studio sandbox client. Source-only change; no Edit scene/model change.
+- Runtime assertions covered all 67 recipes: every recipe had a numeric price, range 45–180. Default menu values were Noodles 50, Fried Rice 60 and Thai Tea 45; a Noodles + Thai Tea set produced a 95 base value by summing both items.
+- A fresh sandbox profile joined Shop1 with 100 Kitchen Cash. All 12 visible `BaseDish` labels across four shops began with a price after the owner/House Special refresh path ran; none reverted to the old price-less text.
+- Rojo XML build passed with 29 scripts, 33 binary assets and 62 mapped paths; every source round-tripped exactly. Studio console showed no game-script error, only the existing one-time optional ConfigService missing-key warnings.
+- This test did not run an organic cook/serve cycle, multiplayer, cloud migration, real phone, Save or Publish. Existing persisted Save Slot balances are intentionally unchanged; the 100-Cash default applies to fresh/reset shops.
+
+## Mobile feedback: prompts, HUD, customer labels and PhotoSpot — 2026-10-31
+- Environment: connected `Midnight Food Court [TEST]`, confirmed PlaceId 120399989321685 / UniverseId 10772566896, single-client Studio sandbox Play with touch-enabled 750×381 Device Emulator. Source-only runtime change; no Edit scene/model asset change.
+- Cooking prompts: all six Cook prompts retained Roblox Default style. With no actionable cooking task all six were disabled. A locally controlled Noodles order enabled only NoodleStation from two clear kitchen-side positions; Rice/Tea/D/E/F stayed disabled. NoodleStation disabled from both obstructed-side probes, retaining the wall guard.
+- Mobile layout: while the tutorial guide was visible, the task card kept its avoidance layout. With TutorialStep 6 the guide hid and the 360-unit task card returned to the bottom center. A visible CARRYING card and KITCHEN button were screenshot-reviewed: KITCHEN was directly below it and both rendered at the same 79-pixel width in the 750×381 viewport.
+- Customer labels: a real `ToggleShop` opened Shop1 and spawned a real customer. Neither the former top `CustomerType` screen popup nor a `CustomerPersona` billboard existed; the order card remains available. This does not remove short contextual customer replies.
+- PhotoSpot: all four runtime points measured at ShopFloor-local `(-25, -0.39, -8)`. The maximum Dining Area expansion occupies local X `16..37`, so the points are on the opposite side and geometrically clear through level 3.
+- Studio console showed no game-script error. Existing one-time optional ConfigService missing-key warnings appeared. No multiplayer, portrait capture, real phone, Save, Publish or paid test was performed.
+
+## Direct target highlight replaces `NEXT V` — 2026-10-31
+- Follow-up to the waypoint section below: removed the entire client pathfinding/waypoint folder after user feedback that `NEXT V` appeared unpredictably. The earlier waypoint behavior is historical and no longer current.
+- Fresh single-client Studio Play confirmed `Workspace.MidnightGuideArrows` does not exist. The stable mint/white `NextAction` highlight targeted `StationIcon_StartShift`; a locally forced BLACKOUT switched the same highlight directly to `StationIcon_FuseBox` with no intermediate marker.
+- Cooking wall protection was rechecked and remains intact: Shop1 NoodleStation `Cook.Enabled=false` from the stock-room side and `true` from the kitchen side.
+- Rojo XML build/source round-trip passed before Play. Studio console had no game-script error; existing one-time missing optional ConfigService warnings appeared. Source-only; no Edit scene/model change, Save or Publish.
+
+## Waypoint navigation + cooking wall guard — 2026-10-31
+- Environment: connected `Midnight Food Court [TEST]`, PlaceId 120399989321685 / UniverseId 10772566896, one Studio desktop client with sandbox profile. Source-only runtime change; no Edit scene/model asset change.
+- Navigation: the former gold-dot line was replaced with a single local mint Neon waypoint. It was visibly rendered in the shop and pulsed at the first reachable route point. A locally forced BLACKOUT selected `StationIcon_FuseBox`; after path computation the waypoint stabilized at `(7.72, 3.2, -0.54)` from a `(4, 5, -2)` start, heading right toward the backroom access rather than straight through `BackWall`. This verifies the first waypoint/path selection, not an organic full walk or real-phone readability.
+- Wall guard: at Shop1 NoodleStation, a client position behind `BackWall` (stock-room side) produced `Cook.Enabled=false`; the same prompt was `true` from the kitchen side. Real `InputHoldBegin/End` attempts recorded `Back=0`, `Front=1`. Matching server raycasts rejected the back position with hit `Workspace.MidnightShops.Shop1.BackWall`, while the front position was accepted through its own `Cooktop` equipment. The server bind retains its independent obstruction check even if a client changes prompt state.
+- Build/round-trip: Rojo XML build passed with 29 scripts, 33 binary assets and 62 mapped paths; every source round-tripped exactly. Console had no game-script error; existing one-time missing optional ConfigService warnings appeared. No multiplayer, real phone, Save or Publish was performed for this feedback change.
+
+## TEST publish and deployed-server join — 2026-10-31
+- User explicitly approved publishing only `Midnight Food Court [TEST]`. Studio identity was rechecked as PlaceId 120399989321685 / UniverseId 10772566896; no access/audience setting was changed and no Robux transaction was attempted.
+- The user invoked Studio Publish. Studio's status/output reported `Published new changes in "Midnight Food Court [TEST]" to Roblox`, `Place published`, and linked publish notes for **v133**. The Edit DataModel's in-memory `game.PlaceVersion` remained 130 after publish, so the explicit Studio v133 success output is the publication evidence rather than that stale in-session property.
+- Fresh deployed join: opened the exact TEST game page while signed in as the owner, launched a new Roblox Player process, and joined a new RCC server. Player log recorded `Launching experience at 120399989321685`, `Joining game ... place 120399989321685`, `universeid:10772566896`, join time 4.0329 seconds, accepted network connection, assigned peer id and replicator creation.
+- Inspected the live client's load window. No game-script error/stack appeared. Non-game warnings included a wrap-deformer mesh fetch warning and a blocked NVIDIA overlay DLL; these are client/driver observations, not failures attributed to maintained game source.
+- Scope: this verifies successful TEST publication and a fresh live-server join/load. It does not prove a full live cooking shift, cloud profile rejoin/persistence, cross-server leaderboards, multiplayer latency, real-phone performance or receipt/pass fulfillment. No paid purchase was made.
+- Final documentation checkpoint: Studio remained in Edit mode and `python tools/sync_bridge.py check` passed with all 29 scripts acknowledged; the only working-tree changes are this publication evidence in `CHANGELOG.md`, `HANDOFF.md` and `TESTING.md`.
+
 ## Release-readiness preflight — 2026-10-30 (completed)
 - Confirmed the connected `Midnight Food Court [TEST]` Edit DataModel is PlaceId 120399989321685 / UniverseId 10772566896. Local sync server was started; status reported `synced`, 29 scripts, pending `[]`, no conflicts, and Play stopped.
 - The initial fresh `python tools/sync_bridge.py check` was blocked by `SceneDirty=true`. Exported all 33 mapped assets through `SerializationService` to ignored `.sync/scene-review`, generated the staged review project, built `build/scene-before.rbxlx` and `build/scene-review.rbxlx`, and ran the semantic comparator: **0 differences**. Maintained `assets/` were not overwritten.
@@ -550,7 +603,7 @@ Reports are historical evidence. New changes can invalidate earlier results; rea
 - Set shortage/menu alternative, timeout, cancellation/reopen, special NPCs/events and owner succession.
 - Device Emulator for new set card and six-recipe Journey.
 - Per-theme visual QA of all new variants and expanded board.
-- Live deployed build validation after Publish/new-server join.
+- Deeper deployed-server gameplay beyond the completed join smoke (full shift, persistence/rejoin and multiplayer latency).
 - Real Robux receipt/pass purchase flow remains untested; do not spend without authorization.
 - Real phone hardware and cross-server leaderboard behavior.
 

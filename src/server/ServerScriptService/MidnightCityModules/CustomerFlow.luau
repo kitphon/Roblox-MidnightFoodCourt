@@ -109,11 +109,6 @@ function Flow.Spawn(shop,food,onArrive)
   shop.Customer=m;shop.CustomerStage="Arriving";shop.CustomerName="Party Guest "..shop.PartyIndex
   m:SetAttribute("CustomerName",shop.CustomerName);m:SetAttribute("CustomerKind","Party")
   local stand=frameAt(shop)
-  local head=m:FindFirstChild("Head")
-  if head then
-   local g=Instance.new("BillboardGui");g.Name="CustomerPersona";g.Size=UDim2.fromOffset(210,32);g.StudsOffset=Vector3.new(0,1.6,0);g.AlwaysOnTop=true;g.Parent=head
-   local label=Instance.new("TextLabel");label.Size=UDim2.fromScale(1,1);label.BackgroundColor3=Color3.fromRGB(22,38,44);label.BackgroundTransparency=.15;label.Text=shop.CustomerTitle;label.TextColor3=Color3.fromRGB(166,235,211);label.Font=Enum.Font.GothamBold;label.TextSize=14;label.Parent=g
-  end
   task.spawn(function()
    if not walk(m,stand.Position) or shop.Customer~=m then return end
    m:PivotTo(stand);m:SetAttribute("Activity","Ordering");shop.CustomerStage="Ordering";icon(m,food);onArrive(m)
@@ -192,11 +187,6 @@ function Flow.Spawn(shop,food,onArrive)
   end
   part("GlassesBridge",Vector3.new(.16,.055,.06),Vector3.new(0,4.23,-.76),Color3.fromRGB(37,44,51))
   part("RileyScarf",Vector3.new(1.05,.16,1.08),Vector3.new(0,3.35,0),Color3.fromRGB(221,165,87))
- end
- local head=m:FindFirstChild("Head")
- if head then
-  local g=Instance.new("BillboardGui");g.Name="CustomerPersona";g.Size=UDim2.fromOffset(190,32);g.StudsOffset=Vector3.new(0,1.6,0);g.AlwaysOnTop=true;g.Parent=head
-  local label=Instance.new("TextLabel");label.Size=UDim2.fromScale(1,1);label.BackgroundColor3=Color3.fromRGB(22,38,44);label.BackgroundTransparency=.15;label.Text=shop.CustomerTitle or "Guest";label.TextColor3=shop.CustomerKind=="Reviewer" and Color3.fromRGB(255,203,91) or Color3.fromRGB(166,235,211);label.Font=Enum.Font.GothamBold;label.TextSize=14;label.Parent=g
  end
  if shop.CustomerKind=="Reviewer" then part("ReviewerBadge",Vector3.new(.35,.4,.06),Vector3.new(.4,2.7,-.54),Color3.fromRGB(255,198,72)) end
  if shop.CustomerKind=="Party" and shop.PartyIndex==1 and (shop.PartyRemaining or 0)>0 then

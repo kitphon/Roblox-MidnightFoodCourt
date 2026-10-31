@@ -69,7 +69,7 @@ function E.Goal(shop,kind,actor)
  if targets[kind] and g[kind]>=targets[kind] and not g.Paid[kind] and shop.Owner then
   g.Paid[kind]=true
   Profiles.Mutate(shop.Owner,function(d) d.Shop.Bank+=60;return true end)
-  notice(shop,"Team goal complete: "..kind.." • +$60 Kitchen Cash")
+  notice(shop,"Team goal complete: "..kind.." • +$60 Cash")
  end
 end
 function E.RegularLevel(d)
@@ -203,7 +203,7 @@ function E.Reward(shop,actor,quality,base,score)
  end)
  local nowStars=E.Stars(Profiles.Get(shop.Owner))
  if nowStars>oldStars then
-  notice(shop,"Legend Star ★"..nowStars.."! Meals now earn +"..(nowStars*2).."% • +$150 Kitchen Cash")
+  notice(shop,"Legend Star ★"..nowStars.."! Meals now earn +"..(nowStars*2).."% • +$150 Cash")
   for p in pairs(shop.Members) do RS.MidnightFeedback:FireClient(p,"LevelUp") end
  end
  if shop.CustomerKind=="Regular" then shop.LastSale.FriendLevel=E.RegularLevel(Profiles.Get(shop.Owner)) end
@@ -233,7 +233,7 @@ function E.Visuals(shop)
  if board and board:FindFirstChild("FoodMenu") then
   for i,id in E.Foods(shop) do
    local card=board.FoodMenu:FindFirstChild(id);local label=card and card:FindFirstChild("BaseDish")
-   if label then label.Text=d.Shop.FeatureSlot==i and "HOUSE SPECIAL +15%" or "MADE TO ORDER" end
+   if label then label.Text="$"..Recipes.Price(id).."  •  "..(d.Shop.FeatureSlot==i and "HOUSE SPECIAL +15%" or "MADE TO ORDER") end
   end
  end
  local diningLevel=d.Shop.Upgrades.Space or 0

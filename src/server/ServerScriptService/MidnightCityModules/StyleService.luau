@@ -256,7 +256,8 @@ function Style.Start(service)
   end end
  end)
  for _,shop in service.Shops do
-  local marker=Instance.new("Part");marker.Name="PhotoSpot";marker.Size=Vector3.new(4,.12,4);marker.Color=Color3.fromRGB(103,217,191);marker.Material=Enum.Material.Neon;marker.Anchored=true;marker.CanCollide=false;marker.Position=shop.Model.ShopFloor.Position+Vector3.new(25,-.39,-8);marker.Parent=shop.Model
+  -- Dining Area expands to the right of ShopFloor, so keep the photo point on the opposite side.
+  local marker=Instance.new("Part");marker.Name="PhotoSpot";marker.Size=Vector3.new(4,.12,4);marker.Color=Color3.fromRGB(103,217,191);marker.Material=Enum.Material.Neon;marker.Anchored=true;marker.CanCollide=false;marker.Position=shop.Model.ShopFloor.Position+Vector3.new(-25,-.39,-8);marker.Parent=shop.Model
   local prompt=Instance.new("ProximityPrompt");prompt.Name="Photo";prompt.ActionText="Photo mode";prompt.ObjectText="Kitchen photo spot";prompt.MaxActivationDistance=8;prompt.HoldDuration=.2;prompt.Parent=marker
   prompt.Triggered:Connect(function(p)
    local root=p.Character and p.Character:FindFirstChild("HumanoidRootPart")

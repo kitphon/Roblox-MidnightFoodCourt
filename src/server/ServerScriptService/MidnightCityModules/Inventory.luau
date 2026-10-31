@@ -193,7 +193,7 @@ function Inventory.Deliver(player,shop,food)
 end
 function Inventory.TripLimit() return math.max(1,amount("SupplyTripCrateLimit",8)) end
 function Inventory.Buy(player,shop,id)
- if not shop or shop.Owner~=player then return false,"Only the owner can purchase with Kitchen Cash" end
+ if not shop or shop.Owner~=player then return false,"Only the owner can purchase with Cash" end
  local food,count=tostring(id or ""):match("^(.-):(%d+)$")
  food=food or id;count=math.floor(tonumber(count) or 1)
  local f=Inventory.Find(food);if not f then return false,"Unknown ingredient" end
@@ -210,7 +210,7 @@ function Inventory.Buy(player,shop,id)
   local carried=bag and (bag.Crates or 1) or 0
   if carried+count>limit then return false,"You can carry "..limit.." crates per trip ("..math.max(0,limit-carried).." more)" end
   local total=price*count
-  if d.Shop.Bank<total then return false,"Not enough Kitchen Cash (need $"..total..")" end
+  if d.Shop.Bank<total then return false,"Not enough Cash (need $"..total..")" end
   d.Shop.Bank-=total
   if not bag then bag={Food=food,Quantity=0,Mode="Delivery",Crates=0,Items={}};stock.Transit[key]=bag end
   bag.Items=table.clone(bagItems(bag));bag.Items[food]=(bag.Items[food] or 0)+quantity*count

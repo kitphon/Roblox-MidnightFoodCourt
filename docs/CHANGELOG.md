@@ -1,5 +1,38 @@
 # Change history
 
+## 2026-10-31 — Top bar clarity and modern UI style pass
+- Rebuilt the top-center stats card as three equal columns with captions — **TIME LEFT**, **CASH**, **LIVES** — separated by thin dividers, with the same 14-unit padding on both edges. Hearts no longer carry a trailing space that pushed them off-center.
+- The level row now says what it means: `LEVEL 1` on the left and `8 more orders to Level 2 ›` on the right (Legend levels: `N more orders to the next ★`, or `All Legend Stars earned`) instead of a bare `0 / 8`. Tapping it still opens Journey.
+- Shared modern style across HUD, gameplay popups, Kitchen/Upgrade/Mall windows and SHOP: one indigo night palette, Roblox Builder Sans font (replacing Gotham), larger rounded corners and a soft light outline on windows/cards. The unthemed shop's HUD cards follow this palette; purchased menu themes keep their own colors/fonts.
+- Phone follow-up: removed other bare fractions players could misread — Upgrade cards say `Level 0 of 3`, Mall says `Front 3 of 6` / `Carrying 0 of 8 crates`, Quests say `2 of 5 done this shift`, the Kitchen supplies tile says `Noodles: 3 ready, 6 in back`, the HUD stock card header is `READY • IN BACK` with `3 • 6` rows, the order card shows `SET 1 OF 2` / `PARTY 1 OF 3`, and tutorial titles read `STEP 1 OF 5 • …`. Top-bar captions and level row text were enlarged slightly for phones.
+- Presentation-only client change; no remote, server validation or profile data changed.
+
+## 2026-10-31 — Kitchen Cash display name shortened to Cash
+- Renamed the player-facing **Kitchen Cash** label to **Cash** across the HUD, Kitchen/Upgrade/Mall/Save UI, reward and role messages, and server purchase feedback.
+- This is presentation-only: the shop balance remains `Shop.Bank`, while Style Coins and Premium Gems remain separate balances. No profile migration or persisted-value change is required.
+
+## 2026-10-31 — Realistic menu pricing and lower starting cash
+- Replaced the single 35-Cash base reward with per-recipe night-market prices across all 67 recipes: 45–180 Kitchen Cash depending on the dish. Menu boards now show the listed price; combo, timing, rank, popularity, featured-dish, customer and role bonuses still apply.
+- Set meals now start from the actual sum of their main and drink prices instead of a flat 2.2× multiplier.
+- Reduced a fresh shop's starting Kitchen Cash from 500 to 100. Existing persisted Save Slot balances are not rewritten.
+
+## 2026-10-31 — Mobile HUD, station prompts and photo point feedback
+- Idle cooking stations no longer expose E/touch prompt icons; only the station that can advance the player's current task is enabled locally, with the existing wall and server validation retained.
+- Removed the top customer-type popup and customer persona billboard. On touch screens the task card returns to bottom center whenever the tutorial/refill guide is hidden, and KITCHEN now sits directly below CARRYING at the same width.
+- Moved each runtime PhotoSpot to the left side of its shop, opposite the right-side Dining Area expansion, so Dining levels 1–3 do not cover it.
+
+## 2026-10-31 — Removed unstable `NEXT V` waypoint
+- Removed the intermediate pathfinding waypoint after player feedback that it appeared unpredictably.
+- Navigation now highlights only the real task object with a stable mint fill and white outline; the existing task card continues to name the destination.
+
+## 2026-10-31 — Clear waypoint navigation and wall-safe cooking prompts
+- Replaced the dense pulsing gold-dot route with one floating mint waypoint that follows the same reachable path and advances as the player walks.
+- Cooking station prompts now use matching client/server obstruction raycasts: station equipment is allowed, while the stock-room wall and other solid barriers hide the prompt locally and reject the interaction on the server.
+
+## 2026-10-31 — Release candidate published to TEST
+- Published `Midnight Food Court [TEST]` PlaceId 120399989321685 / UniverseId 10772566896 as Roblox place version 133 after explicit user approval. Audience/access settings were unchanged.
+- A fresh Roblox Player joined a new deployed server for the exact place/universe successfully. This was a join/load smoke only; real-phone performance, deeper live gameplay and paid receipt/pass fulfillment remain pending. No Robux was spent.
+
 ## 2026-10-30 — Optional ConfigService fallbacks no longer spam the server log
 - `Catalog.Get` now stores a missing optional config as an explicit `false` sentinel instead of the Lua `condition and false or value` idiom, which evaluates back to `nil`. Missing keys are looked up once per server rather than every caller tick; configured keys retain `GetValueChangedSignal` and real-time snapshot refresh behavior.
 

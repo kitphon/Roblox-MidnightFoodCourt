@@ -18,7 +18,23 @@ menu("retro_diner",{{"RD_HOT_DOG","Hot Dog","HotDog"},{"RD_BURGER","Cheeseburger
 menu("ocean_breeze",{{"OC_TACO","Fish Taco","Taco"},{"OC_RICE","Seafood Rice","Rice",{240,170,100}},{"OC_LEMONADE","Lemonade","Cup",{244,221,112}}})
 menu("bamboo_garden",{{"BG_DUMPLINGS","Veggie Dumplings","Dumplings"},{"BG_TOFU","Tofu Rice","Rice",{190,212,142}},{"BG_JASMINE","Jasmine Tea","Mug",{210,185,105}}})
 menu("space_bistro",{{"SP_PIZZA","Galaxy Pizza","Pizza",{169,122,220}},{"SP_BURGER","Meteor Burger","Burger",{149,131,211}},{"SP_SODA","Cosmic Soda","Soda",{110,164,233}}})
-local special={Id="SIGNATURE_RICE",Name="Signature Chicken Rice",Shape="Rice",Color={231,177,79},Slot=2,StockId="FRIED RICE",Station="RiceStation",Kits=1}
+-- Menu prices use a casual night-market scale instead of one global reward for every dish.
+-- Derived recipes inherit the price of the base dish they clone below.
+local basePrices={
+ NOODLES=50,["FRIED RICE"]=60,["THAI TEA"]=45,
+ JP_RAMEN=120,JP_SUSHI=150,JP_MATCHA=75,
+ BK_PAD_THAI=70,BK_BASIL_RICE=65,BK_THAI_TEA=45,
+ CA_CROISSANT=65,CA_CLUB=120,CA_LATTE=80,
+ HW_SOUP=90,HW_BURGER=150,HW_SODA=70,
+ XM_COOKIES=80,XM_ROAST=180,XM_COCOA=85,
+ SK_SOM_TAM=60,SK_CHICKEN=120,SK_PEA_TEA=55,
+ RD_HOT_DOG=80,RD_BURGER=130,RD_SHAKE=90,
+ OC_TACO=120,OC_RICE=180,OC_LEMONADE=55,
+ BG_DUMPLINGS=90,BG_TOFU=80,BG_JASMINE=50,
+ SP_PIZZA=140,SP_BURGER=150,SP_SODA=65,
+}
+for id,price in pairs(basePrices) do R.ById[id].Price=price end
+local special={Id="SIGNATURE_RICE",Name="Signature Chicken Rice",Shape="Rice",Color={231,177,79},Slot=2,StockId="FRIED RICE",Station="RiceStation",Kits=1,Price=75}
 R.ById[special.Id]=special;table.insert(R.All,special)
 
 -- Six dishes per theme; each station keeps using its existing ingredient kit.
@@ -52,6 +68,7 @@ function R.MenuForModel(model,theme)
  return ids
 end
 function R.Get(id) return R.ById[id] end
+function R.Price(id) local recipe=R.Get(id);return recipe and recipe.Price or 60 end
 function R.Theme(id) return R.Menus[id] or R.Menus.default end
 function R.StockId(id) local recipe=R.Get(id);return recipe and recipe.StockId or id end
 function R.Slot(id) local recipe=R.Get(id);return recipe and recipe.Slot end

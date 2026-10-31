@@ -7,16 +7,16 @@ local player=Players.LocalPlayer
 local network=RS:WaitForChild("MidnightNetwork")
 local Recipes=require(RS.MidnightStyle.RecipeCatalog)
 local gui=Instance.new("ScreenGui");gui.Name="MidnightManagement";gui.ResetOnSpawn=false;gui.DisplayOrder=20;gui.IgnoreGuiInset=true;gui.ZIndexBehavior=Enum.ZIndexBehavior.Sibling;gui.Parent=player:WaitForChild("PlayerGui")
-local C={bg=Color3.fromRGB(17,30,38),panel=Color3.fromRGB(28,46,54),mint=Color3.fromRGB(111,231,193),gold=Color3.fromRGB(255,199,101),white=Color3.fromRGB(235,239,231),muted=Color3.fromRGB(159,180,180),disabled=Color3.fromRGB(45,58,64)}
+local C={bg=Color3.fromRGB(22,24,44),panel=Color3.fromRGB(36,40,68),mint=Color3.fromRGB(102,232,196),gold=Color3.fromRGB(255,203,92),white=Color3.fromRGB(245,246,255),muted=Color3.fromRGB(166,172,204),disabled=Color3.fromRGB(50,54,82)}
 local thai=LocalizationService.RobloxLocaleId:lower():sub(1,2)=="th"
 local TH={
  ["KITCHEN  [M]"]="ร้านอาหาร  [M]",["YOUR KITCHEN"]="ร้านของคุณ",["Keep your kitchen running."]="ดูแลร้านให้พร้อมรับลูกค้า",
  ["Overview"]="หน้าหลัก",["Supplies"]="วัตถุดิบ",["Staff"]="พนักงาน",["Upgrades"]="อัปเกรด",["Co-op"]="ทีมร้าน",["Friends"]="เพื่อน",["Play with friends"]="เล่นกับเพื่อน",["Invite friends"]="ชวนเพื่อน",["Find a crew"]="หาทีมร้าน",["Quests"]="ภารกิจ",["More"]="เพิ่มเติม",["Journey"]="ความก้าวหน้า",["Travel"]="เดินทาง",
- ["Kitchen overview"]="ภาพรวมร้าน",["Your next step, all in one place."]="เลือกสิ่งที่จะทำต่อได้ตรงนี้",["Grow your kitchen"]="ขยายร้านของคุณ",["Spend Kitchen Cash to improve cooking, service and earnings."]="ใช้เงินร้านเพื่อพัฒนาการทำอาหาร บริการ และรายได้",
+ ["Kitchen overview"]="ภาพรวมร้าน",["Your next step, all in one place."]="เลือกสิ่งที่จะทำต่อได้ตรงนี้",["Grow your kitchen"]="ขยายร้านของคุณ",["Spend Cash to improve cooking, service and earnings."]="ใช้เงินร้านเพื่อพัฒนาการทำอาหาร บริการ และรายได้",
  ["Play together"]="เล่นด้วยกัน",["Join a kitchen or invite up to 3 friends to yours."]="สมัครเข้าร้านหรือชวนเพื่อนได้สูงสุด 3 คน",["Open shop"]="เปิดร้าน",["Close shop"]="ปิดร้าน",["View supplies"]="ดูวัตถุดิบ",
  ["Find a crew"]="หาทีมร้าน",["Walk to a green CREW circle"]="เดินไปที่วง CREW สีเขียว",["Return to kitchen"]="กลับร้าน",["Owner only"]="เฉพาะเจ้าของร้าน",["Fully upgraded"]="อัปเกรดเต็มแล้ว",
  ["More options"]="ตัวเลือกเพิ่ม",["Less options"]="ซ่อนตัวเลือก",["Refresh"]="รีเฟรช",["Working…"]="กำลังดำเนินการ…",["Loading your kitchen…"]="กำลังโหลดร้าน…",
- ["KITCHEN CASH"]="เงินร้าน",["STYLE COINS"]="เหรียญแต่งตัว",["PREMIUM GEMS"]="เจมพรีเมียม",["Daily quests"]="ภารกิจประจำวัน",["Check your supplies"]="ตรวจวัตถุดิบ",["My shop"]="ร้านของฉัน",
+ ["CASH"]="เงินร้าน",["STYLE COINS"]="เหรียญแต่งตัว",["PREMIUM GEMS"]="เจมพรีเมียม",["Daily quests"]="ภารกิจประจำวัน",["Check your supplies"]="ตรวจวัตถุดิบ",["My shop"]="ร้านของฉัน",
  ["SHOP OPEN"]="ร้านเปิดอยู่",["SHOP CLOSED"]="ร้านปิดอยู่",["Player crew"]="ทีมผู้เล่น",["Dining Area"]="พื้นที่รับประทานอาหาร",["Kitchen"]="ครัว",["Service"]="บริการ",["Decor"]="ตกแต่ง",
  ["Start your own kitchen"]="เปิดร้านของตัวเอง",["Open my kitchen"]="เปิดร้านของฉัน",["Join another crew"]="สมัครร้านอื่น",["Go to city spawn"]="ไปจุดเริ่มต้นเมือง",["Choose what you want to do next."]="เลือกสิ่งที่ต้องการทำต่อ"
 }
@@ -57,9 +57,11 @@ local function phoneView()
  local size=workspace.CurrentCamera.ViewportSize
  return UIS.TouchEnabled and size.X>size.Y and size.Y<600
 end
-local function corner(a) local v=Instance.new("UICorner");v.CornerRadius=UDim.new(0,12);v.Parent=a end
+local function corner(a) local v=Instance.new("UICorner");v.CornerRadius=UDim.new(0,14);v.Parent=a end
+-- Soft light edge used on every window so panels read as clean floating cards.
+local function outline(a) local s=Instance.new("UIStroke");s.Color=C.white;s.Transparency=.86;s.Thickness=1.5;s.ApplyStrokeMode=Enum.ApplyStrokeMode.Border;s.Parent=a end
 local function label(parent,str,x,y,w,h,size,color)
- local a=Instance.new("TextLabel");a.Position=UDim2.fromOffset(x,y);a.Size=UDim2.fromOffset(w,h);a.BackgroundTransparency=1;a.Text=str;a.TextSize=size or 17;a.Font=Enum.Font.GothamBold;a.TextColor3=color or C.white;a.TextWrapped=true;a.TextXAlignment=Enum.TextXAlignment.Left;a.Parent=parent;return a
+ local a=Instance.new("TextLabel");a.Position=UDim2.fromOffset(x,y);a.Size=UDim2.fromOffset(w,h);a.BackgroundTransparency=1;a.Text=str;a.TextSize=size or 17;a.Font=Enum.Font.BuilderSansBold;a.TextColor3=color or C.white;a.TextWrapped=true;a.TextXAlignment=Enum.TextXAlignment.Left;a.Parent=parent;return a
 end
 -- Shrinks long text to fit its box instead of overflowing small phone cards.
 local function fit(a,maxSize,minSize)
@@ -74,7 +76,7 @@ local function button(parent,str,x,y,w,h,fn,color)
   if w==234 then w=tileWidth-24;y=rowY;h=rowH end
   if w==76 then local i=math.floor((x-10)/82);w=math.floor((tileWidth-40)/3);x=12+i*(w+8);y=rowY;h=isPhone and rowH or isCompact and 52 or h end
  end
- local a=Instance.new("TextButton");a.Position=UDim2.fromOffset(x,y);a.Size=UDim2.fromOffset(w,h);a.BorderSizePixel=0;a.BackgroundColor3=color or C.mint;a.TextColor3=C.bg;a.Text=str;a.Font=Enum.Font.GothamBold;a.TextSize=14;a.AutoButtonColor=false;a.Parent=parent;corner(a)
+ local a=Instance.new("TextButton");a.Position=UDim2.fromOffset(x,y);a.Size=UDim2.fromOffset(w,h);a.BorderSizePixel=0;a.BackgroundColor3=color or C.mint;a.TextColor3=C.bg;a.Text=str;a.Font=Enum.Font.BuilderSansBold;a.TextSize=14;a.AutoButtonColor=false;a.Parent=parent;corner(a)
  local base=a.BackgroundColor3
  a:SetAttribute("RestColor",base)
  local function restColor() return a:GetAttribute("RestColor") or base end
@@ -94,12 +96,12 @@ openButton.Name="KitchenButton"
 -- Touch screens have no M key; MidnightGameplay also moves this button off the left-side thumbstick zone.
 if UIS.TouchEnabled then openButton.Text=thai and "ร้านอาหาร" or "KITCHEN";openButton.Size=UDim2.fromOffset(124,40) end
 local dim=Instance.new("TextButton");dim.Name="ManagementBackdrop";dim.Size=UDim2.fromScale(1,1);dim.BackgroundColor3=Color3.new();dim.BackgroundTransparency=.25;dim.Text="";dim.AutoButtonColor=false;dim.Active=true;dim.Visible=false;dim.Parent=gui
-local panel=Instance.new("Frame");panel.Name="KitchenPanel";panel.Active=true;panel.AnchorPoint=Vector2.new(.5,.5);panel.Position=UDim2.fromScale(.5,.5);panel.Size=UDim2.fromOffset(980,650);panel.BackgroundColor3=C.bg;panel.BorderSizePixel=0;panel.Visible=false;panel.Parent=gui;corner(panel)
+local panel=Instance.new("Frame");panel.Name="KitchenPanel";panel.Active=true;panel.AnchorPoint=Vector2.new(.5,.5);panel.Position=UDim2.fromScale(.5,.5);panel.Size=UDim2.fromOffset(980,650);panel.BackgroundColor3=C.bg;panel.BorderSizePixel=0;panel.Visible=false;panel.Parent=gui;corner(panel);outline(panel)
 local scale=Instance.new("UIScale");scale.Parent=panel
 local title=label(panel,"YOUR KITCHEN",22,16,310,30,24,C.white)
 local tagline=label(panel,"Keep your kitchen running.",22,48,320,20,13,C.muted)
 local wallets={}
-for i,spec in ipairs({{"Bank","KITCHEN CASH",C.gold},{"Coins","STYLE COINS",C.mint},{"Gems","PREMIUM GEMS",Color3.fromRGB(190,166,249)}}) do
+for i,spec in ipairs({{"Bank","CASH",C.gold},{"Coins","STYLE COINS",C.mint},{"Gems","PREMIUM GEMS",Color3.fromRGB(190,166,249)}}) do
  local f=Instance.new("Frame");f.Size=UDim2.fromOffset(150,65);f.Position=UDim2.fromOffset(426+(i-1)*164,17);f.BackgroundColor3=C.panel;f.BorderSizePixel=0;f.Parent=panel;corner(f)
  label(f,spec[2],12,7,130,16,10,C.muted)
  wallets[spec[1]]={frame=f,value=label(f,"—",12,25,130,30,23,spec[3])}
@@ -122,7 +124,7 @@ local render,refresh,command,resize,renderUpgrade
 local refreshQueued=false
 local upgradeGui=Instance.new("ScreenGui");upgradeGui.Name="MidnightUpgrade";upgradeGui.ResetOnSpawn=false;upgradeGui.DisplayOrder=21;upgradeGui.IgnoreGuiInset=true;upgradeGui.Parent=player.PlayerGui
 local upgradeDim=Instance.new("Frame");upgradeDim.Name="UpgradeBackdrop";upgradeDim.Size=UDim2.fromScale(1,1);upgradeDim.BackgroundColor3=Color3.new();upgradeDim.BackgroundTransparency=.25;upgradeDim.Visible=false;upgradeDim.Parent=upgradeGui
-local upgradePanel=Instance.new("Frame");upgradePanel.Name="UpgradePanel";upgradePanel.AnchorPoint=Vector2.new(.5,.5);upgradePanel.Position=UDim2.fromScale(.5,.5);upgradePanel.BackgroundColor3=C.bg;upgradePanel.Visible=false;upgradePanel.Parent=upgradeGui;corner(upgradePanel)
+local upgradePanel=Instance.new("Frame");upgradePanel.Name="UpgradePanel";upgradePanel.AnchorPoint=Vector2.new(.5,.5);upgradePanel.Position=UDim2.fromScale(.5,.5);upgradePanel.BackgroundColor3=C.bg;upgradePanel.Visible=false;upgradePanel.Parent=upgradeGui;corner(upgradePanel);outline(upgradePanel)
 local upgradeTitle=label(upgradePanel,"UPGRADE DESK",20,16,260,32,24,C.gold)
 local upgradeFunds=label(upgradePanel,"",20,54,650,28,14,C.mint)
 local upgradeMessage=label(upgradePanel,"",20,0,650,32,13,C.gold)
@@ -135,7 +137,7 @@ upgradePanel.Active=true;upgradeDim.Active=true
 -- Mall supply counter: its own window, separate from the Kitchen menu.
 local mallGui=Instance.new("ScreenGui");mallGui.Name="MidnightMall";mallGui.ResetOnSpawn=false;mallGui.DisplayOrder=21;mallGui.IgnoreGuiInset=true;mallGui.Parent=player.PlayerGui
 local mallDim=Instance.new("Frame");mallDim.Name="MallBackdrop";mallDim.Size=UDim2.fromScale(1,1);mallDim.BackgroundColor3=Color3.new();mallDim.BackgroundTransparency=.25;mallDim.Active=true;mallDim.Visible=false;mallDim.Parent=mallGui
-local mallPanel=Instance.new("Frame");mallPanel.Name="MallPanel";mallPanel.Active=true;mallPanel.AnchorPoint=Vector2.new(.5,.5);mallPanel.Position=UDim2.fromScale(.5,.5);mallPanel.BackgroundColor3=C.bg;mallPanel.Visible=false;mallPanel.Parent=mallGui;corner(mallPanel)
+local mallPanel=Instance.new("Frame");mallPanel.Name="MallPanel";mallPanel.Active=true;mallPanel.AnchorPoint=Vector2.new(.5,.5);mallPanel.Position=UDim2.fromScale(.5,.5);mallPanel.BackgroundColor3=C.bg;mallPanel.Visible=false;mallPanel.Parent=mallGui;corner(mallPanel);outline(mallPanel)
 local mallTitle=label(mallPanel,"MIDNIGHT MALL • SUPPLIES",20,16,520,32,24,C.gold)
 local mallFunds=label(mallPanel,"",20,52,650,22,14,C.mint)
 local mallHint=label(mallPanel,"",20,76,650,36,13,C.muted)
@@ -182,7 +184,7 @@ renderUpgrade=function()
  if not snapshot then return end
  local scroll=upgradeContent.CanvasPosition
  for _,v in upgradeContent:GetChildren() do if v:IsA("GuiObject") then v:Destroy() end end
- upgradeFunds.Text="Kitchen Cash: $"..snapshot.Bank.."    •    Used only to run and upgrade this kitchen"
+ upgradeFunds.Text="Cash: $"..snapshot.Bank.."    •    Used only to run and upgrade this kitchen"
  local function card(titleText,description,actionText,callback,reason)
   local f=Instance.new("Frame");f.BackgroundColor3=C.panel;f.BorderSizePixel=0;f.Parent=upgradeContent;corner(f)
   local cell=upgradeLayout.CellSize
@@ -195,8 +197,8 @@ renderUpgrade=function()
  end
  for _,item in ipairs(snapshot.UpgradeCatalog or {}) do
   local level=snapshot.Upgrades[item.Id] or 0;local cost=item.Price*(level+1)
-  local reason=level>=item.Max and "Fully upgraded" or not snapshot.Owner and "Owner only" or snapshot.Bank<cost and ("Need $"..cost.." Kitchen Cash") or nil
-  card(item.Name.."  "..level.."/"..item.Max,item.Description,"$"..cost.." • Upgrade",function() command("Upgrade",item.Id) end,reason)
+  local reason=level>=item.Max and "Fully upgraded" or not snapshot.Owner and "Owner only" or snapshot.Bank<cost and ("Need $"..cost.." Cash") or nil
+  card(item.Name.."  •  Level "..level.." of "..item.Max,item.Description,"$"..cost.." • Upgrade",function() command("Upgrade",item.Id) end,reason)
  end
  upgradeContent.CanvasPosition=scroll
 end
@@ -326,7 +328,7 @@ renderMall=function()
  end
  if not stock or snapshot.ShopId==0 then
   mallFunds.Text="Style Coins: "..snapshot.Coins
-  mallHint.Text="Join or open a kitchen to buy supplies with Kitchen Cash."
+  mallHint.Text="Join or open a kitchen to buy supplies with Cash."
   local job=snapshot.Courier
   if job and job.Eligible then
    local f=card(job.Active and ("Courier • "..job.Food) or "City courier","Bus",C.gold)
@@ -342,11 +344,11 @@ renderMall=function()
  local carried=delivering and (carry.Crates or 1) or 0
  local limit=stock.TripLimit or 1
  local room=math.max(0,limit-carried)
- mallFunds.Text="Kitchen Cash: $"..snapshot.Bank.."    •    Carrying "..carried.."/"..limit.." crates"
+ mallFunds.Text="Cash: $"..snapshot.Bank.."    •    Carrying "..carried.." of "..limit.." crates"
  mallHint.Text="1 crate = "..stock.Quantity.." kits • $"..stock.Price.." each. Buy as many kinds as you need, then deliver them to any backroom shelf."
  for i,food in ipairs(stock.Foods) do
   local f=card(food.Name,"Food"..food.Key,Color3.fromRGB(unpack(food.Color)));f.LayoutOrder=i
-  local levels=label(f,"Backroom "..tostring(stock.Back[food.Id] or 0).." • Front "..tostring(stock.Front[food.Id] or 0).."/"..stock.Capacity,textX,phone and 28 or 36,cell-textX-14,phone and 16 or 18,12,C.muted)
+  local levels=label(f,"Backroom "..tostring(stock.Back[food.Id] or 0).." • Front "..tostring(stock.Front[food.Id] or 0).." of "..stock.Capacity,textX,phone and 28 or 36,cell-textX-14,phone and 16 or 18,12,C.muted)
   if phone then fit(levels,12) end
   local lines={}
   for _,dish in (stock.Dishes and stock.Dishes[food.Id]) or {} do
@@ -364,7 +366,7 @@ renderMall=function()
   elseif not stock.NearMall then disabled(buy,"Go to the supply counter")
   elseif carry and not delivering then disabled(buy,"Refill your station crate first")
   elseif room<=0 then disabled(buy,"Hands full • deliver first")
-  elseif snapshot.Bank<total then disabled(buy,"Need $"..total.." Kitchen Cash") end
+  elseif snapshot.Bank<total then disabled(buy,"Need $"..total.." Cash") end
  end
  if delivering then
   local items={}
@@ -390,7 +392,7 @@ local tabInfo={
  Ranks={"Ranks","✦","Leaderboards","Compare lifetime progress, best shifts and time attacks."},
  Saves={"Saves","Save","Your saved kitchen","One permanent design slot. Your progress always saves automatically."},
  Overview={"Overview","Home","Kitchen overview","A quick look at your shop and what to do next."},
- Staff={"Staff","♙","Your team","Hire help with Kitchen Cash. Choose jobs for your player crew."},
+ Staff={"Staff","♙","Your team","Hire help with Cash. Choose jobs for your player crew."},
  ["Co-op"]={"Friends","♙","Play together","Join a kitchen or invite up to 3 friends to yours."},
  Travel={"Travel","Bus","Get around town","Walk to a bus stop, then choose where to go."},
  Store={"SHOP","▦","Make it yours","Themes, outfits and effects. Paid with Style Coins."},
@@ -457,7 +459,7 @@ local function renderShopSaves()
      confirmSaveAction="";confirmSaveUntil=0;command(action)
     else confirmSaveAction=action;confirmSaveUntil=os.clock()+12;render() end
    end
-   local access=tile("Shop Save Slot",save.Owned and "Owned forever. Your Kitchen Cash, Style Coins and level are kept between visits." or "Without it, every visit starts a fresh shop. Unlock once to keep your Kitchen Cash, Style Coins and level.","Save",C.gold)
+   local access=tile("Shop Save Slot",save.Owned and "Owned forever. Your Cash, Style Coins and level are kept between visits." or "Without it, every visit starts a fresh shop. Unlock once to keep your Cash, Style Coins and level.","Save",C.gold)
    local buy=button(access,save.Owned and "PERMANENTLY OWNED" or "Unlock • "..save.GemPrice.." Premium Gems",12,130,234,34,function() command("SaveBuyGems") end)
    buy.Name="BuySaveSlot"
    if save.Owned then disabled(buy,"PERMANENTLY OWNED") elseif save.Gems<save.GemPrice then disabled(buy,"Need "..save.GemPrice.." Premium Gems") end
@@ -475,7 +477,7 @@ local function renderShopSaves()
    local resume=tile("Next visit",save.AutoResume and "Your saved design loads automatically when you return." or "Return with your latest design. Your saved slot stays available.","Home",C.gold)
    local auto=button(resume,save.AutoResume and "Auto-load: ON" or "Auto-load: OFF",12,130,234,34,function() command("SaveAutoResume") end);auto.Name="ToggleSaveAutoResume"
    if not save.Owned or not save.HasSave or not snapshot.Owner then disabled(auto,"Save your design first") end
-   tile(save.Owned and "Progress stays safe" or "Fresh start each visit",save.Owned and "Kitchen Cash, Style Coins, stock, upgrades, employees and level save automatically. Loading never duplicates currency or supplies." or "Premium Gems, purchased items and decorations always stay. Kitchen Cash, Style Coins, stock, upgrades, employees and level reset when you leave.","✓",C.mint)
+   tile(save.Owned and "Progress stays safe" or "Fresh start each visit",save.Owned and "Cash, Style Coins, stock, upgrades, employees and level save automatically. Loading never duplicates currency or supplies." or "Premium Gems, purchased items and decorations always stay. Cash, Style Coins, stock, upgrades, employees and level reset when you leave.","✓",C.mint)
    if save.TestEnabled then
     local test=tile("Studio test","No Robux charged. Saves last only until Stop; cloud saving needs a published game.","Save",C.gold)
     local testButton=button(test,"Test unlock (Studio)",12,130,234,34,function() command("SaveTestUnlock") end);testButton.Name="TestUnlockSaveSlot"
@@ -526,7 +528,7 @@ render=function()
   local selected=name==currentTab
   b.Visible=not secondaryTabs[name] or showMore or selected
   if name=="More" then b.NavigationLabel.Text=showMore and "Less options" or "More options" end
-  local color=name=="Store" and Color3.fromRGB(104,76,30) or name=="Robux" and Color3.fromRGB(77,51,121) or selected and Color3.fromRGB(39,85,77) or C.panel
+  local color=name=="Store" and Color3.fromRGB(104,76,30) or name=="Robux" and Color3.fromRGB(77,51,121) or selected and Color3.fromRGB(38,92,96) or C.panel
   b:SetAttribute("Selected",selected);b:SetAttribute("RestColor",color);b.BackgroundColor3=color
   b.SelectionBar.Visible=selected
   b.SelectionOutline.Transparency=selected and .15 or 1
@@ -555,8 +557,8 @@ render=function()
   if supplies then for _,food in ipairs(supplies.Foods) do local n=supplies.Front[food.Id] or 0;if n==0 then empty+=1 elseif n<=2 then low+=1 end end end
   local f2=tile("Check your supplies",(not inShop and "Join a kitchen to view ingredients." or empty>0 and (empty.." ingredient type(s) empty. Refill before cooking.") or low>0 and (low.." ingredient type(s) running low.") or "All cooking stations have ingredients.")..(inShop and " Need more? Take the BUS to the MALL." or ""),"FoodNoodles",empty>0 and C.gold or C.mint)
   if inShop and supplies then
-   local parts={};for _,food in ipairs(supplies.Foods) do table.insert(parts,food.Name.." "..tostring(supplies.Front[food.Id] or 0).."/"..tostring(supplies.Back[food.Id] or 0)) end
-   local levels=label(f2,"Front / Backroom: "..table.concat(parts,"  •  "),12,isPhone and 100 or 138,tileWidth-24,isPhone and 44 or 42,12,C.white)
+   local parts={};for _,food in ipairs(supplies.Foods) do table.insert(parts,food.Name..": "..tostring(supplies.Front[food.Id] or 0).." ready, "..tostring(supplies.Back[food.Id] or 0).." in back") end
+   local levels=label(f2,table.concat(parts,"  •  "),12,isPhone and 100 or 138,tileWidth-24,isPhone and 44 or 42,12,C.white)
    if isPhone then fit(levels,12) end
   end
   local myShop=tile("My shop","Save or load your favorite shop design. Your money and progress stay current.","Save",C.gold)
@@ -579,7 +581,7 @@ render=function()
    end
    local goals=j.Goals or {}
    for _,goal in {{"Manual","Serve meals yourself",3},{"Perfect","Cook Perfect meals",2},{"Refills","Refill front stock",2}} do
-    tile(goal[2],math.min(goals[goal[1]] or 0,goal[3]).."/"..goal[3].." this shift • +$60 Kitchen Cash once per goal.","✓",C.mint)
+    tile(goal[2],math.min(goals[goal[1]] or 0,goal[3]).." of "..goal[3].." done this shift • +$60 Cash once per goal.","✓",C.mint)
    end
    tile("Food reviews",j.Reviews>0 and string.format("%.1f / 5 stars • %d reviews",j.Rating,j.Reviews) or "Food reviewers visit after training. Timing and quick service matter.","✦",C.gold)
    local signature=tile("Signature Chicken Rice","Unlock at City Hotspot. Replace the middle menu dish with your signature grilled chicken rice.","FoodRice",C.gold)
@@ -598,7 +600,7 @@ render=function()
    end
    if j.Level>=5 then
     local maxed=(j.NextStar or 0)==0
-    tile("Legend Stars ★"..(j.Stars or 0).."/"..(j.MaxStars or 20),maxed and "All Legend Stars earned! Meals earn +"..((j.Stars or 0)*2).."%." or ("Next star at "..j.NextStar.." orders ("..j.Served.." now). Each star: +2% meal value, +$150 Kitchen Cash and 40 Style Coins."),"✦",C.gold)
+    tile("Legend Stars ★"..(j.Stars or 0).."/"..(j.MaxStars or 20),maxed and "All Legend Stars earned! Meals earn +"..((j.Stars or 0)*2).."%." or ("Next star at "..j.NextStar.." orders ("..j.Served.." now). Each star: +2% meal value, +$150 Cash and 40 Style Coins."),"✦",C.gold)
    else
     tile("Legend Stars","Reach Kitchen Legend (125 orders) to start earning Legend Stars: +2% meal value each, up to 20.","✦",C.muted)
    end
@@ -650,11 +652,11 @@ elseif currentTab=="Travel" then
    local descriptions={Chef="Cooks customer orders. Pick up the meal or let your waiter serve.",Waiter="Serves chef meals and offers alternatives for unavailable menus.",Technician="Fixes power, radio and shadow disturbances."}
    local f=tile(item.Name,descriptions[item.Id] or item.Description,item.Id,C.mint)
    local hireButton=button(f,hired and "EMPLOYED" or "Hire • $"..item.Price.." Cash",12,130,234,34,function() if not hired then command("Hire",item.Id) end end)
-   if hired then disabled(hireButton,"On your team") elseif not snapshot.Owner then disabled(hireButton,"Owner only") elseif snapshot.Bank<item.Price then disabled(hireButton,"Need $"..item.Price.." Kitchen Cash") end
+   if hired then disabled(hireButton,"On your team") elseif not snapshot.Owner then disabled(hireButton,"Owner only") elseif snapshot.Bank<item.Price then disabled(hireButton,"Need $"..item.Price.." Cash") end
   end
   for _,shop in ipairs(snapshot.Shops) do if shop.Id==snapshot.ShopId then
    for _,member in ipairs(shop.Members) do if member.Role~="Owner" then
-    local roleInfo={Chef="Cooks 20% faster",Waiter="+10% on meals they serve",Technician="+$15 Kitchen Cash per repair"}
+    local roleInfo={Chef="Cooks 20% faster",Waiter="+10% on meals they serve",Technician="+$15 Cash per repair"}
     local memberCard=tile(member.Name,member.Role.." • "..(roleInfo[member.Role] or "Earns Style Coins per successful order"),"♙",C.mint)
     -- Four buttons per row: three roles plus Kick (two taps to confirm).
     local gap=6;local bw=math.floor((tileWidth-24-gap*3)/4);local by=isPhone and PHONE_BUTTON_Y or isCompact and 150 or 144;local bh=isPhone and PHONE_BUTTON_H or isCompact and 52 or 34
