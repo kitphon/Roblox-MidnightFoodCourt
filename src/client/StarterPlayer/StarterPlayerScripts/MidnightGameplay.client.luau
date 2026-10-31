@@ -467,3 +467,51 @@ task.spawn(function()
   end
  end)
 end)
+-- Street traffic: the server moves only each car's root. Smooth it here, place the body from CarRest offsets
+-- and roll the wheels by the distance travelled.
+task.spawn(function()
+ local traffic=workspace:WaitForChild("MidnightCity"):WaitForChild("Traffic")
+ local tracked={}
+ local function track(model)
+  if not model:IsA("Model") or tracked[model] then return end
+  local record={parts={},roll=0}
+  tracked[model]=record
+  local function add(p) if p:IsA("BasePart") and p:GetAttribute("CarRest") then record.parts[p]={rest=p:GetAttribute("CarRest"),wheel=p:GetAttribute("CarWheel")==true} end end
+  for _,p in model:GetChildren() do add(p) end
+  record.connection=model.ChildAdded:Connect(add)
+  -- Local solid box that follows the drawn car, so the player's own (client-simulated) character bumps into it.
+  local size=model:GetAttribute("HitboxSize")
+  if typeof(size)=="Vector3" then
+   local box=Instance.new("Part");box.Name="CarHitbox";box.Size=size;box.Transparency=1;box.Anchored=true
+   box.CanCollide=true;box.CanTouch=false;box.CanQuery=false;box.CastShadow=false
+   box.CFrame=(model.PrimaryPart and model.PrimaryPart.CFrame or CFrame.new())*CFrame.new(0,model:GetAttribute("HitboxY") or size.Y/2,0)
+   box.Parent=workspace
+   record.parts[box]={rest=CFrame.new(0,model:GetAttribute("HitboxY") or size.Y/2,0)}
+   record.box=box
+  end
+ end
+ for _,m in traffic:GetChildren() do track(m) end
+ traffic.ChildAdded:Connect(track)
+ traffic.ChildRemoved:Connect(function(m) local r=tracked[m];if r then r.connection:Disconnect();if r.box then r.box:Destroy() end;tracked[m]=nil end end)
+ Run.RenderStepped:Connect(function(dt)
+  local camera=workspace.CurrentCamera;if not camera then return end
+  for model,r in tracked do
+   local root=model.PrimaryPart
+   if not root then continue end
+   local target=root.CFrame
+   local previous=r.cf or target
+   -- A turnaround far out of town swaps lanes in one step; jump instead of sliding across.
+   if (target.Position-previous.Position).Magnitude>25 then previous=target end
+   local near=(camera.CFrame.Position-target.Position).Magnitude<300
+   local cf=near and previous:Lerp(target,1-math.exp(-14*dt)) or target
+   r.roll+=(cf.Position-previous.Position).Magnitude;r.cf=cf
+   if not near then
+    r.far=(r.far or 0)+dt
+    if r.far<.15 then continue end
+    r.far=0
+   end
+   local spin=CFrame.Angles(r.roll,0,0)
+   for p,v in r.parts do if p.Parent then p.CFrame=cf*v.rest*(v.wheel and spin or CFrame.identity) end end
+  end
+ end)
+end)

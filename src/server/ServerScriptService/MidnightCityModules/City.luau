@@ -4,100 +4,145 @@ local Catalog=require(script.Parent.Catalog)
 local City={}
 local world=workspace:WaitForChild("MidnightCity")
 local citizens=Instance.new("Folder");citizens.Name="Citizens";citizens.Parent=world
-local names={"Mia","Leo","Nora","Kai","Ava","Ben","Luna","Max","Theo","Ivy","Sam","Zoe"}
-local skins={{241,204,170},{221,181,142},{191,142,104},{150,103,72},{112,76,54}}
-local hairs={{52,36,28},{24,24,30},{118,74,42},{214,170,92},{150,62,48}}
-local pants={{39,48,57},{58,74,108},{70,60,52},{44,44,48}}
-local function create(name,pos,color,index)
- local m=Instance.new("Model");m.Name=name;m:SetAttribute("CitizenSeed",index);m.Parent=citizens
- local frame=CFrame.new(pos)
- local function p(n,s,offset,col,shape,tilt)
-  local a=Instance.new("Part");a.Name=n;a.Size=s;a.CFrame=frame*CFrame.new(offset)*CFrame.Angles(0,0,tilt or 0);a.Color=col;a.Anchored=true;a.CanCollide=false;if shape then a.Shape=shape end
-  if n~="Root" then
-   a:SetAttribute("CitizenRest",frame:ToObjectSpace(a.CFrame))
-   local group=(n=="Arm" or n=="Hand") and (offset.X<0 and "LeftArm" or "RightArm") or (n=="Leg" or n=="Shoe") and (offset.X<0 and "LeftLeg" or "RightLeg") or n=="Body" and "Body" or "Head"
-   a:SetAttribute("CitizenGroup",group)
-  end
-  a.Parent=m;return a
+-- Townsfolk: one body shared by street citizens and shop customers. Every part keeps CitizenRest (offset from the
+-- foot root) and CitizenGroup, so MidnightGameplay poses walkers from the replicated root alone, while CustomerFlow
+-- poses the same named limbs on the server during a shop visit.
+local shirts={{65,120,128},{161,83,79},{88,104,153},{139,111,68},{110,139,91},{142,94,137},{72,130,162},{169,119,76}}
+local skins={{219,178,141},{171,124,88},{237,199,167},{126,88,66},{241,204,170},{150,103,72}}
+local hairs={{77,52,35},{30,36,45},{118,74,42},{214,170,92},{150,62,48}}
+local pants={{30,36,45},{39,48,57},{58,74,108},{70,60,52}}
+local groups={LeftLeg="LeftLeg",LeftShoe="LeftLeg",RightLeg="RightLeg",RightShoe="RightLeg",LeftArm="LeftArm",LeftHand="LeftArm",RightArm="RightArm",RightHand="RightArm",
+ Body="Body",Collar="Body",ChestStripe="Body",Pocket="Body",RileyScarf="Body",ReviewerBadge="Body",TakeawayPart="RightArm"}
+local function rgb(list,i) return Color3.fromRGB(unpack(list[(i-1)%#list+1])) end
+-- Adds a part posed at an offset from the model's root (also used for visit accessories such as badges).
+function City.Part(m,name,size,offset,color,shape)
+ local a=Instance.new("Part");a.Name=name;a.Size=size;a.CFrame=m.PrimaryPart.CFrame*CFrame.new(offset);a.Color=color
+ a.Anchored=true;a.CanCollide=false;a.CanTouch=false;a.CanQuery=false;a.TopSurface=Enum.SurfaceType.Smooth;a.BottomSurface=Enum.SurfaceType.Smooth
+ if shape then a.Shape=shape end
+ a:SetAttribute("CitizenRest",CFrame.new(offset));a:SetAttribute("CitizenGroup",groups[name] or "Head");a.Parent=m;return a
+end
+-- Riley's glasses and scarf; tagged VisitLook when lent to another citizen for one visit.
+function City.RileyLook(m,tag)
+ local frame,lens=Color3.fromRGB(37,44,51),Color3.fromRGB(165,215,214)
+ local added={}
+ for _,x in {-.3,.3} do
+  table.insert(added,City.Part(m,"RileyGlasses",Vector3.new(.47,.28,.055),Vector3.new(x,4.23,-.72),frame))
+  table.insert(added,City.Part(m,"RileyLens",Vector3.new(.33,.17,.06),Vector3.new(x,4.23,-.76),lens))
  end
- local function rgb(list) return Color3.fromRGB(unpack(list[(index-1)%#list+1])) end
- local skin,hair,leg=rgb(skins),rgb(hairs),rgb(pants)
- local dark=Color3.fromRGB(30,28,34)
- local root=p("Root",Vector3.new(.05,.05,.05),Vector3.zero,Color3.new());root.Transparency=1;root.CanQuery=false;m.PrimaryPart=root
- p("Body",Vector3.new(1.6,1.9,.85),Vector3.new(0,2.45,0),color)
- p("Head",Vector3.new(1.3,1.3,1.3),Vector3.new(0,4.05,0),skin,Enum.PartType.Ball)
- for _,x in ipairs({-.4,.4}) do
-  p("Leg",Vector3.new(.55,1.3,.65),Vector3.new(x,.85,0),leg)
-  p("Shoe",Vector3.new(.6,.3,.8),Vector3.new(x,.15,-.06),index%3==0 and Color3.fromRGB(232,232,226) or dark)
+ table.insert(added,City.Part(m,"GlassesBridge",Vector3.new(.16,.055,.06),Vector3.new(0,4.23,-.76),frame))
+ table.insert(added,City.Part(m,"RileyScarf",Vector3.new(1.05,.16,1.08),Vector3.new(0,3.35,0),Color3.fromRGB(221,165,87)))
+ if tag then for _,p in added do p:SetAttribute("VisitLook",true) end end
+end
+local function build(name,seed,cf,regular)
+ local m=Instance.new("Model");m.Name=name;m:SetAttribute("CitizenName",name);m:SetAttribute("CitizenSeed",seed)
+ local root=Instance.new("Part");root.Name="Root";root.Size=Vector3.new(.05,.05,.05);root.Transparency=1;root.Anchored=true
+ root.CanCollide=false;root.CanTouch=false;root.CanQuery=false;root.CFrame=cf;root.Parent=m;m.PrimaryPart=root
+ local function part(n,size,pos,col,shape) return City.Part(m,n,size,pos,col,shape) end
+ local shirt,skin,hair=rgb(shirts,seed),rgb(skins,seed),rgb(hairs,seed)
+ if regular then shirt=Color3.fromRGB(57,133,119);skin=Color3.fromRGB(219,178,141);hair=Color3.fromRGB(70,45,32);m:SetAttribute("RegularId","riley") end
+ local dark=Color3.fromRGB(30,36,45)
+ local leg=rgb(pants,seed+1)
+ local accent=rgb(shirts,seed+2)
+ local shoe=seed%3==0 and Color3.fromRGB(132,92,64) or seed%5==0 and Color3.fromRGB(232,232,226) or Color3.fromRGB(23,28,36)
+ part("LeftLeg",Vector3.new(.6,1.5,.7),Vector3.new(-.45,.75,0),leg)
+ part("RightLeg",Vector3.new(.6,1.5,.7),Vector3.new(.45,.75,0),leg)
+ part("LeftShoe",Vector3.new(.68,.32,.95),Vector3.new(-.45,.03,-.12),shoe)
+ part("RightShoe",Vector3.new(.68,.32,.95),Vector3.new(.45,.03,-.12),shoe)
+ part("Body",Vector3.new(1.8,1.9,1),Vector3.new(0,2.45,0),shirt)
+ part("LeftArm",Vector3.new(.46,1.2,.56),Vector3.new(-1.05,2.62,0),shirt)
+ part("RightArm",Vector3.new(.46,1.2,.56),Vector3.new(1.05,2.62,0),shirt)
+ part("LeftHand",Vector3.new(.48,.38,.58),Vector3.new(-1.05,1.9,0),skin,Enum.PartType.Ball)
+ part("RightHand",Vector3.new(.48,.38,.58),Vector3.new(1.05,1.9,0),skin,Enum.PartType.Ball)
+ part("Head",Vector3.new(1.4,1.4,1.4),Vector3.new(0,4.1,0),skin,Enum.PartType.Ball)
+ part("Hair",Vector3.new(1.44,.4,1.42),Vector3.new(0,4.65,.03),hair)
+ local hairStyle=seed%4
+ if hairStyle==0 then
+  part("HairBack",Vector3.new(1.4,1.05,.32),Vector3.new(0,4.28,.58),hair)
+  part("HairSide",Vector3.new(.25,.75,.75),Vector3.new(-.67,4.32,.18),hair)
+ elseif hairStyle==1 then
+  part("HairSweep",Vector3.new(.75,.25,1.43),Vector3.new(-.32,4.73,-.02),hair)
+ elseif hairStyle==2 then
+  part("HairSide",Vector3.new(.26,.82,.8),Vector3.new(.66,4.3,.18),hair)
+  part("HairSide",Vector3.new(.26,.82,.8),Vector3.new(-.66,4.3,.18),hair)
+ else
+  part("HairBun",Vector3.new(.62,.62,.62),Vector3.new(0,4.95,.32),hair,Enum.PartType.Ball)
  end
- -- Sleeves in the shirt colour plus skin-tone forearms so arms read against the body at night.
- for _,x in ipairs({-1.02,1.02}) do
-  p("Arm",Vector3.new(.42,.95,.52),Vector3.new(x,2.92,0),color:Lerp(Color3.new(),.15))
-  p("Hand",Vector3.new(.38,.8,.46),Vector3.new(x,2.05,0),skin)
+ for _,x in ipairs({-.28,.28}) do
+  local e=part("Eye",Vector3.new(.14,.17,.06),Vector3.new(x,4.22,-.67),dark);e.Material=Enum.Material.Neon
+  local shine=part("EyeShine",Vector3.new(.045,.055,.025),Vector3.new(x-.025,4.26,-.715),Color3.fromRGB(235,248,245));shine.Material=Enum.Material.Neon
+  part("Brow",Vector3.new(.3,.055,.055),Vector3.new(x,4.43,-.66),hair)
  end
- -- Face on the -Z side, which travel() keeps pointed along the walking direction.
- for _,x in ipairs({-.24,.24}) do
-  p("Eye",Vector3.new(.15,.2,.06),Vector3.new(x,4.15,-.6),dark).CastShadow=false
-  p("EyeShine",Vector3.new(.05,.05,.03),Vector3.new(x+.03,4.2,-.64),Color3.new(1,1,1)).CastShadow=false
-  p("Cheek",Vector3.new(.18,.09,.04),Vector3.new(x*1.75,3.9,-.48),Color3.fromRGB(236,140,138)).CastShadow=false
- end
- for _,x in ipairs({-.08,.08}) do p("Smile",Vector3.new(.18,.06,.05),Vector3.new(x,3.8,-.6),Color3.fromRGB(120,52,52),nil,x<0 and -.35 or .35).CastShadow=false end
- local style=index%4
- p("Hair",Vector3.new(1.36,.42,1.36),Vector3.new(0,4.6,.04),hair)
- p("HairBack",Vector3.new(1.3,style==2 and 1.5 or .8,.35),Vector3.new(0,style==2 and 3.95 or 4.25,.5),hair)
- if style==1 then
-  p("Cap",Vector3.new(1.45,.34,1.45),Vector3.new(0,4.78,0),color:Lerp(Color3.new(1,1,1),.35))
-  p("CapBrim",Vector3.new(1.1,.1,.6),Vector3.new(0,4.66,-.88),color:Lerp(Color3.new(1,1,1),.35))
- elseif style==3 then
-  p("HairBun",Vector3.new(.6,.6,.6),Vector3.new(0,4.95,.35),hair,Enum.PartType.Ball)
+ part("Nose",Vector3.new(.1,.13,.07),Vector3.new(0,4.07,-.7),skin:Lerp(Color3.fromRGB(112,72,66),.18),Enum.PartType.Ball)
+ part("Smile",Vector3.new(.34,.055,.055),Vector3.new(0,3.89,-.68),skin:Lerp(Color3.fromRGB(92,40,53),.7))
+ local blush=skin:Lerp(Color3.fromRGB(235,102,118),.38)
+ part("LeftBlush",Vector3.new(.18,.07,.035),Vector3.new(-.43,4.01,-.66),blush)
+ part("RightBlush",Vector3.new(.18,.07,.035),Vector3.new(.43,4.01,-.66),blush)
+ part("Collar",Vector3.new(1.1,.16,1.04),Vector3.new(0,3.34,0),accent)
+ if regular then City.RileyLook(m,false)
+ elseif seed%3==0 then
+  part("Cap",Vector3.new(1.55,.2,1.7),Vector3.new(0,4.92,-.1),shirt)
+  part("CapBrim",Vector3.new(.9,.09,.4),Vector3.new(0,4.84,-.78),shirt)
+ elseif seed%3==1 then
+  part("ChestStripe",Vector3.new(1.82,.22,1.02),Vector3.new(0,2.55,0),accent)
+ else
+  part("Pocket",Vector3.new(.42,.38,.07),Vector3.new(.48,2.55,-.53),accent)
  end
  return m
 end
-local function move(m,point,speed)
- if not m.Parent then return end
- local origin=m:GetPivot().Position;local delta=point-origin
- if delta.Magnitude<.1 then return end
- local cf=CFrame.lookAt(origin,point)
- -- Replicate only the invisible route root. MidnightGameplay renders the visible
- -- body from CitizenRest offsets, avoiding server CFrame updates fighting the
- -- client's smooth arm/leg pose every frame.
+-- Street walking moves only the invisible root (clients pose the body), so the server copies of the body parts
+-- lag behind. Snap brings them back to the root at each stop and before CustomerFlow takes over the limbs.
+local function snap(m)
  local root=m.PrimaryPart;if not root then return end
+ for _,p in m:GetChildren() do local rest=p:IsA("BasePart") and p:GetAttribute("CitizenRest");if rest then p.CFrame=root.CFrame*rest end end
+end
+-- Pedestrians wait at the curb until no car is on the crossing and every approaching car can still stop.
+-- Transit installs City.CrossingClear(x); once someone is on the road, cars yield to them.
+local ROAD_NORTH,ROAD_SOUTH=-22.5,-47.5
+local function onRoad(z) return z<ROAD_NORTH and z>ROAD_SOUTH end
+function City.CrossesRoad(from,to) return not onRoad(from.Z) and (onRoad(to.Z) or (from.Z>-35)~=(to.Z>-35)) end
+function City.WaitToCross(x,still)
+ while still() and City.CrossingClear and not City.CrossingClear(x) do task.wait(.2) end
+ return still()
+end
+local moving=setmetatable({},{__mode="k"})
+local function move(m,point,speed)
+ local root=m.PrimaryPart;if not root or not m.Parent then return false end
+ local origin=root.Position;local delta=point-origin
+ if delta.Magnitude<.1 then return true end
+ if City.CrossesRoad(origin,point) then
+  -- Recruit/Release cancel through moving[m] while the citizen waits at the curb.
+  local waiter={Cancel=function(self) self.Cancelled=true end}
+  moving[m]=waiter
+  local ok=City.WaitToCross(point.X,function() return not waiter.Cancelled and m.Parent~=nil end)
+  if moving[m]==waiter then moving[m]=nil end
+  if not ok then return false end
+ end
+ local flat=Vector3.new(delta.X,0,delta.Z)
+ local cf=flat.Magnitude>.05 and CFrame.lookAt(origin,origin+flat) or root.CFrame
  root.CFrame=cf
  local value=Instance.new("CFrameValue");value.Value=cf
  local connection=value.Changed:Connect(function(v) if root.Parent then root.CFrame=v end end)
- local tween=Tween:Create(value,TweenInfo.new(delta.Magnitude/(speed or 7),Enum.EasingStyle.Linear),{Value=CFrame.lookAt(point,point+delta.Unit)})
- tween:Play();tween.Completed:Wait();connection:Disconnect();value:Destroy()
+ local tween=Tween:Create(value,TweenInfo.new(delta.Magnitude/(speed or 7),Enum.EasingStyle.Linear),{Value=cf.Rotation+point})
+ moving[m]=tween;tween:Play();local status=tween.Completed:Wait()
+ if moving[m]==tween then moving[m]=nil end
+ connection:Disconnect();value:Destroy()
+ return status==Enum.PlaybackState.Completed and m.Parent~=nil
 end
-local function travel(m,target)
- local origin=m:GetPivot().Position
- local sourceLane=origin.Z< -35 and -53 or -18
- local targetLane=target.Z< -35 and -53 or -18
- move(m,Vector3.new(origin.X,1.35,sourceLane))
- if sourceLane~=targetLane then
-  local crossing=math.clamp(53+math.floor((origin.X-53)/110+.5)*110,53,383)
-  move(m,Vector3.new(crossing,1.35,sourceLane));move(m,Vector3.new(crossing,1.35,targetLane))
+-- Walk along the sidewalk on the current side of MainStreet and cross only at a zebra crossing.
+local NORTH_WALK,SOUTH_WALK,WALK_Y=-20,-53,1.35
+local CROSSINGS={53,163,273,383}
+local function sideOf(z) return z< -35 and SOUTH_WALK or NORTH_WALK end
+function City.Route(from,to)
+ local a,b=sideOf(from.Z),sideOf(to.Z)
+ local points={Vector3.new(from.X,WALK_Y,a)}
+ if a~=b then
+  local best;for _,x in CROSSINGS do if not best or math.abs(from.X-x)+math.abs(to.X-x)<math.abs(from.X-best)+math.abs(to.X-best) then best=x end end
+  table.insert(points,Vector3.new(best,WALK_Y,a));table.insert(points,Vector3.new(best,WALK_Y,b))
  end
- move(m,Vector3.new(target.X,1.35,targetLane));move(m,target)
+ table.insert(points,Vector3.new(to.X,WALK_Y,b));table.insert(points,to)
+ return points
 end
-
-local function bus()
- if world:FindFirstChild("CityBus") then return end
- local m=Instance.new("Model");m.Name="CityBus";m.Parent=world
- local origin=Vector3.new(-110,1.18,-41)
- local frame=CFrame.lookAt(origin,origin+Vector3.xAxis)
- local function p(n,s,offset,col,shape)
-  local a=Instance.new("Part");a.Name=n;a.Size=s;a.CFrame=frame*CFrame.new(offset);a.Color=col;a.Anchored=true;a.CanCollide=false;if shape then a.Shape=shape end;a.Parent=m;return a
- end
- local root=p("Root",Vector3.new(.02,.02,.02),Vector3.zero,Color3.new());root.Transparency=1;root.CanQuery=false;m.PrimaryPart=root
- p("Body",Vector3.new(6,4.8,14),Vector3.new(0,4.1,0),Color3.fromRGB(203,157,66))
- p("Windshield",Vector3.new(5.3,2,.12),Vector3.new(0,4.7,-7.08),Color3.fromRGB(71,119,135))
- for _,x in ipairs({-3.06,3.06}) do for _,z in ipairs({-4.5,-1.5,1.5,4.5}) do p("Window",Vector3.new(.12,1.9,2.2),Vector3.new(x,4.8,z),Color3.fromRGB(75,121,135)) end end
- for _,x in ipairs({-3.1,3.1}) do for _,z in ipairs({-4.5,4.5}) do p("Wheel",Vector3.new(.6,2.2,2.2),Vector3.new(x,1.1,z),Color3.fromRGB(30,33,38),Enum.PartType.Cylinder) end end
- for _,x in ipairs({-2.2,2.2}) do local a=p("Headlight",Vector3.new(.7,.6,.12),Vector3.new(x,2.8,-7.1),Color3.fromRGB(255,232,174));a.Material=Enum.Material.Neon end
- local source=game:GetService("SoundService"):FindFirstChild("MK_BusHorn")
- local horn=source and source:Clone();if horn then horn.Name="Horn";horn.RollOffMaxDistance=150;horn.Parent=root end
- task.spawn(function() move(m,Vector3.new(330,1.18,-41),24);if horn then horn:Play() end;m:SetAttribute("Activity","Boarding");task.wait(8);if horn then horn:Play() end;move(m,Vector3.new(530,1.18,-41),24);m:Destroy() end)
-end
+local function routeLength(from,points) local total,last=0,from;for _,p in points do total+=(p-last).Magnitude;last=p end;return total end
 -- Runtime town dressing: lit windows, trim, door lighting, rooftop clutter and one signature prop per building.
 local TREE_WALK_CLEARANCE=3.5 -- trunk distance from a road/sidewalk edge: base bushes reach 3.1 studs from the trunk
 local TREE_BENCH_CLEARANCE=4 -- trunk distance from a bench seat edge (base bushes included)
@@ -653,6 +698,240 @@ local function buildOutskirts()
  end end
  model.Parent=world
 end
+-- Daily routines. SimulationHour runs one hour per real minute from 23:00, so a shift sees the late-night blocks.
+-- Each block lists the stops a role picks from; buildings are entered through their doors, outdoor stops are spots.
+local ROLES={
+ {Name="Night Shift Worker",Blocks={{22,3,{"Office"}},{3,4,{"Snack","Snack","Park"}},{4,7,{"Office"}},{7,15,{"Home"}},{15,22,{"Market","Mall","Stroll"}}}},
+ {Name="Nurse",Blocks={{20,1,{"Clinic"}},{1,2,{"Snack","BusStop"}},{2,7,{"Clinic"}},{7,16,{"Home"}},{16,20,{"Market","Snack"}}}},
+ {Name="Student",Blocks={{18,2,{"Mall","Snack","Park","Stroll","BusStop"}},{2,11,{"Home"}},{11,18,{"Terminal","Mall"}}}},
+ {Name="Jogger",Blocks={{21,1,{"Jog","Jog","Park"}},{1,3,{"Snack","Home"}},{3,12,{"Home"}},{12,21,{"Office","Market"}}}},
+ {Name="Shop Clerk",Blocks={{21,0,{"Market"}},{0,1,{"Snack"}},{1,5,{"Market"}},{5,13,{"Home"}},{13,21,{"Mall","Stroll","Park"}}}},
+ {Name="Commuter",Blocks={{22,2,{"Terminal","BusStop","Snack"}},{2,10,{"Home"}},{10,22,{"Office","Terminal"}}}},
+ {Name="Night Owl",Blocks={{19,5,{"Snack","Stroll","Park","Mall","BusStop","Market"}},{5,13,{"Home"}},{13,19,{"Home","Market"}}}},
+ {Name="Retiree",Blocks={{20,23,{"Park","Market"}},{23,1,{"Snack","Park"}},{1,9,{"Home"}},{9,20,{"Park","Clinic","Market"}}}},
+}
+local NAMES={"Mia","Leo","Nora","Kai","Ava","Ben","Luna","Max","Theo","Ivy","Sam","Zoe","Alex","Jade","Omar","Rosa","Finn","Hana","Eli","Tara","Noah","Lila","Ravi","Yuki"}
+local VISITOR_NAMES={"Ari","Bea","Cole","Dana","Emi","Gus","Hugo","Iris","Jon","Kim","Lou","Nia"}
+local ACTIVITY={Snack="Checking the food stalls",BusStop="Waiting for the bus",Park="Relaxing in the park",Stroll="Taking a walk",Jog="Jogging"}
+local VISITOR_RANGE,MAX_VISITORS=70,24 -- farther than this, a new visitor steps out of the nearest building instead
+local PREFER_RANGE=100 -- a named regular farther away than this sends a look-alike instead of keeping the shop waiting
+local places,spots,jogLoop={},{},{}
+local people,byModel,visitors={},{},0
+City.People=people
+local function inBlock(hour,a,b) if a<b then return hour>=a and hour<b end;return hour>=a or hour<b end
+local function pick(c)
+ local hour=world:GetAttribute("SimulationHour") or 23
+ for _,block in c.Role.Blocks do if inBlock(hour,block[1],block[2]) then return block[3][math.random(1,#block[3])] end end
+ return "Stroll"
+end
+local function spotFor(key)
+ if key=="Stroll" then
+  local north=math.random()<.5
+  local x=math.random(-125,395);local z=north and NORTH_WALK+math.random(-1,1) or SOUTH_WALK+math.random(-2,2)
+  return Vector3.new(x,WALK_Y,z),Vector3.new(x,WALK_Y,north and -35 or -70)
+ end
+ local list=spots[key];if not list or #list==0 then return nil end
+ local s=list[math.random(1,#list)];return s.Point,s.Look
+end
+local function face(m,look)
+ local root=m.PrimaryPart;local pos=root.Position
+ if look and (Vector3.new(look.X,pos.Y,look.Z)-pos).Magnitude>.1 then root.CFrame=CFrame.lookAt(pos,Vector3.new(look.X,pos.Y,look.Z)) end
+end
+-- A takeaway meal stays in hand until the next stop, where it is eaten or taken inside.
+local function dropMeal(c)
+ for _,p in c.Model:GetChildren() do if p.Name=="TakeawayPart" then p:Destroy() end end
+ c.Meal=false
+end
+local function forget(c)
+ byModel[c.Model]=nil;local i=table.find(people,c);if i then table.remove(people,i) end
+ if c.Visitor then visitors-=1 end
+end
+local function live(c,token,lead)
+ local m=c.Model
+ local function alive() return c.Token==token and not c.Busy and m.Parent==citizens end
+ local function pause(t) local stop=os.clock()+t;while alive() and os.clock()<stop do task.wait(.5) end;return alive() end
+ local function go(point,speed) return alive() and move(m,point,speed or c.Speed) and alive() end
+ local function walk(to,speed) for _,p in City.Route(m.PrimaryPart.Position,to) do if not go(p,speed) then return false end end;return true end
+ if lead then
+  m:SetAttribute("Activity","Walking")
+  for _,p in lead do if not go(p) then return end end
+ end
+ while alive() do
+  local key=c.Visitor and "Leave" or pick(c)
+  local place=key=="Leave" and c.HomePlace or places[key]
+  if c.Inside and c.Inside==place then
+   if not pause(math.random(20,40)) then return end
+   continue
+  end
+  if c.Inside then
+   m:SetAttribute("Activity","Walking")
+   if not go(c.Inside.Front) then return end
+   c.Inside=nil
+  end
+  m:SetAttribute("Activity","Walking")
+  if place then
+   m:SetAttribute("Destination",place.Activity)
+   if not walk(place.Front) or not go(place.Inside) then return end
+   c.Inside=place;dropMeal(c);snap(m);m:SetAttribute("Activity",place.Activity)
+   if c.Visitor then forget(c);m:Destroy();return end
+   if not pause(math.random(25,55)) then return end
+  elseif key=="Jog" and #jogLoop>0 then
+   m:SetAttribute("Destination",ACTIVITY.Jog)
+   if not walk(jogLoop[1]) then return end
+   m:SetAttribute("Activity",ACTIVITY.Jog)
+   for _=1,2 do for i=2,#jogLoop+1 do if not go(jogLoop[(i-1)%#jogLoop+1],11) then return end end end
+   snap(m)
+  else
+   local point,look=spotFor(key)
+   if not point then key="Stroll";point,look=spotFor(key) end
+   m:SetAttribute("Destination",ACTIVITY[key])
+   if not walk(point) then return end
+   face(m,look);snap(m)
+   m:SetAttribute("Activity",c.Meal and "Eating takeaway" or ACTIVITY[key])
+   if not pause(math.random(10,22)) then return end
+   if c.Meal then dropMeal(c) end
+  end
+ end
+end
+local function addPerson(name,seed,role,cf,regular)
+ local m=build(name,seed,cf,regular)
+ local c={Model=m,Name=name,Role=role,Speed=5.5+(seed%5)*.4,Token=0,Busy=false}
+ table.insert(people,c);byModel[m]=c
+ return c
+end
+local function setupTown()
+ for key,info in {Home={"APARTMENTS","Resting at home"},Market={"CORNER MARKET","Shopping"},Clinic={"CITY CLINIC","At the clinic"},Office={"LATE SHIFT OFFICE","Working late"},Terminal={"BUS TERMINAL","Catching a bus"}} do
+  local building=world:FindFirstChild(info[1]);local door=building and building:FindFirstChild("Door")
+  if door then places[key]={Front=Vector3.new(door.Position.X,WALK_Y,door.Position.Z+1.6),Inside=Vector3.new(door.Position.X,WALK_Y,door.Position.Z-4),Activity=info[2]} end
+ end
+ local walkway=world:FindFirstChild("MallWalkway")
+ if walkway then
+  local edge=walkway.Position.Z-walkway.Size.Z/2
+  places.Mall={Front=Vector3.new(walkway.Position.X,WALK_Y,edge+3),Inside=Vector3.new(walkway.Position.X,WALK_Y,edge-5),Activity="At the mall"}
+ end
+ -- Outdoor spots: beside each food stall (not at its counter), at the shop bus stops and around the park.
+ spots.Snack={};spots.BusStop={};spots.Park={}
+ for _,shop in workspace:WaitForChild("MidnightShops"):GetChildren() do
+  local counter=shop:FindFirstChild("CounterTop")
+  if counter then for _,dx in {-19,19} do
+   local point=Vector3.new(counter.Position.X+dx,WALK_Y,-16.5)
+   table.insert(spots.Snack,{Point=point,Look=Vector3.new(counter.Position.X,WALK_Y,counter.Position.Z)})
+  end end
+ end
+ local stops=world:FindFirstChild("BusStops")
+ if stops then for _,pad in stops:GetChildren() do if pad:IsA("BasePart") and pad.Name:find("Shop") then
+  for _,dx in {-2.5,0,2.5} do table.insert(spots.BusStop,{Point=Vector3.new(pad.Position.X+dx,WALK_Y,pad.Position.Z),Look=Vector3.new(pad.Position.X+dx,WALK_Y,-35)}) end
+ end end end
+ local park=world:FindFirstChild("Park")
+ if park then
+  local blockers={}
+  for _,p in world:GetChildren() do if p:IsA("BasePart") and (p.Name=="ParkTree" or p.Name=="BenchSeat" or p.Name=="Fountain" or p.Name=="TreeBush") then table.insert(blockers,p) end end
+  local function clear(pos) for _,b in blockers do if (Vector2.new(b.Position.X,b.Position.Z)-Vector2.new(pos.X,pos.Z)).Magnitude<4.5 then return false end end;return true end
+  local x0,x1=park.Position.X-park.Size.X/2+5,park.Position.X+park.Size.X/2-5
+  local z1=park.Position.Z+park.Size.Z/2-4
+  -- The jogging loop starts on the first row behind the front trees and benches.
+  local z0=NORTH_WALK+8
+  local function rowClear(z) for x=x0,x1,3 do if not clear(Vector3.new(x,WALK_Y,z)) then return false end end;return true end
+  while z0<z1-10 and not rowClear(z0) do z0+=1 end
+  for x=x0,x1,8 do for z=z0+4,z1-2,8 do
+   local pos=Vector3.new(x,WALK_Y,z)
+   if clear(pos) then table.insert(spots.Park,{Point=pos,Look=park.Position}) end
+  end end
+  jogLoop={Vector3.new(x0,WALK_Y,z0),Vector3.new(x1,WALK_Y,z0),Vector3.new(x1,WALK_Y,z1),Vector3.new(x0,WALK_Y,z1)}
+ end
+ for i,name in NAMES do
+  addPerson(name,i,ROLES[(i-1)%#ROLES+1],CFrame.new(0,WALK_Y,-20))
+ end
+ local riley=addPerson("Riley",7,ROLES[7],CFrame.new(0,WALK_Y,-20),true)
+ -- Everyone starts the night already at a stop from their routine.
+ for i,c in people do
+  local key=pick(c);local place=places[key];local m=c.Model
+  local start
+  if place then start=place.Inside;c.Inside=place;m:SetAttribute("Activity",place.Activity)
+  else start=spotFor(key=="Jog" and "Park" or key) or Vector3.new(0,WALK_Y,NORTH_WALK);m:SetAttribute("Activity",ACTIVITY[key] or "Walking") end
+  start+=Vector3.new(((i%3)-1)*1.5,0,0)
+  m:PivotTo(CFrame.new(start));m.Parent=citizens
+  task.delay(i*.25+math.random(3,12),live,c,c.Token)
+ end
+ return riley
+end
+local function nearestDoor(point)
+ local best,cost
+ for key,place in places do if key~="Mall" then
+  local length=routeLength(place.Front,City.Route(place.Front,point))
+  if not cost or length<cost then best,cost=place,length end
+ end end
+ return best,cost
+end
+-- A shop asks for its next guest: the free citizen with the shortest walk (Riley first when asked for), who stops
+-- their routine until CustomerFlow hands them back. Nobody near: a new visitor steps out of the closest building.
+function City.Recruit(near,prefer)
+ local best,bestCost
+ for i=#people,1,-1 do local c=people[i];if not c.Model.Parent then forget(c) end end
+ for _,c in people do
+  if not c.Busy and c.Model.Parent==citizens then
+   local from=c.Model.PrimaryPart.Position;local cost=0
+   if c.Inside then cost=(c.Inside.Front-from).Magnitude+6;from=c.Inside.Front end
+   cost+=routeLength(from,City.Route(from,near))
+   if prefer and c.Name==prefer and cost<=PREFER_RANGE then best,bestCost=c,0;break end
+   if not bestCost or cost<bestCost then best,bestCost=c,cost end
+  end
+ end
+ if (not best or bestCost>VISITOR_RANGE) and visitors<MAX_VISITORS then
+  local door,cost=nearestDoor(near)
+  if door and (not best or cost+6<bestCost) then
+   visitors+=1
+   local name=VISITOR_NAMES[math.random(1,#VISITOR_NAMES)]
+   best=addPerson(name,math.random(1,40),ROLES[1],CFrame.new(door.Inside))
+   local all={};for _,p in places do table.insert(all,p) end
+   best.Visitor=true;best.Inside=door;best.HomePlace=all[math.random(1,#all)]
+   best.Model.Parent=citizens
+  end
+ end
+ if not best then return nil end
+ local m=best.Model
+ best.Busy=true;best.Token+=1
+ if moving[m] then moving[m]:Cancel();moving[m]=nil end
+ best.Exit=best.Inside and best.Inside.Front or nil;best.Inside=nil
+ dropMeal(best);snap(m)
+ return m
+end
+-- Waypoints for a recruited citizen to reach a shop point: out of their building first, then along the sidewalks.
+function City.PathFor(m,to)
+ local c=byModel[m];local from=m.PrimaryPart.Position;local points={}
+ if c and c.Exit then table.insert(points,c.Exit);from=c.Exit;c.Exit=nil end
+ for _,p in City.Route(from,to) do table.insert(points,p) end
+ return points
+end
+function City.IsCitizen(m) return byModel[m]~=nil end
+-- CustomerFlow returns a guest to the street: visit props are dropped (a takeaway stays in hand), then the citizen
+-- walks the optional lead-out path and carries on with their own routine.
+function City.Release(m,lead)
+ local c=byModel[m]
+ if not c then if m.Parent then m:Destroy() end;return end
+ if not m.PrimaryPart then forget(c);m:Destroy();return end
+ local root=m.PrimaryPart
+ local meal=m:FindFirstChild("Takeaway")
+ -- Shop labels (e.g. the closed notice on the head) stay at the shop.
+ for _,gui in m:GetDescendants() do if gui:IsA("BillboardGui") and not (meal and gui:IsDescendantOf(meal)) then gui:Destroy() end end
+ for _,child in m:GetChildren() do
+  local keep=child==root or child==meal or (child:IsA("BasePart") and child:GetAttribute("CitizenRest")~=nil and not child:GetAttribute("VisitLook"))
+  if not keep then child:Destroy() end
+ end
+ c.Meal=false
+ if meal then
+  meal:PivotTo(root.CFrame*CFrame.new(1.05,1.55,-.45))
+  for _,p in meal:GetDescendants() do if p:IsA("BasePart") then
+   p.Anchored=true;p.CanCollide=false;p.CanTouch=false;p.CanQuery=false;p.Name="TakeawayPart"
+   p:SetAttribute("CitizenRest",root.CFrame:ToObjectSpace(p.CFrame));p:SetAttribute("CitizenGroup","RightArm");p.Parent=m
+  end end
+  meal:Destroy();c.Meal=true
+ end
+ for _,a in {"CustomerId","CustomerName","CustomerKind","OrderCount","OrderRevision","VisitSpeed","SeatKey","PartyMember","MealFood","HasTakeaway","Hurry"} do m:SetAttribute(a,nil) end
+ m.Name=c.Name;m.Parent=citizens
+ c.Busy=false;c.Token+=1
+ task.spawn(live,c,c.Token,lead)
+end
 function City.Start()
  buildOutskirts()
  local mall=world:FindFirstChild("ShoppingMall");if mall then dressMall(mall) end
@@ -662,28 +941,7 @@ function City.Start()
  local rain=Instance.new("Part");rain.Name="RainCloud";rain.Size=Vector3.new(620,.1,130);rain.Position=Vector3.new(185,40,-25);rain.Anchored=true;rain.Transparency=1;rain.CanCollide=false;rain.CanQuery=false;rain.Parent=world
  local drops=Instance.new("ParticleEmitter");drops.Name="Rain";drops.Texture="rbxasset://textures/particles/sparkles_main.dds";drops.Rate=0;drops.EmissionDirection=Enum.NormalId.Bottom;drops.Speed=NumberRange.new(38);drops.Lifetime=NumberRange.new(1);drops.Size=NumberSequence.new(.07);drops.Squash=NumberSequence.new(2);drops.Transparency=NumberSequence.new(.45);drops.Color=ColorSequence.new(Color3.fromRGB(161,186,198));drops.Parent=rain
 
- local destinations=world.Destinations:GetChildren()
- for i,name in ipairs(names) do
-  local initial=destinations[(i-1)%#destinations+1].Value+Vector3.new((i-6.5)*3,0,0)
-  local m=create(name,initial,Color3.fromHSV(i/#names,.45,.8),i)
-  m:SetAttribute("Home","Apartments");m:SetAttribute("Activity","Walking")
-  task.spawn(function()
-   task.wait(i*.3)
-   local step=i
-   while m.Parent do
-    step+=1
-    local hour=world:GetAttribute("SimulationHour") or world:GetAttribute("Hour") or 23
-    local location=destinations[(step-1)%#destinations+1]
-    local target=location.Value
-    local activity=location.Name=="Office" and "Working" or location.Name=="Market" and "Shopping" or location.Name=="Home" and "Resting" or "Visiting "..location.Name
-    -- Counter visits belong to CustomerFlow, which creates actual food orders.
-    if hour>=2 and hour<=6 then target=world.Destinations.Home.Value;activity="Resting" end
-    target+=Vector3.new((i-6.5)*3,0,0)
-    m:SetAttribute("Activity","Walking");m:SetAttribute("Destination",activity)
-    travel(m,target);m:SetAttribute("Activity",activity);task.wait(8+(i%4)*3)
-   end
-  end)
- end
+ setupTown()
  task.spawn(function()
   local started=os.clock();local nextEvent=os.clock()+Catalog.Get("CityEventSeconds");local index=0
   while world.Parent do
@@ -697,7 +955,6 @@ function City.Start()
     index=index%4+1
     world:SetAttribute("Event",({"Lunch Rush","Bus Arrival","Rain Shower","Quiet Night"})[index])
     nextEvent=os.clock()+Catalog.Get("CityEventSeconds")
-    if index==2 then bus() end
     drops.Rate=index==3 and 180 or 0
     if index==3 then game.Lighting.FogEnd=150;game.Lighting.FogColor=Color3.fromRGB(66,77,86)
     else game.Lighting.FogEnd=400;game.Lighting.FogColor=Color3.fromRGB(30,42,58) end

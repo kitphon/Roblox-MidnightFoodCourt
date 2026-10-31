@@ -360,6 +360,7 @@ function Service.CloseShop(player,reason,takeaway)
  if shop.Phase=="Playing" then shop.Time=math.max(0,math.ceil(shop.Ends-os.clock())) end
  shop.PartyRemaining=0
  shop.Phase="Closed";shop.Token+=1;shop.CloseReason=reason or "TEMPORARILY CLOSED";shop.Combo=0;shop.Event="";lights(shop,true);customer(shop,false)
+ CustomerFlow.ReleaseLine(shop)
  for member in pairs(shop.Members) do
   local data=personal(member)
   Inventory.CancelCooking(member,shop)
