@@ -101,10 +101,15 @@ local scale=Instance.new("UIScale");scale.Parent=panel
 local title=label(panel,"YOUR KITCHEN",22,16,310,30,24,C.white)
 local tagline=label(panel,"Keep your kitchen running.",22,48,320,20,13,C.muted)
 local wallets={}
-for i,spec in ipairs({{"Bank","CASH",C.gold},{"Coins","STYLE COINS",C.mint},{"Gems","PREMIUM GEMS",Color3.fromRGB(190,166,249)}}) do
- local f=Instance.new("Frame");f.Size=UDim2.fromOffset(150,65);f.Position=UDim2.fromOffset(426+(i-1)*164,17);f.BackgroundColor3=C.panel;f.BorderSizePixel=0;f.Parent=panel;corner(f)
- label(f,spec[2],12,7,130,16,10,C.muted)
- wallets[spec[1]]={frame=f,value=label(f,"—",12,25,130,30,23,spec[3])}
+-- Each balance is a centered symbol badge + amount (no caption), so it stays balanced at every size.
+for i,spec in ipairs({{"Bank","$",C.gold,"Cash"},{"Coins","★",C.mint,"Style Coins"},{"Gems","◆",Color3.fromRGB(190,166,249),"Premium Gems"}}) do
+ local f=Instance.new("Frame");f.Name="Wallet"..spec[1];f.Size=UDim2.fromOffset(150,65);f.Position=UDim2.fromOffset(426+(i-1)*164,17);f.BackgroundColor3=C.panel;f.BorderSizePixel=0;f.Parent=panel;corner(f)
+ f:SetAttribute("Currency",spec[4])
+ local row=Instance.new("UIListLayout");row.FillDirection=Enum.FillDirection.Horizontal;row.HorizontalAlignment=Enum.HorizontalAlignment.Center;row.VerticalAlignment=Enum.VerticalAlignment.Center;row.Padding=UDim.new(0,8);row.SortOrder=Enum.SortOrder.LayoutOrder;row.Parent=f
+ local badge=Instance.new("TextLabel");badge.Name="Symbol";badge.Size=UDim2.fromOffset(30,30);badge.BackgroundColor3=spec[3];badge.BorderSizePixel=0;badge.Text=spec[2];badge.TextColor3=C.bg;badge.Font=Enum.Font.BuilderSansExtraBold;badge.TextSize=20;badge.LayoutOrder=1;badge.Parent=f
+ local round=Instance.new("UICorner");round.CornerRadius=UDim.new(1,0);round.Parent=badge
+ local value=label(f,"—",0,0,0,32,24,spec[3]);value.Name="Amount";value.LayoutOrder=2;value.AutomaticSize=Enum.AutomaticSize.X;value.TextWrapped=false
+ wallets[spec[1]]={frame=f,value=value,badge=badge}
 end
 local nav=Instance.new("ScrollingFrame");nav.Name="Navigation";nav.BackgroundTransparency=1;nav.BorderSizePixel=0;nav.ScrollBarThickness=3;nav.AutomaticCanvasSize=Enum.AutomaticSize.Y;nav.CanvasSize=UDim2.new();nav.Parent=panel
 local navLayout=Instance.new("UIListLayout");navLayout.Padding=UDim.new(0,7);navLayout.SortOrder=Enum.SortOrder.LayoutOrder;navLayout.Parent=nav
@@ -120,7 +125,7 @@ local tabs={}
 local showMore=false
 local showMyShop=false
 local secondaryTabs={Travel=true,Journey=true}
-local render,refresh,command,resize,renderUpgrade
+local render,refresh,command,resize,renderUpgrade,refreshEmoteButton
 local refreshQueued=false
 local upgradeGui=Instance.new("ScreenGui");upgradeGui.Name="MidnightUpgrade";upgradeGui.ResetOnSpawn=false;upgradeGui.DisplayOrder=21;upgradeGui.IgnoreGuiInset=true;upgradeGui.Parent=player.PlayerGui
 local upgradeDim=Instance.new("Frame");upgradeDim.Name="UpgradeBackdrop";upgradeDim.Size=UDim2.fromScale(1,1);upgradeDim.BackgroundColor3=Color3.new();upgradeDim.BackgroundTransparency=.25;upgradeDim.Visible=false;upgradeDim.Parent=upgradeGui
@@ -184,7 +189,7 @@ renderUpgrade=function()
  if not snapshot then return end
  local scroll=upgradeContent.CanvasPosition
  for _,v in upgradeContent:GetChildren() do if v:IsA("GuiObject") then v:Destroy() end end
- upgradeFunds.Text="Cash: $"..snapshot.Bank.."    •    Used only to run and upgrade this kitchen"
+ upgradeFunds.Text="$"..snapshot.Bank.."    •    Used only to run and upgrade this kitchen"
  local function card(titleText,description,actionText,callback,reason)
   local f=Instance.new("Frame");f.BackgroundColor3=C.panel;f.BorderSizePixel=0;f.Parent=upgradeContent;corner(f)
   local cell=upgradeLayout.CellSize
@@ -197,54 +202,19 @@ renderUpgrade=function()
  end
  for _,item in ipairs(snapshot.UpgradeCatalog or {}) do
   local level=snapshot.Upgrades[item.Id] or 0;local cost=item.Price*(level+1)
-  local reason=level>=item.Max and "Fully upgraded" or not snapshot.Owner and "Owner only" or snapshot.Bank<cost and ("Need $"..cost.." Cash") or nil
+  local reason=level>=item.Max and "Fully upgraded" or not snapshot.Owner and "Owner only" or snapshot.Bank<cost and ("Need $"..cost) or nil
   card(item.Name.."  •  Level "..level.." of "..item.Max,item.Description,"$"..cost.." • Upgrade",function() command("Upgrade",item.Id) end,reason)
  end
  upgradeContent.CanvasPosition=scroll
 end
+-- Icons are centered emoji on a soft tinted badge: symmetric at every size and easy to read.
+local iconEmoji={Save="💾",["♙"]="🤝",["✓"]="✅",["✦"]="⭐",["↑"]="📈",["☀"]="🌆",["▦"]="🛍️",["♪"]="🎵",["♦"]="💎",["⌂"]="🏪",["…"]="⋯",
+ Home="🏠",Bus="🚌",Chef="🍳",Waiter="🍽️",Technician="🔧",Food="🥡",FoodNoodles="🍜",FoodRice="🍛",FoodTea="🧋"}
 local function icon(parent,symbol,color)
- local badge=Instance.new("Frame");badge.Size=UDim2.fromOffset(42,42);badge.BackgroundColor3=color or C.mint;badge.BorderSizePixel=0;badge.Parent=parent;corner(badge)
- local function shape(x,y,w,h,rotation,round)
- local a=Instance.new("Frame");a.Position=UDim2.fromOffset(x,y);a.Size=UDim2.fromOffset(w,h);a.BackgroundColor3=C.bg;a.BorderSizePixel=0;a.Rotation=rotation or 0;a.Parent=badge;if round then corner(a) end;return a
-end
-if symbol=="Save" then
- shape(8,7,27,29);local top=shape(14,8,15,10);top.BackgroundColor3=color or C.mint;local bottom=shape(13,24,17,10);bottom.BackgroundColor3=color or C.mint
-elseif symbol=="♙" then
- shape(15,5,12,12,0,true);shape(10,20,22,16,0,true)
-elseif symbol=="✓" then
- shape(8,22,13,5,45,true);shape(16,17,22,5,-45,true)
-elseif symbol=="✦" then
- shape(18,8,6,26,0,true);shape(8,18,26,6,0,true);shape(18,8,6,26,45,true)
-elseif symbol=="↑" then
- shape(18,14,6,22);shape(12,8,12,12,45);shape(16,14,10,10)
-elseif symbol=="☀" then
- shape(11,11,20,20,0,true);shape(19,3,4,5);shape(19,34,4,5);shape(3,19,5,4);shape(34,19,5,4)
-elseif symbol=="▦" then
- for i=0,2 do for j=0,2 do shape(9+i*9,9+j*9,6,6) end end
-elseif symbol=="♪" then
- shape(24,8,4,20);shape(14,25,14,9,0,true);shape(24,8,9,4)
-elseif symbol=="FoodNoodles" then
- shape(7,20,28,15,0,true);shape(5,18,32,4);shape(12,13,19,3);shape(12,8,3,7)
-elseif symbol=="FoodRice" then
- shape(5,20,32,15,0,true);shape(10,14,22,15,0,true);shape(20,10,10,10,0,true)
-elseif symbol=="FoodTea" then
- shape(12,14,20,24,0,true);shape(10,12,24,4);shape(26,4,3,14)
-elseif symbol=="Bus" then
- shape(5,10,32,23,0,true);shape(9,31,7,7,0,true);shape(27,31,7,7,0,true)
- local a=shape(10,14,8,8);a.BackgroundColor3=color or C.mint
- local b=shape(23,14,8,8);b.BackgroundColor3=color or C.mint
-elseif symbol=="Chef" then
- shape(7,7,28,14,0,true);shape(12,17,18,9);shape(9,27,24,7)
-elseif symbol=="Waiter" then
- shape(5,27,32,4);shape(19,8,4,15);shape(11,22,20,4);shape(12,9,18,3)
-elseif symbol=="Technician" then
- shape(17,15,7,22,25);shape(11,6,19,14,0,true)
-elseif symbol=="Home" then
- shape(9,20,24,17);shape(11,8,21,21,45)
-elseif symbol=="♦" then
- shape(11,11,20,20,45)
-else local glyph=label(badge,symbol,0,0,42,42,24,C.bg);glyph.TextXAlignment=Enum.TextXAlignment.Center;glyph.TextYAlignment=Enum.TextYAlignment.Center end
-
+ local badge=Instance.new("Frame");badge.Size=UDim2.fromOffset(42,42);badge.BackgroundColor3=color or C.mint;badge.BackgroundTransparency=.78;badge.BorderSizePixel=0;badge.Parent=parent;corner(badge)
+ local emoji=iconEmoji[symbol] or (type(symbol)=="string" and symbol:match("^Food") and "🥡")
+ local glyph=label(badge,emoji or symbol,0,0,42,42,emoji and 26 or 18,color or C.mint);glyph.Name="Glyph"
+ glyph.TextXAlignment=Enum.TextXAlignment.Center;glyph.TextYAlignment=Enum.TextYAlignment.Center;glyph.TextWrapped=false
  return badge
 end
 local function tile(titleText,description,symbol,color)
@@ -344,7 +314,7 @@ renderMall=function()
  local carried=delivering and (carry.Crates or 1) or 0
  local limit=stock.TripLimit or 1
  local room=math.max(0,limit-carried)
- mallFunds.Text="Cash: $"..snapshot.Bank.."    •    Carrying "..carried.." of "..limit.." crates"
+ mallFunds.Text="$"..snapshot.Bank.."    •    Carrying "..carried.." of "..limit.." crates"
  mallHint.Text="1 crate = "..stock.Quantity.." kits • $"..stock.Price.." each. Buy as many kinds as you need, then deliver them to any backroom shelf."
  for i,food in ipairs(stock.Foods) do
   local f=card(food.Name,"Food"..food.Key,Color3.fromRGB(unpack(food.Color)));f.LayoutOrder=i
@@ -366,7 +336,7 @@ renderMall=function()
   elseif not stock.NearMall then disabled(buy,"Go to the supply counter")
   elseif carry and not delivering then disabled(buy,"Refill your station crate first")
   elseif room<=0 then disabled(buy,"Hands full • deliver first")
-  elseif snapshot.Bank<total then disabled(buy,"Need $"..total.." Cash") end
+  elseif snapshot.Bank<total then disabled(buy,"Need $"..total) end
  end
  if delivering then
   local items={}
@@ -392,7 +362,7 @@ local tabInfo={
  Ranks={"Ranks","✦","Leaderboards","Compare lifetime progress, best shifts and time attacks."},
  Saves={"Saves","Save","Your saved kitchen","One permanent design slot. Your progress always saves automatically."},
  Overview={"Overview","Home","Kitchen overview","A quick look at your shop and what to do next."},
- Staff={"Staff","♙","Your team","Hire help with Cash. Choose jobs for your player crew."},
+ Staff={"Staff","Chef","Your team","Hire help with Cash. Choose jobs for your player crew."},
  ["Co-op"]={"Friends","♙","Play together","Join a kitchen or invite up to 3 friends to yours."},
  Travel={"Travel","Bus","Get around town","Walk to a bus stop, then choose where to go."},
  Store={"SHOP","▦","Make it yours","Themes, outfits and effects. Paid with Style Coins."},
@@ -521,6 +491,7 @@ render=function()
  local scroll=content.CanvasPosition
  clear()
  for key,w in pairs(wallets) do w.value.Text=tostring(snapshot[key] or 0) end
+ if refreshEmoteButton then refreshEmoteButton() end
  local showWallet={Bank=currentTab~="Travel" and currentTab~="Quests",Coins=currentTab=="Travel" or currentTab=="Quests",Gems=currentTab=="Quests" or (currentTab=="Overview" and showMyShop)}
  for key,w in pairs(wallets) do w.frame.Visible=showWallet[key]==true end
  local info=tabInfo[currentTab] or tabInfo.Overview;heading.Text=info[3];subtitle.Text=info[4]
@@ -581,7 +552,7 @@ render=function()
    end
    local goals=j.Goals or {}
    for _,goal in {{"Manual","Serve meals yourself",3},{"Perfect","Cook Perfect meals",2},{"Refills","Refill front stock",2}} do
-    tile(goal[2],math.min(goals[goal[1]] or 0,goal[3]).." of "..goal[3].." done this shift • +$60 Cash once per goal.","✓",C.mint)
+    tile(goal[2],math.min(goals[goal[1]] or 0,goal[3]).." of "..goal[3].." done this shift • +$60 once per goal.","✓",C.mint)
    end
    tile("Food reviews",j.Reviews>0 and string.format("%.1f / 5 stars • %d reviews",j.Rating,j.Reviews) or "Food reviewers visit after training. Timing and quick service matter.","✦",C.gold)
    local signature=tile("Signature Chicken Rice","Unlock at City Hotspot. Replace the middle menu dish with your signature grilled chicken rice.","FoodRice",C.gold)
@@ -600,7 +571,7 @@ render=function()
    end
    if j.Level>=5 then
     local maxed=(j.NextStar or 0)==0
-    tile("Legend Stars ★"..(j.Stars or 0).."/"..(j.MaxStars or 20),maxed and "All Legend Stars earned! Meals earn +"..((j.Stars or 0)*2).."%." or ("Next star at "..j.NextStar.." orders ("..j.Served.." now). Each star: +2% meal value, +$150 Cash and 40 Style Coins."),"✦",C.gold)
+    tile("Legend Stars ★"..(j.Stars or 0).."/"..(j.MaxStars or 20),maxed and "All Legend Stars earned! Meals earn +"..((j.Stars or 0)*2).."%." or ("Next star at "..j.NextStar.." orders ("..j.Served.." now). Each star: +2% meal value, +$150 and 40 Style Coins."),"✦",C.gold)
    else
     tile("Legend Stars","Reach Kitchen Legend (125 orders) to start earning Legend Stars: +2% meal value each, up to 20.","✦",C.muted)
    end
@@ -651,12 +622,12 @@ elseif currentTab=="Travel" then
    local hired=snapshot.Workers[item.Id]
    local descriptions={Chef="Cooks customer orders. Pick up the meal or let your waiter serve.",Waiter="Serves chef meals and offers alternatives for unavailable menus.",Technician="Fixes power, radio and shadow disturbances."}
    local f=tile(item.Name,descriptions[item.Id] or item.Description,item.Id,C.mint)
-   local hireButton=button(f,hired and "EMPLOYED" or "Hire • $"..item.Price.." Cash",12,130,234,34,function() if not hired then command("Hire",item.Id) end end)
-   if hired then disabled(hireButton,"On your team") elseif not snapshot.Owner then disabled(hireButton,"Owner only") elseif snapshot.Bank<item.Price then disabled(hireButton,"Need $"..item.Price.." Cash") end
+   local hireButton=button(f,hired and "EMPLOYED" or "Hire • $"..item.Price,12,130,234,34,function() if not hired then command("Hire",item.Id) end end)
+   if hired then disabled(hireButton,"On your team") elseif not snapshot.Owner then disabled(hireButton,"Owner only") elseif snapshot.Bank<item.Price then disabled(hireButton,"Need $"..item.Price) end
   end
   for _,shop in ipairs(snapshot.Shops) do if shop.Id==snapshot.ShopId then
    for _,member in ipairs(shop.Members) do if member.Role~="Owner" then
-    local roleInfo={Chef="Cooks 20% faster",Waiter="+10% on meals they serve",Technician="+$15 Cash per repair"}
+    local roleInfo={Chef="Cooks 20% faster",Waiter="+10% on meals they serve",Technician="+$15 per repair"}
     local memberCard=tile(member.Name,member.Role.." • "..(roleInfo[member.Role] or "Earns Style Coins per successful order"),"♙",C.mint)
     -- Four buttons per row: three roles plus Kick (two taps to confirm).
     local gap=6;local bw=math.floor((tileWidth-24-gap*3)/4);local by=isPhone and PHONE_BUTTON_Y or isCompact and 150 or 144;local bh=isPhone and PHONE_BUTTON_H or isCompact and 52 or 34
@@ -704,16 +675,16 @@ elseif currentTab=="Travel" then
   local q=snapshot.Quests
   if not q then tile("Loading quests","Please wait a moment.","✓",C.gold) else
    local day=q.Streak or 1
-   local login=tile("Login streak • Day "..day.."/7","Today: "..describeReward(q.Login[day])..(day<7 and (" • Day 7: "..describeReward(q.Login[7])) or "").."\nMiss a day and the streak restarts.","✦",C.gold)
+   local login=tile("Login streak • Day "..day.." of 7","Today: "..describeReward(q.Login[day])..(day<7 and (" • Day 7: "..describeReward(q.Login[7])) or "").."\nMiss a day and the streak restarts.","✦",C.gold)
    local lb=button(login,q.LoginClaimed and "Claimed" or "Claim day "..day,12,130,234,34,function() command("LoginClaim") end)
    if q.LoginClaimed then disabled(lb,"Next reward in "..duration(q.DailyReset)) end
    for _,row in q.Daily do
-    local f=tile(row.Text,math.min(row.Progress,row.Goal).." / "..row.Goal.." • "..describeReward(row).."\nDaily • new quests in "..duration(q.DailyReset),"✓",C.mint)
+    local f=tile(row.Text,"Done "..math.min(row.Progress,row.Goal).." of "..row.Goal.." • Reward: "..describeReward(row).."\nDaily • new quests in "..duration(q.DailyReset),"✓",C.mint)
     local b=button(f,"Claim reward",12,130,234,34,function() command("QuestClaim",tostring(row.Index)) end)
     if row.Claimed then disabled(b,"Claimed") elseif row.Progress<row.Goal then disabled(b,"In progress") end
    end
    for _,row in q.Weekly do
-    local f=tile(row.Text,math.min(row.Progress,row.Goal).." / "..row.Goal.." • "..describeReward(row).."\nWeekly • resets in "..duration(q.WeeklyReset),"✦",C.gold)
+    local f=tile(row.Text,"Done "..math.min(row.Progress,row.Goal).." of "..row.Goal.." • Reward: "..describeReward(row).."\nWeekly • resets in "..duration(q.WeeklyReset),"✦",C.gold)
     local b=button(f,"Claim reward",12,130,234,34,function() command("QuestClaim",row.Id) end)
     if row.Claimed then disabled(b,"Claimed") elseif row.Progress<row.Goal then disabled(b,"In progress") end
    end
@@ -740,9 +711,9 @@ for i,name in ipairs({"Overview","Co-op","Staff","Quests","Store","Robux","More"
  local info=tabInfo[name]
  local destination=name
  local b=button(nav,"",0,0,170,44,function() selectTab(destination) end,C.panel);b.Name="Nav_"..destination;b:SetAttribute("Destination",destination);b.LayoutOrder=i
- local badge=icon(b,info[2],C.mint);badge.Name="NavigationIcon";badge.Position=UDim2.fromOffset(12,8)
- local iconScale=Instance.new("UIScale");iconScale.Scale=.66;iconScale.Parent=badge
- local navLabel=label(b,info[1],48,0,115,44,14,C.white);navLabel.Name="NavigationLabel"
+ local badge=icon(b,info[2],C.mint);badge.Name="NavigationIcon";badge.Position=UDim2.fromOffset(10,5)
+ local iconScale=Instance.new("UIScale");iconScale.Scale=.8;iconScale.Parent=badge
+ local navLabel=label(b,info[1],52,0,112,44,14,C.white);navLabel.Name="NavigationLabel"
  local bar=Instance.new("Frame");bar.Name="SelectionBar";bar.AnchorPoint=Vector2.new(0,.5);bar.Position=UDim2.new(0,1,.5,0);bar.Size=UDim2.fromOffset(4,28);bar.BackgroundColor3=C.gold;bar.BorderSizePixel=0;bar.Visible=false;bar.Parent=b;corner(bar)
  local outline=Instance.new("UIStroke");outline.Name="SelectionOutline";outline.Color=C.gold;outline.Thickness=1.5;outline.Transparency=1;outline.ApplyStrokeMode=Enum.ApplyStrokeMode.Border;outline.Parent=b
  tabs[name]=b
@@ -756,10 +727,24 @@ local function toggle()
  panel.Visible=not panel.Visible;dim.Visible=panel.Visible
  if panel.Visible then refresh() end
 end
-local close=button(panel,"×",930,20,32,34,toggle,C.panel);close.TextColor3=C.white;close.TextSize=24
+local close=button(panel,"×",918,24,44,44,toggle,C.panel);close.TextColor3=C.white;close.TextSize=24
 local reload=button(panel,"Refresh",856,119,104,34,refresh,C.panel);reload.TextColor3=C.muted
-local characterAction=button(panel,"Emote",310,20,80,44,function() command("Emote") end,C.panel)
+-- Emote shortcut: names the equipped emote and closes the menu first so the player can watch it.
+-- With nothing equipped it opens My Look, where emotes are bought and equipped.
+local emoteNames={emote_wave="Wave",emote_dance="Dance"}
+local function equippedEmote() return snapshot and snapshot.Equipped and snapshot.Equipped.Emote or "" end
+local characterAction=button(panel,"♪  Get emote",310,20,80,44,function()
+ local emote=equippedEmote()
+ if emote=="" then selectTab("Store");return end
+ if panel.Visible then toggle() end
+ command("Emote")
+end,C.panel)
 characterAction.Name="CharacterEmote";characterAction.TextColor3=C.white
+refreshEmoteButton=function()
+ local emote=equippedEmote()
+ characterAction.Text=emote=="" and "♪  Get emote" or ("▶  "..(emoteNames[emote] or "Emote"))
+ characterAction.TextColor3=emote=="" and C.mint or C.white
+end
 resize=function()
  local size=workspace.CurrentCamera.ViewportSize
  if phoneView() then
@@ -769,10 +754,14 @@ resize=function()
   title.Visible=false;tagline.Visible=false;subtitle.Visible=false
   close.Position=UDim2.fromOffset(width-50,6);close.Size=UDim2.fromOffset(44,44)
   for i,key in ipairs({"Bank","Coins","Gems"}) do local f=wallets[key].frame
-   f.Position=UDim2.fromOffset(width-320+(i-1)*88,4);f.Size=UDim2.fromOffset(82,48)
+   f.Position=UDim2.fromOffset(width-320+(i-1)*88,6);f.Size=UDim2.fromOffset(82,44)
+   wallets[key].badge.Size=UDim2.fromOffset(22,22);wallets[key].badge.TextSize=15;wallets[key].value.TextSize=18
   end
-  characterAction.Position=UDim2.fromOffset(width-408,6);characterAction.Size=UDim2.fromOffset(78,44)
-  heading.Position=UDim2.fromOffset(16,10);heading.Size=UDim2.fromOffset(math.max(120,width-436),36);fit(heading,20,12)
+  characterAction.Position=UDim2.fromOffset(width-438,6);characterAction.Size=UDim2.fromOffset(110,44)
+  -- Roblox's own top-left buttons can overlap the panel on phones; start the heading after them.
+  local topbar=game:GetService("GuiService").TopbarInset
+  local headingX=topbar.Height>0 and topbar.Min.X>0 and topbar.Min.X<size.X/2 and math.max(16,topbar.Min.X-12+8) or 16
+  heading.Position=UDim2.fromOffset(headingX,10);heading.Size=UDim2.fromOffset(math.max(120,width-444-headingX),36);fit(heading,20,12)
   nav.Position=UDim2.fromOffset(10,60);nav.Size=UDim2.fromOffset(118,height-66)
   nav.AutomaticCanvasSize=Enum.AutomaticSize.Y;nav.ScrollingDirection=Enum.ScrollingDirection.Y;navLayout.FillDirection=Enum.FillDirection.Vertical
   navLayout.Padding=UDim.new(0,5)
@@ -791,7 +780,7 @@ resize=function()
  isPhone=false
  title.Visible=true;subtitle.Visible=true;heading.TextScaled=false;heading.TextSize=23
  local headingLimit=heading:FindFirstChildOfClass("UITextSizeConstraint");if headingLimit then headingLimit:Destroy() end
- characterAction.Size=UDim2.fromOffset(80,44);navLayout.Padding=UDim.new(0,7);layout.CellPadding=UDim2.fromOffset(12,12)
+ characterAction.Size=UDim2.fromOffset(150,44);navLayout.Padding=UDim.new(0,7);layout.CellPadding=UDim2.fromOffset(12,12)
  title.Size=UDim2.fromOffset(380,32)
  local compact=size.X<720
  isCompact=compact
@@ -799,14 +788,17 @@ resize=function()
  local height=compact and math.clamp(450*size.Y/math.max(size.X,1)-24,620,900) or 650
  panel.Size=UDim2.fromOffset(width,height)
  scale.Scale=math.min(1,(size.X-24)/width,(size.Y-24)/height)
- characterAction.Position=compact and UDim2.fromOffset(width-160,8) or UDim2.fromOffset(310,20)
+ -- Desktop: same row and height as the wallet boxes beside it.
+ characterAction.Position=compact and UDim2.fromOffset(width-230,8) or UDim2.fromOffset(260,24)
  title.Position=UDim2.fromOffset(22,compact and 10 or 16)
  tagline.Visible=not compact
- close.Position=UDim2.fromOffset(width-(compact and 70 or 48),compact and 8 or 20)
- close.Size=UDim2.fromOffset(compact and 54 or 32,compact and 54 or 34)
+ close.Position=UDim2.fromOffset(width-(compact and 70 or 62),compact and 8 or 24)
+ close.Size=UDim2.fromOffset(compact and 54 or 44,compact and 54 or 44)
  for i,key in ipairs({"Bank","Coins","Gems"}) do local f=wallets[key].frame
-  f.Position=compact and UDim2.fromOffset(16+(i-1)*142,64) or UDim2.fromOffset(426+(i-1)*164,17)
-  f.Size=UDim2.fromOffset(compact and 134 or 150,compact and 57 or 65)
+  -- Same 44-unit height and 8-unit gaps as the Emote and close buttons in the header row.
+  f.Position=compact and UDim2.fromOffset(16+(i-1)*142,64) or UDim2.fromOffset(418+(i-1)*158,24)
+  f.Size=UDim2.fromOffset(compact and 134 or 150,compact and 57 or 44)
+  wallets[key].badge.Size=UDim2.fromOffset(28,28);wallets[key].badge.TextSize=18;wallets[key].value.TextSize=22
  end
  nav.Position=compact and UDim2.fromOffset(12,134) or UDim2.fromOffset(16,116)
  nav.Size=compact and UDim2.fromOffset(112,height-188) or UDim2.fromOffset(182,470)
@@ -816,8 +808,8 @@ resize=function()
  for _,b in pairs(tabs) do
   b.Size=UDim2.fromOffset(compact and 104 or 170,compact and 56 or 44)
   b.NavigationIcon.Visible=not compact
-  b.NavigationLabel.Position=UDim2.fromOffset(compact and 12 or 48,0)
-  b.NavigationLabel.Size=UDim2.fromOffset(compact and 92 or 115,compact and 56 or 44)
+  b.NavigationLabel.Position=UDim2.fromOffset(compact and 12 or 52,0)
+  b.NavigationLabel.Size=UDim2.fromOffset(compact and 92 or 112,compact and 56 or 44)
  end
  heading.Position=compact and UDim2.fromOffset(136,134) or UDim2.fromOffset(210,111)
  heading.Size=UDim2.fromOffset(compact and 298 or 570,30)
@@ -843,6 +835,7 @@ UIS.InputBegan:Connect(function(input,processed)
  if input.KeyCode==Enum.KeyCode.M then toggle() end
 end)
 game:GetService("GuiService").MenuOpened:Connect(function() closeUpgrade();closeMall() end)
+game:GetService("GuiService"):GetPropertyChangedSignal("TopbarInset"):Connect(function() resize() end)
 network.Notice.OnClientEvent:Connect(function(text)
  if panel.Visible then message.Text=text end
  if upgradePanel.Visible then upgradeMessage.Text=text end

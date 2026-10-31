@@ -30,7 +30,7 @@ end
 local function button(p,s,x,y,w,h,fn,color,enabled)
  local phoneCard=p:GetAttribute("StyleCard") and isPhone
  if phoneCard then h=40;y=PHONE_BUTTON_Y elseif p:GetAttribute("StyleCard") and isCompact then h=56;y=244 end
- local b=Instance.new("TextButton");b.Position=UDim2.fromOffset(x,y);b.Size=UDim2.fromOffset(w,UIS.TouchEnabled and not phoneCard and math.max(h,48) or h);b.BackgroundColor3=enabled==false and C.panel or color or C.mint;b.TextColor3=enabled==false and C.muted or C.bg;b.BorderSizePixel=0;b.Font=Enum.Font.BuilderSansBold;b.TextSize=14;b.Text=s;b.Active=enabled~=false;b.AutoButtonColor=b.Active;b.Parent=p;round(b);if s=="Preview" then b.BackgroundColor3=C.panel;b.TextColor3=C.muted end;b.Activated:Connect(function() if b.Active then fn() end end)
+ local b=Instance.new("TextButton");b.Position=UDim2.fromOffset(x,y);b.Size=UDim2.fromOffset(w,UIS.TouchEnabled and not phoneCard and math.max(h,48) or h);b.BackgroundColor3=enabled==false and C.panel or color or C.mint;b.TextColor3=enabled==false and C.muted or C.bg;b.BorderSizePixel=0;b.Font=Enum.Font.BuilderSansBold;b.TextSize=14;b.Text=s;b.Active=enabled~=false;b.AutoButtonColor=b.Active;b.Parent=p;round(b);if s=="Preview" then b.BackgroundColor3=Color3.fromRGB(58,64,102);b.TextColor3=C.white end;b.Activated:Connect(function() if b.Active then fn() end end)
  if phoneCard then fit(b,14) end
  return b
 end
@@ -38,9 +38,33 @@ local dim=Instance.new("TextButton");dim.Name="StyleBackdrop";dim.Size=UDim2.fro
 local panel=Instance.new("Frame");panel.Name="StylePanel";panel.Active=true;panel.AnchorPoint=Vector2.new(.5,.5);panel.Position=UDim2.fromScale(.5,.5);panel.Size=UDim2.fromOffset(980,650);panel.BackgroundColor3=C.bg;panel.BorderSizePixel=0;panel.Visible=false;panel.Parent=gui;round(panel)
 do local s=Instance.new("UIStroke");s.Color=C.white;s.Transparency=.86;s.Thickness=1.5;s.ApplyStrokeMode=Enum.ApplyStrokeMode.Border;s.Parent=panel end
 local scale=Instance.new("UIScale");scale.Parent=panel
-local shopTitle=text(panel,"SHOP",20,13,330,30,24)
-local balance=text(panel,"",520,17,380,28,17,C.gold)
-local hint=text(panel,"Preview freely. Your collection stays with your account.",20,50,880,22,13,C.muted)
+-- Layout mirrors the Kitchen menu (MidnightManagement): title + tagline, one 44-tall header row
+-- (back button, symbol wallets, close), icon side tabs, then a section heading above the cards.
+local shopTitle=text(panel,"SHOP",22,16,230,30,24)
+local tagline=text(panel,"Style your look and your kitchen.",22,48,230,20,13,C.muted)
+local heading=text(panel,"My Look",210,111,640,30,23)
+local hint=text(panel,"",210,145,730,25,13,C.muted)
+local wallets={}
+for _,spec in ipairs({{"Coins","★",C.mint},{"Gems","◆",Color3.fromRGB(190,166,249)}}) do
+ local f=Instance.new("Frame");f.Name="Wallet"..spec[1];f.Size=UDim2.fromOffset(150,44);f.BackgroundColor3=C.panel;f.BorderSizePixel=0;f.Parent=panel;round(f)
+ local row=Instance.new("UIListLayout");row.FillDirection=Enum.FillDirection.Horizontal;row.HorizontalAlignment=Enum.HorizontalAlignment.Center;row.VerticalAlignment=Enum.VerticalAlignment.Center;row.Padding=UDim.new(0,8);row.SortOrder=Enum.SortOrder.LayoutOrder;row.Parent=f
+ local badge=Instance.new("TextLabel");badge.Name="Symbol";badge.LayoutOrder=1;badge.Size=UDim2.fromOffset(28,28);badge.BackgroundColor3=spec[3];badge.BorderSizePixel=0;badge.Text=spec[2];badge.TextColor3=C.bg;badge.Font=Enum.Font.BuilderSansExtraBold;badge.TextSize=18;badge.Parent=f
+ local circle=Instance.new("UICorner");circle.CornerRadius=UDim.new(1,0);circle.Parent=badge
+ local value=text(f,"—",0,0,0,32,22,spec[3]);value.Name="Amount";value.LayoutOrder=2;value.AutomaticSize=Enum.AutomaticSize.X;value.TextWrapped=false
+ wallets[spec[1]]={frame=f,value=value,badge=badge}
+end
+-- Visible wallets pack from the left of the header row, matching the Kitchen menu's wallet slots.
+local function placeWallets(firstX,step,y,w,h,badgeSize,badgeText,valueText)
+ local i=0
+ for _,key in ipairs({"Coins","Gems"}) do local entry=wallets[key]
+  if entry.frame.Visible then
+   entry.frame.Position=UDim2.fromOffset(firstX+i*step,y);entry.frame.Size=UDim2.fromOffset(w,h)
+   entry.badge.Size=UDim2.fromOffset(badgeSize,badgeSize);entry.badge.TextSize=badgeText;entry.value.TextSize=valueText
+   i+=1
+  end
+ end
+end
+local walletLayout=function() end
 local tabsFrame=Instance.new("ScrollingFrame");tabsFrame.Name="Categories";tabsFrame.BackgroundTransparency=1;tabsFrame.BorderSizePixel=0;tabsFrame.ScrollBarThickness=3;tabsFrame.ScrollingDirection=Enum.ScrollingDirection.Y;tabsFrame.AutomaticCanvasSize=Enum.AutomaticSize.Y;tabsFrame.CanvasSize=UDim2.new();tabsFrame.Parent=panel
 local tabLayout=Instance.new("UIListLayout");tabLayout.SortOrder=Enum.SortOrder.LayoutOrder;tabLayout.FillDirection=Enum.FillDirection.Vertical;tabLayout.Padding=UDim.new(0,8);tabLayout.Parent=tabsFrame
 local padding=Instance.new("UIPadding");padding.PaddingTop=UDim.new(0,4);padding.PaddingLeft=UDim.new(0,4);padding.PaddingBottom=UDim.new(0,4);padding.PaddingRight=UDim.new(0,4);padding.Parent=tabsFrame
@@ -59,6 +83,9 @@ local categories={"MyLook","Packs","Gems","Themes","Outfits","Effects","Decor"}
 local showMoreStyles=false
 local secondaryCategories={}
 local categoryLabels={MyLook="My Look",Packs="Packs",Gems="GET GEMS",Themes="Themes",Outfits="Staff & Crew",Effects="Effects",Decor="Decor"}
+local categoryIcons={MyLook="👕",Packs="🎁",Gems="💎",Themes="🎨",Outfits="👔",Effects="✨",Decor="🏮"}
+local categoryInfo={MyLook="Outfits, hats and emotes for your character. Paid with Style Coins.",Packs="Bundles that restyle your whole kitchen at once.",Gems="Optional Premium Gems for special styles.",
+ Themes="Change your kitchen's colors and menu look.",Outfits="Uniforms for your staff and crew.",Effects="Special effects when you serve meals.",Decor="Place decorations around your shop."}
 local categoryAliases={Staff="Outfits",Crew="Outfits",Festivals="Themes",Classic="Themes",Look="MyLook"}
 -- Classic catalog kinds worn by the player's own character (bought with Style Coins) live in My Look.
 local lookKinds={Uniform=true,Hat=true,Glasses=true,Back=true,Effect=true,Emote=true}
@@ -429,16 +456,19 @@ render=function()
  if not snapshot or not snapshot.Style then return end
  local scroll=content.CanvasPosition
  for _,f in content:GetChildren() do if f:IsA("GuiObject") then f:Destroy() end end
- hint.Text=snapshot.Sandbox and "Studio test: no Robux charged. Test purchases reset after Stop." or "Preview freely. Your collection stays with your account."
- if currentTab=="Gems" then balance.Text=tostring(snapshot.Gems).." Premium Gems"
- elseif currentTab=="MyLook" then balance.Text=tostring(snapshot.Coins).." Style Coins"
- else balance.Text=tostring(snapshot.Coins).." Style Coins   ·   "..tostring(snapshot.Gems).." Premium Gems" end
+ heading.Text=(isPhone and "Shop · " or "")..(categoryLabels[currentTab] or "Shop")
+ hint.Text=(categoryInfo[currentTab] or "Preview freely. Your collection stays with your account.")..(snapshot.Sandbox and "  •  Studio test: no Robux charged." or "")
+ wallets.Coins.value.Text=tostring(snapshot.Coins);wallets.Gems.value.Text=tostring(snapshot.Gems)
+ wallets.Coins.frame.Visible=currentTab~="Gems";wallets.Gems.frame.Visible=currentTab~="MyLook"
+ walletLayout()
  for name,b in pairs(tabButtons) do
   local selected=name==currentTab
   b.Visible=not secondaryCategories[name] or showMoreStyles or selected
-  b.Text=categoryLabels[name] or name
-  if name=="More" then b.Text=showMoreStyles and "Fewer styles" or "More styles" end
-  b:SetAttribute("Selected",selected);b.BackgroundColor3=name=="Gems" and Color3.fromRGB(100,66,162) or selected and Color3.fromRGB(38,92,96) or name=="Packs" and Color3.fromRGB(94,70,31) or C.panel;b.TextColor3=selected and C.gold or C.white
+  b.NavigationLabel.Text=categoryLabels[name] or name
+  if name=="More" then b.NavigationLabel.Text=showMoreStyles and "Fewer styles" or "More styles" end
+  -- Same tab colors as the Kitchen menu (selected teal, Packs = SHOP gold-brown, GET GEMS purple).
+  b:SetAttribute("Selected",selected);b.BackgroundColor3=selected and Color3.fromRGB(38,92,96) or name=="Gems" and Color3.fromRGB(77,51,121) or name=="Packs" and Color3.fromRGB(104,76,30) or C.panel
+  b.NavigationLabel.TextColor3=selected and C.gold or C.white;b.NavigationIcon.BackgroundColor3=selected and C.gold or C.mint
   b.SelectionBar.Visible=selected;b.SelectionOutline.Transparency=selected and .15 or 1
  end
  local own=snapshot.Style.Owned;local eq=snapshot.Style.Equipped
@@ -537,14 +567,17 @@ for i,name in ipairs(categories) do
  if category=="More" then showMoreStyles=not showMoreStyles;render();return end
  currentTab=category;content.CanvasPosition=Vector2.zero;message.Text="";render()
  end,C.panel)
- b.Name="Category_"..category;b.LayoutOrder=i;b.TextColor3=C.white;b.TextXAlignment=Enum.TextXAlignment.Left
- local inset=Instance.new("UIPadding");inset.PaddingLeft=UDim.new(0,12);inset.Parent=b
- local bar=Instance.new("Frame");bar.Name="SelectionBar";bar.AnchorPoint=Vector2.new(0,.5);bar.Position=UDim2.new(0,-11,.5,0);bar.Size=UDim2.fromOffset(4,28);bar.BackgroundColor3=C.gold;bar.BorderSizePixel=0;bar.Visible=false;bar.Parent=b;round(bar)
+ b.Name="Category_"..category;b.LayoutOrder=i;b.Text=""
+ local badge=Instance.new("Frame");badge.Name="NavigationIcon";badge.Position=UDim2.fromOffset(10,5);badge.Size=UDim2.fromOffset(42,42);badge.BackgroundColor3=C.mint;badge.BackgroundTransparency=.78;badge.BorderSizePixel=0;badge.Parent=b;round(badge)
+ local iconScale=Instance.new("UIScale");iconScale.Scale=.8;iconScale.Parent=badge
+ local glyph=text(badge,categoryIcons[name] or "",0,0,42,42,26);glyph.Name="Glyph";glyph.TextXAlignment=Enum.TextXAlignment.Center;glyph.TextWrapped=false
+ local navLabel=text(b,categoryLabels[name] or name,52,0,112,44,14,C.white);navLabel.Name="NavigationLabel"
+ local bar=Instance.new("Frame");bar.Name="SelectionBar";bar.AnchorPoint=Vector2.new(0,.5);bar.Position=UDim2.new(0,1,.5,0);bar.Size=UDim2.fromOffset(4,28);bar.BackgroundColor3=C.gold;bar.BorderSizePixel=0;bar.Visible=false;bar.Parent=b;round(bar)
  local outline=Instance.new("UIStroke");outline.Name="SelectionOutline";outline.ApplyStrokeMode=Enum.ApplyStrokeMode.Border;outline.Color=C.gold;outline.Thickness=1.5;outline.Transparency=1;outline.Parent=b
  tabButtons[name]=b
 end
-local closeButton=button(panel,"×",926,14,38,38,close,C.panel);closeButton.TextColor3=C.white;closeButton.TextSize=24
-local backManageButton=button(panel,"Back to Kitchen",20,598,170,40,function()
+local closeButton=button(panel,"×",918,24,44,44,close,C.panel);closeButton.TextColor3=C.white;closeButton.TextSize=24
+local backManageButton=button(panel,"‹  Kitchen",260,24,150,44,function()
  close()
  local event=player.PlayerGui:FindFirstChild("OpenMidnightManagement")
  if event then event:Fire("Overview") end
@@ -559,12 +592,20 @@ local function resize()
   -- One top bar (title, Back, balance, close) leaves the rest for two-column cards.
   isCompact=true;isPhone=true
   local w,h=size.X-24,size.Y-24;panel.Size=UDim2.fromOffset(w,h);scale.Scale=1
-  shopTitle.Size=UDim2.fromOffset(80,30)
-  backManageButton.Position=UDim2.fromOffset(92,6);backManageButton.Size=UDim2.fromOffset(140,44)
-  photoButton.Position=UDim2.fromOffset(240,6);photoButton.Size=UDim2.fromOffset(116,44)
-  balance.Position=UDim2.fromOffset(w-290,14);balance.Size=UDim2.fromOffset(232,28);hint.Visible=false
+  -- Roblox's own top-left buttons can overlap the panel on phones; start the header after them.
+  local topbar=game:GetService("GuiService").TopbarInset
+  local x=topbar.Height>0 and topbar.Min.X>0 and topbar.Min.X<size.X/2 and math.max(20,topbar.Min.X-12+8) or 20
+  -- Same phone top bar as the Kitchen menu: tab heading, back, wallets, close.
+  shopTitle.Visible=false;tagline.Visible=false;hint.Visible=false;heading.Visible=true
+  heading.Position=UDim2.fromOffset(x,10);heading.Size=UDim2.fromOffset(math.max(120,w-444-x),36);heading.TextScaled=true
+  local headingFit=heading:FindFirstChildOfClass("UITextSizeConstraint") or Instance.new("UITextSizeConstraint");headingFit.MaxTextSize=20;headingFit.MinTextSize=12;headingFit.Parent=heading
+  backManageButton.Position=UDim2.fromOffset(w-438,6);backManageButton.Size=UDim2.fromOffset(110,44)
+  photoButton.Position=UDim2.fromOffset(w-556,6);photoButton.Size=UDim2.fromOffset(110,44)
+  walletLayout=function() placeWallets(w-320,88,6,82,44,22,15,18) end;walletLayout()
   tabsFrame.Position=UDim2.fromOffset(10,60);tabsFrame.Size=UDim2.fromOffset(118,h-66);tabLayout.Padding=UDim.new(0,5)
-  for _,b in pairs(tabButtons) do b.Size=UDim2.fromOffset(108,40) end
+  for _,b in pairs(tabButtons) do b.Size=UDim2.fromOffset(108,40);b.NavigationIcon.Visible=false
+   b.NavigationLabel.Position=UDim2.fromOffset(10,0);b.NavigationLabel.Size=UDim2.fromOffset(96,40)
+  end
   local available=w-148
   local columns=available>=420 and 2 or 1
   content.Position=UDim2.fromOffset(138,60);content.Size=UDim2.fromOffset(available,h-86)
@@ -576,24 +617,29 @@ local function resize()
   return
  end
  isPhone=false
- shopTitle.Size=UDim2.fromOffset(330,30);tabLayout.Padding=UDim.new(0,8);grid.CellPadding=UDim2.fromOffset(14,14)
+ shopTitle.Visible=true;heading.TextScaled=false;heading.TextSize=23
+ local headingFit=heading:FindFirstChildOfClass("UITextSizeConstraint");if headingFit then headingFit:Destroy() end
+ shopTitle.Position=UDim2.fromOffset(22,16);tabLayout.Padding=UDim.new(0,7);grid.CellPadding=UDim2.fromOffset(12,12)
  local compact=size.X<720
  isCompact=compact
  local w=compact and 450 or 980;local h=compact and math.clamp(450*size.Y/math.max(size.X,1)-24,650,900) or 650
  panel.Size=UDim2.fromOffset(w,h);scale.Scale=math.min(1,(size.X-24)/w,(size.Y-24)/h)
- balance.Position=compact and UDim2.fromOffset(20,50) or UDim2.fromOffset(520,17);balance.Size=UDim2.fromOffset(compact and 400 or 380,28)
- hint.Visible=not compact
- tabsFrame.Position=UDim2.fromOffset(compact and 12 or 16,96);tabsFrame.Size=UDim2.fromOffset(compact and 112 or 182,h-(compact and 210 or 166))
- content.Position=UDim2.fromOffset(compact and 136 or 210,96);content.Size=UDim2.fromOffset(compact and 298 or 752,h-(compact and 210 or 166))
+ walletLayout=compact and function() placeWallets(16,142,64,134,44,28,18,22) end or function() placeWallets(418,158,24,150,44,28,18,22) end;walletLayout()
+ tagline.Visible=not compact;heading.Visible=not compact;hint.Visible=not compact
+ heading.Position=UDim2.fromOffset(210,111);heading.Size=UDim2.fromOffset(640,30);hint.Position=UDim2.fromOffset(210,145);hint.Size=UDim2.fromOffset(730,25)
+ tabsFrame.Position=compact and UDim2.fromOffset(12,124) or UDim2.fromOffset(16,116);tabsFrame.Size=compact and UDim2.fromOffset(112,h-188) or UDim2.fromOffset(182,470)
+ content.Position=compact and UDim2.fromOffset(136,124) or UDim2.fromOffset(210,185);content.Size=compact and UDim2.fromOffset(298,h-188) or UDim2.fromOffset(752,h-243)
  cardWidth=compact and 286 or 364;grid.CellSize=UDim2.fromOffset(cardWidth,compact and 314 or 292)
- for _,b in pairs(tabButtons) do b.Size=UDim2.fromOffset(compact and 104 or 170,compact and 56 or 44) end
- closeButton.Position=UDim2.fromOffset(w-(compact and 70 or 54),14)
- closeButton.Size=UDim2.fromOffset(compact and 54 or 38,compact and 54 or 38)
- if compact then balance.Size=UDim2.fromOffset(330,28) end
- message.Position=compact and UDim2.fromOffset(136,h-106) or UDim2.fromOffset(210,h-57)
- message.Size=UDim2.fromOffset(compact and 298 or w-410,compact and 34 or 45)
- backManageButton.Position=UDim2.fromOffset(compact and 16 or 20,h-(compact and 68 or 52))
- backManageButton.Size=UDim2.fromOffset(compact and 206 or 170,compact and 56 or 40)
+ for _,b in pairs(tabButtons) do
+  b.Size=UDim2.fromOffset(compact and 104 or 170,compact and 56 or 44);b.NavigationIcon.Visible=not compact
+  b.NavigationLabel.Position=UDim2.fromOffset(compact and 12 or 52,0);b.NavigationLabel.Size=UDim2.fromOffset(compact and 92 or 112,compact and 56 or 44)
+ end
+ closeButton.Position=UDim2.fromOffset(w-(compact and 70 or 62),compact and 8 or 24)
+ closeButton.Size=UDim2.fromOffset(compact and 54 or 44,compact and 54 or 44)
+ message.Position=compact and UDim2.fromOffset(136,h-58) or UDim2.fromOffset(22,h-44)
+ message.Size=UDim2.fromOffset(compact and 298 or 740,compact and 34 or 32)
+ backManageButton.Position=compact and UDim2.fromOffset(w-230,8) or UDim2.fromOffset(260,24)
+ backManageButton.Size=UDim2.fromOffset(150,44)
  photoButton.Position=UDim2.fromOffset(w-(compact and 222 or 190),h-(compact and 68 or 52))
  photoButton.Size=UDim2.fromOffset(compact and 206 or 170,compact and 56 or 40)
  previewBar.Size=UDim2.fromOffset(compact and 450 or 780,compact and 344 or 168)
@@ -612,6 +658,7 @@ local function resize()
  if snapshot then render() end
 end
 workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(resize);resize()
+game:GetService("GuiService"):GetPropertyChangedSignal("TopbarInset"):Connect(resize)
 -- Backdrop clicks intentionally keep the menu open.
 UIS.InputBegan:Connect(function(input,processed) if not processed and input.KeyCode==Enum.KeyCode.Escape then if previewState then restore();open(currentTab) else close() end end end)
 local event=Instance.new("BindableEvent");event.Name="OpenStyleShop";event.Parent=player.PlayerGui;event.Event:Connect(open)

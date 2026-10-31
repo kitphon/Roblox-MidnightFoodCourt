@@ -1,5 +1,20 @@
 # Change history
 
+## 2026-10-31 — SHOP window matches the Kitchen menu
+- SHOP now uses the Kitchen menu layout: `SHOP` title + tagline, one 44-unit header row with `‹ Kitchen`, symbol wallet boxes (`★` Style Coins, `◆` Premium Gems; only the relevant ones per tab) and a 44×44 close button, emoji icon side tabs (👕 🎁 💎 🎨 👔 ✨ 🏮) with the same selected/Packs/GET GEMS colors, and a section heading + one-line description above the cards.
+- `Back to Kitchen` moved from the bottom-left corner into the header as `‹ Kitchen`. The secondary `Preview` button now has a visible lighter fill instead of matching the card color.
+- Phone layout follows the Kitchen phone bar (`Shop · My Look` heading after Roblox's buttons, back, wallets, close; text-only tabs).
+
+## 2026-10-31 — Kitchen menu icons and header alignment
+- Replaced the hand-drawn rectangle icons in the Kitchen menu (side tabs, tiles, Mall kit cards) with centered emoji on soft tinted badges (🏠 🤝 🍳 ✅ 🛍️ 💎 ⋯ 🍜 💾 ⭐ …). Side-tab icons are larger (0.8 scale) and evenly inset.
+- Desktop header row now uses one control height: Emote button, wallet boxes and the close button are all 44 units tall on the same row with 8-unit gaps (close became a 44×44 square instead of 32×34). Phone wallets are also 44 tall to match.
+- Quests wording: `Login streak • Day 1 of 7` and `Done 0 of 2 • Reward: 80 Style Coins` instead of `Day 1/7` / `0 / 2 • 80 Style Coins`.
+
+## 2026-10-31 — Emote shortcut and symbol wallets
+- Kitchen menu Emote button now explains itself: with nothing equipped it reads `♪ Get emote` and opens SHOP → My Look; with an emote equipped it reads `▶ Wave` / `▶ Dance`, closes the menu first so the player can watch, then performs it through the existing server `Emote` command.
+- Kitchen menu balances drop the small corner captions: each box is a centered colored symbol badge plus the amount (`$` Cash, `★` Style Coins, `◆` Premium Gems). Upgrade Desk and Mall headers show `$100` instead of `Cash: $100`; Kitchen menu buttons and rewards drop the redundant word (`Need $250`, `Hire • $300`, `+$60 once per goal`, `+$15 per repair`). On desktop the Emote button is vertically centered on the wallet box.
+- Phone: Kitchen heading and SHOP title/Back button start to the right of Roblox's own top-left buttons (`GuiService.TopbarInset`), so they are no longer hidden.
+
 ## 2026-10-31 — Top bar clarity and modern UI style pass
 - Rebuilt the top-center stats card as three equal columns with captions — **TIME LEFT**, **CASH**, **LIVES** — separated by thin dividers, with the same 14-unit padding on both edges. Hearts no longer carry a trailing space that pushed them off-center.
 - The level row now says what it means: `LEVEL 1` on the left and `8 more orders to Level 2 ›` on the right (Legend levels: `N more orders to the next ★`, or `All Legend Stars earned`) instead of a bare `0 / 8`. Tapping it still opens Journey.

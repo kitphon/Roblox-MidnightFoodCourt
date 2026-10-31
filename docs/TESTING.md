@@ -1,5 +1,25 @@
 # Test evidence and remaining verification
 
+## SHOP window matches the Kitchen menu — 2026-10-31
+- Environment: TEST place, desktop 1630×612 (no touch), single-client sandbox Play after sync; source-only client change.
+- Screenshots of My Look and Themes reviewed against the Kitchen menu: same header row, wallets, close, icon tabs and heading/subtitle positions; Themes shows both ★ and ◆ wallets, My Look only ★. 🪴 rendered as a missing glyph and was replaced with 🏮 (verified). Clicking `‹ Kitchen` closed SHOP and opened the Kitchen panel. LogService 0 errors.
+- Item preview viewports appeared empty in captures while the whole 3D scene behind the panel was also unrendered; all 18 SHOP ViewportFrames contained a model and camera, so this was treated as a Studio capture/render state, not a SHOP regression.
+- Phone follow-up (user-enabled emulator, touch 750×381): Themes and My Look screenshots plus Kitchen Overview for comparison. `‹ Kitchen`, ★ and ◆ boxes all 44 px tall in one row (My Look shows only ★); heading `Shop · Themes`; no visible clipped label; item previews rendered in this session.
+- Not tested: compact window, Packs/Gems/Effects/Decor tabs visually. No Save or Publish.
+
+## Kitchen menu icons and header alignment — 2026-10-31
+- Environment: TEST place, desktop 1630×612 (no touch), single-client sandbox Play after sync; source-only client change.
+- Measured: Emote, wallet and close all rendered 39 px tall at the same Y; tile buttons share row Y 130 and height 30 (two-button rows 148+148 with a 12-unit gap filling the same width as single 307-wide buttons). Screenshot reviewed: emoji icons render centered in every side tab and tile; Staff tab shows 🍳. LogService 0 errors.
+- Phone follow-up (user-enabled emulator, touch 735×413): Overview and Quests screenshots reviewed; emoji icons centered; Emote, Coins, Gems and close all 44 px tall at the same Y after the wallet fix; Quests wording updated; no visible clipped label (only the hidden Travel tab's 🚌 glyph reported TextFits=false); 0 errors.
+- Not tested: Mall/Journey tile icons on phone, compact window. Emoji appearance depends on Roblox's emoji font per platform. No Save or Publish.
+
+## Emote shortcut and symbol wallets — 2026-10-31
+- Environment: TEST place (PlaceId 120399989321685), user-enabled Device Emulator, touch landscape 801×413, single-client sandbox Play. Source-only client change.
+- Kitchen menu screenshot: `$ 100` badge+amount centered, heading `Kitchen overview` visible right of Roblox's buttons (TopbarInset Min.X 164). Clicking `♪ Get emote` (simulated mouse) opened SHOP → My Look; SHOP header repositioned by the same rule.
+- Bought and equipped Friendly Wave with sandbox Style Coins through the normal `Buy`/`Equip` commands (no Robux); button changed to `▶ Wave`. Clicking it closed the Kitchen panel and an Action-priority animation track started. LogService had 0 errors.
+- Desktop follow-up (1630×612, no touch, fresh Play after sync): screenshots of Kitchen (`▶ Wave` beside `$ 100`, centers within 0.4 px), SHOP, Upgrade Desk and Mall all fit. Clicking `▶ Wave` closed the menu, 1 Action track played and the wave was visible in the screenshot; 0 errors.
+- Not tested: compact (narrow desktop) window layout, Dance emote, R6 avatars, Coins/Gems wallet tabs visually, Thai locale, real phone. Note: Roblox's top-left buttons also cover the decorative MIDNIGHT logo on the phone HUD (pre-existing, unchanged). No Save or Publish.
+
 ## Top bar clarity and modern UI style — phone follow-up — 2026-10-31
 - Environment: same TEST place, user-enabled Studio Device Emulator, touch-enabled landscape 801×413, single-client sandbox Play. Source-only client change; no Edit scene/model change.
 - Screenshots reviewed at phone size: top bar (all labels `TextFits=true`, no overlap with MIDNIGHT logo or ♫ button), stock card, tutorial guide, task card, KITCHEN button, Kitchen overview, SHOP (My Look), Upgrade Desk (character placed at the desk so the 14-stud auto-close stays open) and Mall supplies (character placed at SuppliesCheckout). All windows fit with no clipped text.
