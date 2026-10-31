@@ -551,7 +551,7 @@ local function refreshExpansion(shop)
   if rightWall:GetAttribute("ExpansionBaseTransparency")==nil then rightWall:SetAttribute("ExpansionBaseTransparency",rightWall.Transparency) end
   rightWall.Transparency=level>0 and 1 or rightWall:GetAttribute("ExpansionBaseTransparency");rightWall.CanCollide=level<=0
  end
- if level<=0 then return end
+ if level<=0 then CustomerFlow.ClearDiners(shop);return end
  local folder=Instance.new("Folder");folder.Name="DiningExpansion";folder.Parent=shop.Model
  local width=level*7
  local center=floor.Position+Vector3.new(floor.Size.X/2+width/2,0,0)
@@ -774,6 +774,7 @@ local function releaseShop(shop)
   local employees=shop.Model:FindFirstChild("Employees");if employees then employees:Destroy() end
   local patio=shop.Model:FindFirstChild("Patio");if patio then patio:Destroy() end
   local expansion=shop.Model:FindFirstChild("DiningExpansion");if expansion then expansion:Destroy() end
+  CustomerFlow.ClearDiners(shop)
  end
  if not heir then
   finish(shop,false);shop.Owner=nil;shop.Locked=false;clearStaff()

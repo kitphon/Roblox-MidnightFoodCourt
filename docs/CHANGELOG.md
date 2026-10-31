@@ -1,5 +1,10 @@
 # Change history
 
+## 2026-10-31 — Dine-in guests at the Dining Area
+- When a shop owns the Dining Area upgrade, a served solo guest (not a Dinner Party) has a 40% chance (`DineInChance` config, fallback 0.4) to carry the meal to a free `DiningSeat` instead of leaving with a takeaway bag. They walk around the table, sit facing it with the dish on the table, eat for 10–16 s with a hand-to-mouth motion, then walk back to the street and despawn.
+- Diners move to a `DiningGuests` folder and stop being `shop.Customer`, so the next guest arrives after the normal spacing while they eat; one guest per seat. Closing/out-of-stock departures and parties keep the takeaway behaviour. Diners are removed when the shop is released or has no Dining Area. Score, cash and order flow unchanged.
+- Dinner Parties can dine too: when the last party member is served, the whole party (2–3 guests) has a 50% chance (`PartyDineInChance`, fallback 0.5) to sit together if enough seats are free, filling a whole table first and putting a third guest at the next table. Each guest eats their own dish (`MealFood` remembered from their takeaway); a member whose order was unavailable sits with friends without a plate. Otherwise the party still leaves together with takeaways.
+
 ## 2026-10-31 — Player feedback: sign, co-op refill, climbing, discard, return ingredients
 - OPEN/CLOSED sign no longer sits beside the Radio: `Inventory.Bind` moves it at runtime from the counter (2.5 studs from the Radio) onto the left front post, facing the street (7.1 studs away), hides the old counter sign feet, and makes its Toggle prompt a 0.6 s hold with 6-stud reach. Edit-mode scene asset unchanged.
 - Station refill while carrying ingredients works again for owner and crew: the HUD's "only the actionable station" filter disabled every Cook prompt while `SupplyFood` was set, so a picked-up crate could never be put into its station. The matching station is now enabled while carrying backroom ingredients, whether the shop is open or closed.

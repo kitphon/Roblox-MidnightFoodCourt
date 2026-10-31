@@ -208,6 +208,133 @@ function Flow.Spawn(shop,food,onArrive)
  end)
  return m
 end
+-- Dine-in guests live outside shop.Customer so the next guest can order while they eat.
+function Flow.ClearDiners(shop)
+ local group=shop.Model:FindFirstChild("DiningGuests");if group then group:Destroy() end
+end
+local function freeSeats(shop)
+ local expansion=shop.Model:FindFirstChild("DiningExpansion");if not expansion then return {} end
+ local taken={}
+ local group=shop.Model:FindFirstChild("DiningGuests")
+ if group then for _,guest in group:GetChildren() do local key=guest:GetAttribute("SeatKey");if key then taken[key]=true end end end
+ local seats={}
+ for _,seat in expansion:GetChildren() do
+  local key=string.format("%d,%d",math.round(seat.Position.X),math.round(seat.Position.Z))
+  if seat.Name=="DiningSeat" and not taken[key] then table.insert(seats,{Part=seat,Key=key}) end
+ end
+ return seats
+end
+-- Fill whole tables first so a party shares one table (a third guest takes the next table).
+local function groupSeats(shop,count)
+ local tables={}
+ for _,seat in freeSeats(shop) do
+  local x=math.round(seat.Part.Position.X)
+  tables[x]=tables[x] or {X=x,Seats={},Roll=math.random()}
+  table.insert(tables[x].Seats,seat)
+ end
+ local list={};for _,t in tables do table.insert(list,t) end
+ table.sort(list,function(a,b) if #a.Seats~=#b.Seats then return #a.Seats>#b.Seats end return a.Roll<b.Roll end)
+ local chosen={}
+ for _,t in list do for _,seat in t.Seats do if #chosen<count then table.insert(chosen,seat) end end end
+ return #chosen==count and chosen or nil
+end
+local function sitPose(m,cf)
+ m:PivotTo(cf)
+ for _,side in {{"LeftLeg","LeftShoe",-.45},{"RightLeg","RightShoe",.45}} do
+  local leg,shoe=m:FindFirstChild(side[1]),m:FindFirstChild(side[2])
+  -- Thighs point forward under the table from the hip (1.5 studs above the root).
+  local legCf=cf*CFrame.new(side[3],1.5,0)*CFrame.Angles(math.pi/2,0,0)*CFrame.new(0,-.75,0)
+  if leg then leg.CFrame=legCf end
+  if shoe then shoe.CFrame=legCf*CFrame.new(0,-.72,.12) end
+ end
+end
+local function seatGuest(shop,m,food,seat,stand,outward,delay)
+ local group=shop.Model:FindFirstChild("DiningGuests")
+ if not group then group=Instance.new("Folder");group.Name="DiningGuests";group.Parent=shop.Model end
+ for _,name in {"OrderIcon","Takeaway"} do local old=m:FindFirstChild(name);if old then old:Destroy() end end
+ m:SetAttribute("HasTakeaway",nil)
+ m.Parent=group;m.Name="DiningGuest";m:SetAttribute("SeatKey",seat.Key);m:SetAttribute("Activity","WalkingToTable")
+ local seatPart=seat.Part
+ local floor=shop.Model.ShopFloor
+ local floorTop=floor.Position.Y+floor.Size.Y/2
+ local tableAt=Vector3.new(seatPart.Position.X,floorTop,floor.Position.Z)
+ local seatPos=Vector3.new(seatPart.Position.X,floorTop,seatPart.Position.Z)
+ local away=(seatPos-tableAt).Unit
+ -- Walk in from the street in front of the counter, then go around the table to reach the back seats.
+ local lane=stand.Position+outward*2
+ local frontAisle=Vector3.new(seatPos.X+2.6,floorTop,floor.Position.Z-floor.Size.Z/2+2.5)
+ local besideSeat=Vector3.new(seatPos.X+2.6,floorTop,seatPos.Z+away.Z*1.3)
+ local aisle=seatPos+away*1.3
+ task.spawn(function()
+  if delay>0 then task.wait(delay) end
+  for _,point in {lane,Vector3.new(frontAisle.X,lane.Y,lane.Z),frontAisle,besideSeat,aisle} do
+   if not walk(m,point) then return end
+  end
+  if not m.Parent then return end
+  local seatTop=seatPart.Position.Y+seatPart.Size.Y/2
+  local sitCf=CFrame.lookAt(Vector3.new(seatPos.X,seatTop-1.5,seatPos.Z),Vector3.new(tableAt.X,seatTop-1.5,tableAt.Z))
+  sitPose(m,sitCf);m:SetAttribute("Activity","Eating")
+  local plate
+  local template=food and RS.MidnightIcons:FindFirstChild(food)
+  if template then
+   plate=template:Clone();plate.Name="TableMeal";plate:ScaleTo(.55)
+   for _,p in plate:GetDescendants() do if p:IsA("BasePart") then p.Anchored=true;p.CanCollide=false;p.CanTouch=false;p.CanQuery=false end end
+   plate.Parent=m
+   local _,size=plate:GetBoundingBox()
+   local top=seatPart.Position.Y+(2.2-1)+.15
+   plate:PivotTo(CFrame.new(Vector3.new(seatPos.X,top+size.Y/2,tableAt.Z+away.Z*.75)))
+  end
+  local armR,handR=m:FindFirstChild("RightArm"),m:FindFirstChild("RightHand")
+  local began=os.clock();local duration=math.random(10,16)
+  while m.Parent and os.clock()-began<duration do
+   -- A party guest whose order was unavailable just keeps friends company.
+   local lift=plate and (math.sin((os.clock()-began)*4)*.5+.5)*1.2 or 0
+   local armCf=sitCf*CFrame.new(1.05,3.22,0)*CFrame.Angles(lift,0,0)*CFrame.new(0,-.6,0)
+   if armR then armR.CFrame=armCf end
+   if handR then handR.CFrame=armCf*CFrame.new(0,-.72,0) end
+   task.wait(.1)
+  end
+  if not m.Parent then return end
+  if plate then plate:Destroy() end
+  m:SetAttribute("Activity","Leaving")
+  m:PivotTo(CFrame.lookAt(aisle,aisle+away))
+  local street=stand.Position+outward*4
+  for _,point in {aisle,besideSeat,frontAisle,Vector3.new(frontAisle.X,street.Y,street.Z),street+stand.RightVector*16} do
+   if not walk(m,point) then return end
+  end
+  if m.Parent then m:Destroy() end
+ end)
+end
+local function dineIn(shop,m,food,stand,outward,onExit)
+ if not food or shop.CustomerKind=="Party" or shop.Phase~="Playing" then return false end
+ if math.random()>=math.clamp(Catalog.Get("DineInChance",.4),0,1) then return false end
+ local seats=freeSeats(shop);if #seats==0 then return false end
+ shop.Customer=nil;shop.CustomerStage="Idle";shop.CustomerName=""
+ seatGuest(shop,m,food,seats[math.random(1,#seats)],stand,outward,0)
+ task.delay(Catalog.Get("CustomerSpacingSeconds",.5),onExit)
+ return true
+end
+-- The last party member was just served: the whole party may sit down together instead of leaving.
+local function partyDineIn(shop,m,food,stand,outward,onExit)
+ if not m or shop.CustomerKind~="Party" or shop.Phase~="Playing" or (shop.PartyRemaining or 0)>0 then return false end
+ local companions=shop.Model:FindFirstChild("PartyCompanions")
+ if companions and #companions:GetChildren()>0 then return false end
+ local guests={}
+ local served=shop.Model:FindFirstChild("PartyServed")
+ if served then for _,guest in served:GetChildren() do table.insert(guests,guest) end end
+ table.sort(guests,function(a,b) return (a:GetAttribute("PartyMember") or 0)<(b:GetAttribute("PartyMember") or 0) end)
+ table.insert(guests,m)
+ local meals={}
+ for i,guest in guests do meals[i]=guest==m and food or guest:GetAttribute("MealFood") end
+ local hasMeal=false;for i=1,#guests do if meals[i] then hasMeal=true end end
+ if not hasMeal or math.random()>=math.clamp(Catalog.Get("PartyDineInChance",.5),0,1) then return false end
+ local seats=groupSeats(shop,#guests);if not seats then return false end
+ shop.Customer=nil;shop.CustomerStage="Idle";shop.CustomerName=""
+ for i,guest in guests do seatGuest(shop,guest,meals[i],seats[i],stand,outward,(i-1)*.6) end
+ clearCompanions(shop)
+ task.delay(Catalog.Get("CustomerSpacingSeconds",.5),onExit)
+ return true
+end
 function Flow.Say(shop,message)
  local m=shop.Customer;if not m then return end
  local old=m:FindFirstChild("CustomerReply");if old then old:Destroy() end
@@ -233,8 +360,11 @@ function Flow.Depart(shop,food,onExit)
    local template=RS.MidnightIcons:FindFirstChild(food)
    if template then local bag=template:Clone();bag.Name="Takeaway";bag:ScaleTo(.45);bag.Parent=model;bag:PivotTo(model:GetPivot()*CFrame.new(0,2,-1.1)) end
    model:SetAttribute("HasTakeaway",true)
+   model:SetAttribute("MealFood",food)
   end
  end
+ if m and not shop.Model:FindFirstChild("PartyCompanions") and not shop.Model:FindFirstChild("PartyServed") and dineIn(shop,m,food,stand,outward,onExit) then return end
+ if partyDineIn(shop,m,food,stand,outward,onExit) then return end
  if m then addTakeaway(m) end
  if m and shop.CustomerKind=="Party" and shop.Phase=="Playing" and (shop.PartyRemaining or 0)>0 then
   local served=shop.Model:FindFirstChild("PartyServed")
