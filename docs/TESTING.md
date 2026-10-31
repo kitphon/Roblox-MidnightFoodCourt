@@ -1,5 +1,12 @@
 # Test evidence and remaining verification
 
+## Trees off roads/sidewalks, aligned street lights — 2026-10-31
+- Environment: TEST place, single-client Studio sandbox Play after each sync; server-side runtime decor change (City.luau, ShopService.luau).
+- Before: 22 park vegetation parts on MainStreet; shop front trunks/bushes on ShopSidewalk; 8 shop StreetPoles at Z −19 vs 13 CityLampPoles at Z −22 (some only 2–3 studs apart in X).
+- Intermediate failures found and fixed in this session: first-hit stepping pushed park trees to Z −60 / X 513.5; nearest-spot search shifted 3 park trees sideways and left a bush touching a bench (bench clearance raised 3→4, row alignment added).
+- Final: 0 TreeTrunk/ParkTree/TreeBush/BushFlower parts overlapping any Asphalt road, Sidewalk/Walkway, Crosswalk, BenchSeat, lamp/street pole, shop Counter or PhotoSpot. Tree rows: shop fronts all Z −10, park front row straight at Z −6. All 18 remaining poles at Z −22, min X gap 11; 8 shop light heads moved; 10 city lamp heads remain. Street and park screenshots reviewed. LogService 0 errors.
+- Not tested: phone view, multiplayer, dining-expansion tree shift after this change. Edit-mode scene assets unchanged. No Save or Publish.
+
 ## SHOP window matches the Kitchen menu — 2026-10-31
 - Environment: TEST place, desktop 1630×612 (no touch), single-client sandbox Play after sync; source-only client change.
 - Screenshots of My Look and Themes reviewed against the Kitchen menu: same header row, wallets, close, icon tabs and heading/subtitle positions; Themes shows both ★ and ◆ wallets, My Look only ★. 🪴 rendered as a missing glyph and was replaced with 🏮 (verified). Clicking `‹ Kitchen` closed SHOP and opened the Kitchen panel. LogService 0 errors.

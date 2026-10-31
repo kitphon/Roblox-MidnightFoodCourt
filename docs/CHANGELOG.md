@@ -1,5 +1,10 @@
 # Change history
 
+## 2026-10-31 — Trees off roads/sidewalks, aligned street lights
+- Trees no longer grow out of the street or sidewalk. The park's front row (scene asset at Z −25) sat on MainStreet and every shop's front tree pair (Z −14) stood on the ShopSidewalk edge with bushes on the walkway. `City.DressTrees` now finds the nearest spot clear of Asphalt roads, `*Sidewalk`/`*Walkway` parts (trunk 3.5 studs past the edge) and park benches (4 studs) before adding bushes, and keeps each moved row straight: shop front rows now stand at Z −10, the park front row at Z −6 behind the benches.
+- Street lights line up: each shop's `StreetPole`/`StreetLight` (Z −19) moves onto the city lamp curb line (Z −22) via new `City.AlignStreetLights`, called from shop setup; city lamps closer than 8 studs to a shop light (X −25, 200, 245) are removed so poles never stand side by side.
+- Runtime-only changes: the Edit-mode scene assets keep the original positions.
+
 ## 2026-10-31 — SHOP window matches the Kitchen menu
 - SHOP now uses the Kitchen menu layout: `SHOP` title + tagline, one 44-unit header row with `‹ Kitchen`, symbol wallet boxes (`★` Style Coins, `◆` Premium Gems; only the relevant ones per tab) and a 44×44 close button, emoji icon side tabs (👕 🎁 💎 🎨 👔 ✨ 🏮) with the same selected/Packs/GET GEMS colors, and a section heading + one-line description above the cards.
 - `Back to Kitchen` moved from the bottom-left corner into the header as `‹ Kitchen`. The secondary `Preview` button now has a visible lighter fill instead of matching the card color.

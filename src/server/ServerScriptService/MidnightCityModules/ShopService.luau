@@ -1243,7 +1243,7 @@ function Service.Start()
   if model:IsA("Model") then
    local id=model:GetAttribute("ShopId")
    local s={Id=id,Model=model,Members={},Owner=nil,Phase="Ready",Time=300,Cash=0,Served=0,Strikes=0,Combo=0,Reward=0,Order="",Event="",EventLeft=1,EventLevel=1,Patience=1,Prepared="",Token=0,Locked=false}
-   Service.Shops[id]=s;buildCookingStations(model);buildBackroom(s);buildWorldActions(s);buildStorefront(model);require(script.Parent.City).DressTrees(model,"TreeTrunk","TreeCrown");updateOwnerBillboard(s);Inventory.Bind(s)
+   Service.Shops[id]=s;buildCookingStations(model);buildBackroom(s);buildWorldActions(s);buildStorefront(model);require(script.Parent.City).DressTrees(model,"TreeTrunk","TreeCrown");require(script.Parent.City).AlignStreetLights(model);updateOwnerBillboard(s);Inventory.Bind(s)
    local floor,radio,ward=model.ShopFloor,model.Radio,model.Ward
    local counter=model.CounterTop
    local inward=Vector3.new(floor.Position.X-counter.Position.X,0,floor.Position.Z-counter.Position.Z).Unit

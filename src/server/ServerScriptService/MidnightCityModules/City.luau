@@ -99,6 +99,9 @@ local function bus()
  task.spawn(function() move(m,Vector3.new(330,1.18,-41),24);if horn then horn:Play() end;m:SetAttribute("Activity","Boarding");task.wait(8);if horn then horn:Play() end;move(m,Vector3.new(530,1.18,-41),24);m:Destroy() end)
 end
 -- Runtime town dressing: lit windows, trim, door lighting, rooftop clutter and one signature prop per building.
+local TREE_WALK_CLEARANCE=3.5 -- trunk distance from a road/sidewalk edge: base bushes reach 3.1 studs from the trunk
+local TREE_BENCH_CLEARANCE=4 -- trunk distance from a bench seat edge (base bushes included)
+local STREET_LIGHT_MIN_GAP=8 -- closest a city lamp may stand to a shop street light along the curb
 local accents={APARTMENTS={255,150,80},["CORNER MARKET"]={110,220,120},["CITY CLINIC"]={120,235,200},["LATE SHIFT OFFICE"]={110,160,255},["BUS TERMINAL"]={255,200,70}}
 local function dressBuilding(model,index)
  local body,sign=model:FindFirstChild("Building"),model:FindFirstChild("Sign")
@@ -205,6 +208,23 @@ local function dressBuilding(model,index)
   bench(9,6,Color3.fromRGB(70,90,110),Enum.Material.Metal)
  end
 end
+-- Shop street lights stand on the same curb line as the city lamps; a city lamp crowding a shop pole is removed.
+function City.AlignStreetLights(model)
+ local lamps={};for _,d in world:GetChildren() do if d.Name=="CityLampPole" and d:IsA("BasePart") then table.insert(lamps,d) end end
+ if #lamps==0 then return end
+ for _,pole in model:GetChildren() do if pole.Name=="StreetPole" and pole:IsA("BasePart") then
+  local nearest;for _,l in lamps do if not nearest or math.abs(l.Position.X-pole.Position.X)<math.abs(nearest.Position.X-pole.Position.X) then nearest=l end end
+  local shift=Vector3.new(0,0,nearest.Position.Z-pole.Position.Z)
+  for _,head in model:GetChildren() do
+   if head.Name=="StreetLight" and head:IsA("BasePart") and math.abs(head.Position.X-pole.Position.X)<.5 and math.abs(head.Position.Z-pole.Position.Z)<.5 then head.Position+=shift end
+  end
+  pole.Position+=shift
+  for _,l in lamps do if l.Parent and math.abs(l.Position.X-pole.Position.X)<STREET_LIGHT_MIN_GAP then
+   for _,head in world:GetChildren() do if head.Name=="CityLamp" and (Vector2.new(head.Position.X,head.Position.Z)-Vector2.new(l.Position.X,l.Position.Z)).Magnitude<.5 then head:Destroy() end end
+   l:Destroy()
+  end end
+ end end
+end
 -- Tree variety for any model with trunk/crown pairs (shop rows and the park): size, shape (round, small, pine,
 -- cluster, blossom, autumn), bushes at the base and fairy lights strung between neighbours in a row.
 -- Extra parts carry TreeRowDecor so ShopService's dining expansion shifts them with the right-hand tree row.
@@ -218,6 +238,54 @@ function City.DressTrees(model,trunkName,crownName)
  local function extra(name,size,pos,color,material,shape)
   local a=Instance.new("Part");a.Name=name;a.Size=size;a.Position=pos;a.Color=color;a.Material=material or Enum.Material.Grass
   a.Anchored=true;a.CanCollide=false;a.CanQuery=false;a.CanTouch=false;a.CastShadow=size.Magnitude>=2;a.Shape=shape or Enum.PartType.Ball;a:SetAttribute("TreeRowDecor",true);a.Parent=model;return a
+ end
+ -- Trees placed on a road or sidewalk (the park's front row sits on MainStreet, shop front rows on the sidewalk edge)
+ -- step back off it, then clear of park benches, before bushes are added, so trunks and bushes never grow out of a walkway.
+ local blockers={}
+ for _,r in world:GetChildren() do if r:IsA("BasePart") then
+  if r.Material==Enum.Material.Asphalt or r.Name:find("Sidewalk") or r.Name:find("Walkway") then table.insert(blockers,{r,TREE_WALK_CLEARANCE})
+  elseif r.Name=="BenchSeat" then table.insert(blockers,{r,TREE_BENCH_CLEARANCE}) end
+ end end
+ local function covers(b,pos)
+  local lp=b[1].CFrame:PointToObjectSpace(pos);local h=b[1].Size/2
+  return math.abs(lp.X)<h.X+b[2] and math.abs(lp.Z)<h.Z+b[2]
+ end
+ local function blockerAt(pos) for _,b in blockers do if covers(b,pos) then return b end end end
+ -- Nearest clear spot: step out through the edges of whatever covers the trunk (road -> sidewalk -> past a bench).
+ local function clearSpot(origin)
+  if not blockerAt(origin) then return origin end
+  local best,frontier=nil,{origin}
+  for _=1,3 do
+   local nextFrontier={}
+   for _,pos in frontier do for _,b in blockers do if covers(b,pos) then
+    local cf,h,pad=b[1].CFrame,b[1].Size/2,b[2];local lp=cf:PointToObjectSpace(pos)
+    for _,exit in {Vector3.new(h.X+pad,lp.Y,lp.Z),Vector3.new(-h.X-pad,lp.Y,lp.Z),Vector3.new(lp.X,lp.Y,h.Z+pad),Vector3.new(lp.X,lp.Y,-h.Z-pad)} do
+     local p=cf:PointToWorldSpace(exit);p=Vector3.new(p.X,origin.Y,p.Z)
+     if not blockerAt(p) then if not best or (p-origin).Magnitude<(best-origin).Magnitude then best=p end else table.insert(nextFrontier,p) end
+    end
+   end end end
+   frontier=nextFrontier
+  end
+  return best or origin
+ end
+ local rows={}
+ for _,tree in trees do
+  local trunk=tree[1];local spot=clearSpot(trunk.Position)
+  if spot~=trunk.Position then
+   local key=math.floor(trunk.Position.Z+.5);rows[key]=rows[key] or {};table.insert(rows[key],{tree,spot})
+  end
+ end
+ -- Trees moved from one row stay one straight row: start at the deepest step any of them needed and keep stepping
+ -- the same way until the row is clear for every tree at its original X.
+ for key,row in rows do
+  local z;for _,m in row do if not z or math.abs(m[2].Z-key)>math.abs(z-key) then z=m[2].Z end end
+  local dir=z>key and 1 or -1
+  for _=0,12 do
+   local ok=true;for _,m in row do local p=m[1][1].Position;if blockerAt(Vector3.new(p.X,p.Y,z)) then ok=false end end
+   if ok then for _,m in row do local p=m[1][1].Position;m[2]=Vector3.new(p.X,p.Y,z) end break end
+   z+=dir
+  end
+  for _,m in row do local trunk,crown=m[1][1],m[1][2];local push=m[2]-trunk.Position;trunk.Position+=push;crown.Position+=push end
  end
  local greens={Color3.fromRGB(46,110,72),Color3.fromRGB(64,132,70),Color3.fromRGB(36,94,66),Color3.fromRGB(88,142,62)}
  local info={}
