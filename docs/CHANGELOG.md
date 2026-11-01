@@ -1,5 +1,12 @@
 # Change history
 
+## 2026-11-01 — Fountain off the road, grand fountain plaza in the park
+- User report: a round blue model in front of the mall was blocking the road. It was the scene's park `Fountain` + `Water` (445, −31), sitting in MainStreet's westbound lane (road Z −47.5…−22.5); cars had to swerve around it.
+- `City.luau` `dressPark` (runtime) moves it into the open lawn behind the park's tree rows (445, 22) and turns it into a fountain plaza: three-tier marble centrepiece (plinth, lower and upper bowls with gold trim, glowing crown finial), 28-segment marble basin wall with capstones, dark tiled floor (the reused `Fountain` part) and glassy pool (`Water`) lit by 12 underwater lights and coins on the bottom. Water: translucent glowing stream geometry (crown jet column with six falling arcs, see-through curtains over both bowl lips, eight parabolic jets from gold rim nozzles) plus soft spray particles and light mist; the bowl water sits just above each lip so the bowls read full. Paved cobblestone plaza with inlay, curbed paths to the park's east/west edges, six lantern posts, four benches facing the water, flower/shrub ring.
+- `Transit.luau`: removed the fountain lane swerve (`PLAZA_*`); cars stay in their lanes along the whole street.
+- Citizens: park standing spots keep `Fountain.Size.Z/2+5.5` clear of the basin and avoid the plaza benches/lanterns; the jogging loop's back straight runs behind the plaza (was through the basin).
+- Edit scene assets unchanged (the fountain is still at −31 in `assets/`; moved at runtime).
+
 ## 2026-11-01 — Landmark buildings get their own look
 - User request: give the town's landmark buildings a model that fits what each place is. All five shared the same 60x27x25 box from the scene.
 - `City.luau` `dressBuilding` now has a per-landmark `looks` table (facade colour/material, roof colour, window light palette, which generic roof items/door awning fit) and builds a signature silhouette at runtime:

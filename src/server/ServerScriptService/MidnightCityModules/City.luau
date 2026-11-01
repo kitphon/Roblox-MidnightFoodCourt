@@ -790,6 +790,169 @@ local function dressMall(mall)
   p("LogoStar",Vector3.one*s[3],CFrame.new(s[1],s[2],-77.1),Color3.fromRGB(255,240,200),Enum.Material.Neon,Enum.PartType.Ball)
  end
 end
+-- Fountain plaza. The scene's small park fountain sat in MainStreet's westbound lane in front of the mall; it moves
+-- into the open lawn behind the park's tree rows and becomes a lit, three-tier marble fountain: the scene Fountain
+-- part is reused as the basin floor (Size.Z still drives the citizens' clearance) and Water as the pool surface.
+-- Paved plaza, curbed paths east and west, lantern posts, benches facing the water and a flower ring.
+local PLAZA=Vector3.new(445,0,22)
+local function dressPark()
+ local park,fountain,water=world:FindFirstChild("Park"),world:FindFirstChild("Fountain"),world:FindFirstChild("Water")
+ if not (park and fountain and water) or fountain:GetAttribute("PlazaBuilt") then return end
+ local old=world:FindFirstChild("FountainPlaza");if old then old:Destroy() end
+ local folder=Instance.new("Folder");folder.Name="FountainPlaza";folder.Parent=world
+ local g=park.Position.Y+park.Size.Y/2
+ local up=CFrame.Angles(0,0,math.pi/2) -- cylinders stand on their X axis
+ local function at(x,y,z) return CFrame.new(PLAZA.X+x,g+y,PLAZA.Z+z) end
+ local function p(name,size,cf,color,material,shape,solid)
+  local a=Instance.new("Part");a.Name=name;a.Size=size;a.CFrame=cf;a.Color=color;a.Material=material or Enum.Material.SmoothPlastic
+  a.Anchored=true;a.CanCollide=solid==true;a.CanQuery=false;a.CanTouch=false;a.CastShadow=size.Magnitude>=2;if shape then a.Shape=shape end;a.Parent=folder;return a
+ end
+ local function disc(name,d,h,y,color,material,solid) return p(name,Vector3.new(h,d,d),at(0,y,0)*up,color,material,Enum.PartType.Cylinder,solid) end
+ local function glow(part,color,brightness,range) local l=Instance.new("PointLight");l.Color=color;l.Brightness=brightness;l.Range=range;l.Parent=part;return l end
+ local marble,cream,gold=Color3.fromRGB(214,206,190),Color3.fromRGB(236,230,218),Color3.fromRGB(212,175,90)
+ local pool,spray=Color3.fromRGB(26,100,140),Color3.fromRGB(190,235,250)
+ local DROP="rbxasset://textures/particles/smoke_main.dds" -- soft blob reads as spray; sparkles were near invisible
+ local function jet(cf,speed,lifetime,rate,size,spread)
+  local a=Instance.new("Attachment");a.CFrame=cf;a.Parent=folder.FountainCore
+  local e=Instance.new("ParticleEmitter");e.Texture=DROP;e.EmissionDirection=Enum.NormalId.Top;e.Speed=NumberRange.new(speed*.92,speed)
+  e.Acceleration=Vector3.new(0,-30,0);e.Lifetime=NumberRange.new(lifetime);e.Rate=rate;e.SpreadAngle=Vector2.new(spread or 3,spread or 3)
+  e.Size=NumberSequence.new({NumberSequenceKeypoint.new(0,size*1.8),NumberSequenceKeypoint.new(1,size)});e.Squash=NumberSequence.new(1.4)
+  e.Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,.15),NumberSequenceKeypoint.new(.8,.35),NumberSequenceKeypoint.new(1,1)})
+  e.Color=ColorSequence.new(spray);e.LightEmission=1;e.Parent=a;return e
+ end
+ -- Translucent glowing water shapes so the streams read from any angle, with the particles adding sparkle on top.
+ local function stream(a,b,width)
+  local s=p("WaterStream",Vector3.new((b-a).Magnitude+width*.5,width,width),CFrame.lookAt((a+b)/2,b)*CFrame.Angles(0,math.pi/2,0),spray,Enum.Material.Neon,Enum.PartType.Cylinder)
+  s.Transparency=.5;s.CastShadow=false;return s
+ end
+ local function arc(a,b,height,segments,width)
+  local last=a
+  for k=1,segments do
+   local t=k/segments;local point=a:Lerp(b,t)+Vector3.new(0,4*height*t*(1-t),0)
+   stream(last,point,width);last=point
+  end
+ end
+ local function curtain(r,top,bottom,count)
+  for k=1,count do
+   local a=k/count*math.pi*2
+   local c=p("WaterCurtain",Vector3.new(.04,top-bottom,2*math.pi*r/count+.05),at(math.cos(a)*r,(top+bottom)/2,math.sin(a)*r)*CFrame.Angles(0,-a,0),Color3.fromRGB(150,215,240),Enum.Material.Neon)
+   c.Transparency=.82;c.CastShadow=false
+  end
+ end
+ local core=p("FountainCore",Vector3.one*.2,at(0,0,0),pool);core.Transparency=1 -- unrotated anchor for water attachments
+ -- Basin: dark tiled floor, marble wall ring and capstones, glassy pool lit from below, a few coins on the bottom.
+ fountain.Size=Vector3.new(.4,16,16);fountain.CFrame=at(0,.2,0)*up;fountain.Color=Color3.fromRGB(26,56,84);fountain.Material=Enum.Material.Slate
+ fountain:SetAttribute("PlazaBuilt",true)
+ water.Size=Vector3.new(.25,14.8,14.8);water.CFrame=at(0,1.15,0)*up;water.Color=pool;water.Material=Enum.Material.Glass;water.Transparency=.2
+ water.CanCollide=false;water.Reflectance=.25
+ disc("PlazaBorder",23.2,.1,.05,Color3.fromRGB(58,58,66),Enum.Material.Slate)
+ disc("PlazaPaving",22,.14,.07,Color3.fromRGB(104,100,104),Enum.Material.Cobblestone)
+ disc("PlazaInlay",18.4,.16,.08,Color3.fromRGB(150,138,118),Enum.Material.Cobblestone)
+ local SEG=28
+ for i=1,SEG do
+  local a=i/SEG*math.pi*2;local rot=CFrame.Angles(0,-a,0)
+  p("BasinWall",Vector3.new(.8,1.6,2*math.pi*7.6/SEG+.12),at(math.cos(a)*7.6,.8,math.sin(a)*7.6)*rot,marble,Enum.Material.Marble,nil,true)
+  p("BasinCap",Vector3.new(1.3,.28,2*math.pi*7.7/SEG+.16),at(math.cos(a)*7.7,1.74,math.sin(a)*7.7)*rot,cream,Enum.Material.Marble)
+ end
+ for i=1,12 do
+  local a=i/12*math.pi*2
+  p("PoolLight",Vector3.one*.5,at(math.cos(a)*6.6,.6,math.sin(a)*6.6),Color3.fromRGB(90,200,240),Enum.Material.Neon,Enum.PartType.Ball)
+ end
+ for i=1,10 do
+  local a=i*2.4;local r=2.8+(i*1.7)%3.4
+  p("Coin",Vector3.new(.05,.35,.35),at(math.cos(a)*r,.43,math.sin(a)*r)*up,gold,Enum.Material.Neon,Enum.PartType.Cylinder)
+ end
+ -- Three-tier centrepiece: plinth, two bowls spilling over and a gilded crown jet.
+ local plinth=disc("Plinth",4.4,1.8,1.3,marble,Enum.Material.Marble,true)
+ glow(plinth,Color3.fromRGB(110,220,255),1,16)
+ disc("PlinthBand",4.55,.15,1.9,gold,Enum.Material.Metal)
+ disc("PlinthCap",4.7,.25,2.2,cream,Enum.Material.Marble)
+ disc("Column",1.6,2.6,3.5,cream,Enum.Material.Marble)
+ disc("ColumnRing",2,.25,4.1,gold,Enum.Material.Metal)
+ disc("BowlBase",5,.5,4.5,marble,Enum.Material.Marble)
+ disc("LowerBowl",8,.5,4.95,marble,Enum.Material.Marble)
+ disc("LowerBowlLip",8.4,.22,5.25,cream,Enum.Material.Marble)
+ local bowlWater=disc("BowlWater",7.5,.1,5.42,pool,Enum.Material.Glass);bowlWater.Transparency=.25
+ disc("UpperColumn",1.1,2.4,6.5,cream,Enum.Material.Marble)
+ disc("UpperBowlBase",3,.4,7.5,marble,Enum.Material.Marble)
+ disc("UpperBowl",4.6,.4,7.85,marble,Enum.Material.Marble)
+ disc("UpperBowlLip",4.9,.18,8.1,gold,Enum.Material.Metal)
+ local upperWater=disc("BowlWater",4.2,.1,8.24,pool,Enum.Material.Glass);upperWater.Transparency=.25
+ disc("CrownColumn",.7,1.4,8.8,cream,Enum.Material.Marble)
+ disc("CrownBowl",1.8,.3,9.6,gold,Enum.Material.Metal)
+ local finial=p("CrownFinial",Vector3.one*.9,at(0,10.2,0),Color3.fromRGB(255,214,140),Enum.Material.Neon,Enum.PartType.Ball)
+ glow(finial,Color3.fromRGB(255,214,150),1.3,16)
+ -- Water: crown jet, curtains over both bowl lips, eight arcing jets from the rim and mist over the pool.
+ jet(CFrame.new(0,10.6,0),15,1.15,55,.28,6)
+ stream(at(0,10.5,0).Position,at(0,13.4,0).Position,.28)
+ for k=1,6 do
+  local a=k/6*math.pi*2
+  arc(at(0,13.3,0).Position,at(math.cos(a)*1.9,8.3,math.sin(a)*1.9).Position,.8,5,.12)
+ end
+ curtain(2.42,8.2,5.45,16)
+ curtain(4.22,5.4,1.3,24)
+ for i=1,8 do
+  local a=i/8*math.pi*2
+  jet(CFrame.new(math.cos(a)*2.45,8.15,math.sin(a)*2.45)*CFrame.Angles(math.pi,0,0),.6,.45,16,.2)
+ end
+ for i=1,14 do
+  local a=i/14*math.pi*2
+  jet(CFrame.new(math.cos(a)*4.2,5.3,math.sin(a)*4.2)*CFrame.Angles(math.pi,0,0),.6,.5,14,.22)
+ end
+ for i=1,8 do
+  local a=(i+.5)/8*math.pi*2;local r=7.35
+  local pos=at(math.cos(a)*r,1.95,math.sin(a)*r).Position;local inward=(Vector3.new(PLAZA.X,pos.Y,PLAZA.Z)-pos).Unit
+  local aim=CFrame.lookAt(pos,pos+inward)*CFrame.Angles(math.rad(-35),0,0) -- +Y tilted 55 degrees up from horizontal
+  p("JetNozzle",Vector3.new(.4,.34,.34),CFrame.new(pos)*up,gold,Enum.Material.Metal,Enum.PartType.Cylinder)
+  arc(pos+Vector3.new(0,.2,0),at(math.cos(a)*2.6,1.3,math.sin(a)*2.6).Position,3.2,7,.14)
+  jet(core.CFrame:ToObjectSpace(aim),12.6,.7,26,.2)
+ end
+ local mist=Instance.new("ParticleEmitter");mist.Texture="rbxasset://textures/particles/smoke_main.dds";mist.Rate=5
+ mist.Lifetime=NumberRange.new(3,4);mist.Speed=NumberRange.new(.3,.8);mist.SpreadAngle=Vector2.new(80,80)
+ mist.Size=NumberSequence.new({NumberSequenceKeypoint.new(0,2),NumberSequenceKeypoint.new(1,5)})
+ mist.Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,1),NumberSequenceKeypoint.new(.3,.86),NumberSequenceKeypoint.new(1,1)})
+ mist.Color=ColorSequence.new(Color3.fromRGB(190,230,245));mist.LightEmission=.3;mist.EmissionDirection=Enum.NormalId.Right;mist.Parent=water -- water stands on its X axis
+ -- Curbed cobblestone paths from the plaza to the park's east and west edges.
+ local half=park.Size.X/2
+ for _,s in {-1,1} do
+  local x0,x1=11,half-.5;local len=x1-x0;local cx=s*(x0+len/2)
+  p("ParkPath",Vector3.new(len,.12,4),at(cx,.06,0),Color3.fromRGB(104,100,104),Enum.Material.Cobblestone)
+  for _,z in {-2.15,2.15} do p("PathCurb",Vector3.new(len,.22,.3),at(cx,.11,z),Color3.fromRGB(150,144,134),Enum.Material.Concrete) end
+ end
+ -- Lantern posts flanking both paths at the plaza and halfway out.
+ local iron,lamp=Color3.fromRGB(30,32,38),Color3.fromRGB(255,214,150)
+ local function lantern(x,z)
+  p("LanternBase",Vector3.new(.6,1,1),at(x,.4,z)*up,iron,Enum.Material.Metal,Enum.PartType.Cylinder,true)
+  p("LanternPost",Vector3.new(6.6,.32,.32),at(x,3.7,z)*up,iron,Enum.Material.Metal,Enum.PartType.Cylinder,true)
+  p("LanternCap",Vector3.new(1.1,.2,1.1),at(x,7.75,z),iron,Enum.Material.Metal)
+  p("LanternFrame",Vector3.new(.9,1.1,.9),at(x,7.1,z),lamp,Enum.Material.Glass).Transparency=.45
+  glow(p("LanternGlow",Vector3.one*.55,at(x,7.1,z),lamp,Enum.Material.Neon,Enum.PartType.Ball),lamp,1.1,18)
+  p("LanternFinial",Vector3.one*.3,at(x,8,z),gold,Enum.Material.Metal,Enum.PartType.Ball)
+ end
+ for _,s in {-1,1} do lantern(s*12.2,-3);lantern(s*12.2,3);lantern(s*24,3) end
+ -- Benches on the diagonals, facing the water.
+ local wood=Color3.fromRGB(128,84,52)
+ for i=0,3 do
+  local a=math.rad(45+i*90);local r=12.6
+  local cf=CFrame.lookAt(at(math.cos(a)*r,0,math.sin(a)*r).Position,Vector3.new(PLAZA.X,g,PLAZA.Z))
+  p("BenchSeat",Vector3.new(5,.35,1.6),cf*CFrame.new(0,1.6,0),wood,Enum.Material.WoodPlanks)
+  p("BenchBack",Vector3.new(5,1.3,.25),cf*CFrame.new(0,2.5,.75)*CFrame.Angles(math.rad(-10),0,0),wood,Enum.Material.WoodPlanks)
+  for _,x in {-2.1,2.1} do p("BenchLeg",Vector3.new(.25,1.5,1.5),cf*CFrame.new(x,.8,.05),iron,Enum.Material.Metal) end
+ end
+ -- Flower ring around the paving, leaving the paths, benches and the nearest park tree clear.
+ local flowers={Color3.fromRGB(255,120,160),Color3.fromRGB(255,220,90),Color3.fromRGB(245,245,240),Color3.fromRGB(170,120,255)}
+ for i=0,59 do
+  local deg=i*6;local a=math.rad(deg)
+  local nearPath=deg%180<=16 or deg%180>=164
+  local nearBench=math.abs((deg-45)%90-45)>=37
+  local nearTree=deg>=250 and deg<=290
+  if not (nearPath or nearBench or nearTree) then
+   local r=12
+   if i%2==0 then p("PlazaShrub",Vector3.new(1.4,1.1,1.4),at(math.cos(a)*r,.55,math.sin(a)*r),Color3.fromRGB(52,118,70),Enum.Material.Grass,Enum.PartType.Ball)
+   else p("PlazaFlower",Vector3.one*.5,at(math.cos(a)*r,.35,math.sin(a)*r),flowers[(i//2)%#flowers+1],nil,Enum.PartType.Ball) end
+  end
+ end
+end
 -- Night-city backdrop around the playable town (grass X -140..510, Z -160..90) so the map no longer reads as a
 -- floating island: matching ground out to the baseplate edge, MainStreet running on to the horizon, a ring of
 -- lit mid-rise blocks just past the grass and a hazy tower skyline beyond. Purely decorative: no collisions
@@ -1051,8 +1214,9 @@ local function setupTown()
  local park=world:FindFirstChild("Park")
  if park then
   local blockers={}
-  for _,p in world:GetChildren() do if p:IsA("BasePart") and (p.Name=="ParkTree" or p.Name=="BenchSeat" or p.Name=="Fountain" or p.Name=="TreeBush") then table.insert(blockers,p) end end
-  local function clear(pos) for _,b in blockers do if (Vector2.new(b.Position.X,b.Position.Z)-Vector2.new(pos.X,pos.Z)).Magnitude<4.5 then return false end end;return true end
+  local plaza=world:FindFirstChild("FountainPlaza");local parts=world:GetChildren();if plaza then for _,p in plaza:GetChildren() do table.insert(parts,p) end end
+  for _,p in parts do if p:IsA("BasePart") and (p.Name=="ParkTree" or p.Name=="BenchSeat" or p.Name=="Fountain" or p.Name=="TreeBush" or p.Name=="LanternPost") then table.insert(blockers,p) end end
+  local function clear(pos) for _,b in blockers do if (Vector2.new(b.Position.X,b.Position.Z)-Vector2.new(pos.X,pos.Z)).Magnitude<(b.Name=="Fountain" and b.Size.Z/2+5.5 or 4.5) then return false end end;return true end
   local x0,x1=park.Position.X-park.Size.X/2+5,park.Position.X+park.Size.X/2-5
   local z1=park.Position.Z+park.Size.Z/2-4
   -- The jogging loop starts on the first row behind the front trees and benches.
@@ -1063,7 +1227,10 @@ local function setupTown()
    local pos=Vector3.new(x,WALK_Y,z)
    if clear(pos) then table.insert(spots.Park,{Point=pos,Look=park.Position}) end
   end end
-  jogLoop={Vector3.new(x0,WALK_Y,z0),Vector3.new(x1,WALK_Y,z0),Vector3.new(x1,WALK_Y,z1),Vector3.new(x0,WALK_Y,z1)}
+  -- The back straight runs behind the fountain plaza's flower ring rather than through the basin.
+  local fountain=world:FindFirstChild("Fountain")
+  local back=fountain and math.max(z1,fountain.Position.Z+fountain.Size.Z/2+6) or z1
+  jogLoop={Vector3.new(x0,WALK_Y,z0),Vector3.new(x1,WALK_Y,z0),Vector3.new(x1,WALK_Y,back),Vector3.new(x0,WALK_Y,back)}
  end
  for i,name in NAMES do
   addPerson(name,i,ROLES[(i-1)%#ROLES+1],CFrame.new(0,WALK_Y,-20))
@@ -1161,6 +1328,7 @@ end
 function City.Start()
  buildOutskirts()
  local mall=world:FindFirstChild("ShoppingMall");if mall then dressMall(mall) end
+ dressPark()
  City.DressTrees(world,"ParkTree","Canopy")
  local index=0
  for _,model in world:GetChildren() do if model:IsA("Model") and model:FindFirstChild("Building") then index+=1;dressBuilding(model,index) end end

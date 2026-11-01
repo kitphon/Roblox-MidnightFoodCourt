@@ -1,5 +1,16 @@
 # Test evidence and remaining verification
 
+## Fountain plaza — 2026-11-01
+- Environment: connected TEST Studio (PlaceId 120399989321685 / UniverseId 10772566896 confirmed), single-client desktop Play, Studio sandbox.
+- Found the object with a server scan: `Workspace.MidnightCity.Fountain`/`Water` at (445, −31), on MainStreet; cars passing at Z −34…−39.
+- After move: street screenshot from (445, 30, −60) shows the road clear; cars on nominal lanes (−29.5 / −40.5), 0 off-lane.
+- Plaza build: 199 plaza parts, 31 particle emitters; `Fountain`/`Water` at (445, 22). Overlap scan: only the park tree at (444, 10) and its fairy lights sit at radius ~12 (outside the 11-stud paving, flowers skip that arc); nothing on the paths.
+- Citizens: first run found a jogger passing 6.5 studs from centre (through the basin); after the jog loop fix, closest citizen over 30 s was 14.0 studs. 0 game-script errors (only the known optional ConfigService messages).
+- First pass: Studio's viewport rendered all-white in Play and Edit, so no visual review. After the user reopened the place, Play screenshots showed three problems, now fixed: (1) the bowl water was hidden under the solid lip discs (bowls looked plain white/yellow), (2) the sparkle particles were nearly invisible in stills, (3) the pool was a flat bright cyan. Added translucent stream/curtain geometry, softer brighter particles, deeper pool colour, cylinder nozzles. Final close-up and wide screenshots reviewed: lit three-tier fountain with visible jets, see-through curtains, plaza, lanterns, benches, flowers; road clear.
+- Final probe: 327 plaza parts, 31 emitters, cars off-lane 0, closest citizen 14.0 studs over 20 s, 0 game-script errors.
+- Not tested: real phone frame rate (+327 parts, ~430 live particles), multiplayer/live.
+- Scene guard: SceneDirty was already set when the bridge started this session (before any edit). All 33 assets exported to `.sync/scene-review` and compared: 144 entries, all in `ServerScriptService/MidnightCityModules` (scripts maintained in `src/`); **0 scene differences**; `assets/` untouched; HttpEnabled restored. The user reopened the place (PlaceId/UniverseId reconfirmed): SceneDirty false. Final checkpoint: see HANDOFF. No Save/Publish; not committed.
+
 ## Landmark building identity — 2026-11-01
 - Environment: connected TEST Studio (PlaceId 120399989321685 / UniverseId 10772566896 confirmed), single-client desktop Play, Studio sandbox startup line.
 - Before: screenshot confirmed all five landmarks were the same box. After: Play-mode `screen_capture` of Apartments, Corner Market, City Clinic, Late Shift Office and Bus Terminal reviewed; each reads as a different place from the street.

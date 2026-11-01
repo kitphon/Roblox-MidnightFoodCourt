@@ -135,13 +135,8 @@ end
 -- Ambient traffic: cars loop along MainStreet and its outskirts, turning around far out in the haze. The server
 -- moves only each car's invisible root; MidnightGameplay smooths it and poses the body from CarRest offsets.
 local TRAFFIC_MIN,TRAFFIC_MAX=-650,850
-local PLAZA_MIN,PLAZA_MAX,PLAZA_RAMP=420,470,25 -- the park fountain sits in the westbound lane
 local CAR_HALF_WIDTH,ACCEL,BRAKE=2.6,10,30
-local function laneZ(dir,x)
- local base,shifted=dir>0 and EAST_LANE or WEST_LANE,dir>0 and -43.8 or -38.2
- local w=math.clamp(1-math.max(PLAZA_MIN-x,0,x-PLAZA_MAX)/PLAZA_RAMP,0,1);w=w*w*(3-2*w)
- return base+(shifted-base)*w
-end
+local function laneZ(dir,x) return dir>0 and EAST_LANE or WEST_LANE end
 local STYLES={
  {Kind="Sedan",Colors={{176,42,52},{40,72,128},{205,205,210},{28,30,36},{92,98,108}},Length=10,Cabin=Vector3.new(4.5,1.4,5),CabinZ=.6},
  {Kind="Hatchback",Colors={{226,120,40},{60,130,110},{150,40,90},{230,230,226}},Length=8.4,Cabin=Vector3.new(4.5,1.5,4.6),CabinZ=1},
