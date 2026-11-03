@@ -43,12 +43,15 @@ Expected result is likely "Minimal" or "Mild" — the Dashboard decides from you
 
 ## Thumbnails / icon
 Files in `store/images/` (see its README). Upload order suggestion:
-1. `thumb_01_storefront.png` — storefront at night (key art)
-2. `thumb_02_customer_order.png` — guest ordering at the counter
-3. `thumb_03_cooking_timing.png` — cooking timing bar with HUD
-4. `thumb_04_night_city.png` — night city street
-- Icon: 512×512 PNG, uploaded separately under Places → Icon (Roblox applies rounded corners).
+1. `thumb_00_keyart_v2.jpg` — recommended lead art: co-op cooking, serving and stocking
+2. `thumb_01_storefront.png` — real gameplay storefront at night
+3. `thumb_02_customer_order.png` — real gameplay guest ordering at the counter
+4. `thumb_03_cooking_timing.png` — real gameplay cooking timing bar with HUD
+5. `thumb_04_night_city.png` — real gameplay night city street
+- Recommended icon: `icon_512_v2.png` (512×512); keep `icon_512.png` as the real-gameplay alternative. Upload separately under Places → Icon (Roblox applies rounded corners).
 - Thumbnails: 1920×1080 (16:9). Avoid misleading content, prices/"FREE ROBUX", or Roblox logos.
+
+Upload status on 2026-11-02: prepared locally but not uploaded. Windows Computer Use stopped when it could not verify the current Chrome URL, so Creator Dashboard was not changed.
 
 ## Social links / update notes (optional)
 First public update note:

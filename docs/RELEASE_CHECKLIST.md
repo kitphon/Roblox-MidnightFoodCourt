@@ -2,8 +2,8 @@
 Prepared 2026-10-31 (Asia/Bangkok). Target: Midnight Food Court [TEST], PlaceId 120399989321685 / UniverseId 10772566896.
 
 ## Current state
-- Live on Roblox: place version 133 (published 2026-10-31, before the commits below).
-- Not yet published: commits `8cc569e` → `346c469` (modern UI pass + top bar, dish-specific prices, fresh Bank 100, mobile prompt/task-card fixes, Kitchen/SHOP menu restyle, emote shortcut, tree/street-light placement, sign placement, crew refill, climbing/discard/return fixes, dine-in guests and parties).
+- Published to the TEST place: place version 202 on 2026-11-02. Studio reported `PublishSuccessful`, `Published new changes` and `Place published` for PlaceId 120399989321685.
+- Fresh live-server/real-phone/multiplayer/persistence validation after v202 remains pending.
 - Studio Edit DataModel matches `src/` (29 scripts synced, no SceneDirty). Build + exact round-trip pass. No QA scripts left in the place.
 
 ## Preflight done (2026-10-31)
@@ -16,10 +16,7 @@ Prepared 2026-10-31 (Asia/Bangkok). Target: Midnight Food Court [TEST], PlaceId 
 - [x] Studio Play smoke: server + client start with 0 errors; only the known optional ConfigService missing-key messages.
 
 ## Publish steps (user, in Studio)
-1. Stop Play; keep the bridge connected.
-2. File → Publish to Roblox (or Alt+P) to the existing **Midnight Food Court [TEST]** — never "Publish as" a new experience, and not the similarly named private experience.
-3. Confirm Output shows `Published new changes` / `Place published` and the new version number (expect 134).
-4. Do not change audience/access settings unless deliberately launching publicly.
+Completed 2026-11-02 for version 202. For the next release: stop Play, keep the bridge connected, publish to the existing **Midnight Food Court [TEST]** (never Publish As), confirm both success messages/version, and do not change audience/access unless deliberately launching publicly.
 
 ## After publish
 - [ ] Join a fresh live server; check the Developer Console (F9) for server/client errors.

@@ -1,4 +1,14 @@
 # Store images
+Generated 2026-11-02 with the built-in image generator, using the project screenshots below as visual references:
+
+| File | Use | Shows |
+|---|---|---|
+| `icon_512_v2.png` | Recommended experience icon (512×512) | Close-up blocky chef, glowing noodles, striped awning and friendly mild-spooky shadow |
+| `thumb_00_keyart_v2.jpg` | Recommended lead thumbnail (1920×1080, upload-ready) | Co-op cooking, serving and stocking under the neon midnight storefront |
+| `thumb_00_keyart_v2.png` | Lossless master of the lead thumbnail (1920×1080) | Same artwork; keep as the archive/master copy |
+
+The v2 artwork is intentionally text-free, keeps the important faces/food inside crop-safe areas and is designed to stay legible in Roblox discovery cards. It is stylized marketing art based on real game features; the screenshot set remains useful as gameplay evidence.
+
 Captured 2026-10-31 in Studio Play (TEST place, single-client sandbox, current unpublished build `346c469`). Each 16:9 viewport crop (1085×610) was upscaled to 1920×1080, so expect slight softness.
 
 | File | Use | Shows |
