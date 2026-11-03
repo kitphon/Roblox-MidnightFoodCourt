@@ -1,5 +1,20 @@
 # Test evidence and remaining verification
 
+## Realistic shop finish, all themes — 2026-11-03
+- Environment: connected `Midnight Food Court [TEST]` Studio (PlaceId 120399989321685 confirmed), single-client desktop Play. Temporary server `_G` helper rebuilt Shop 1's ShopStyle for each theme with the real `StyleRenderer.Build/Paint/PaintStorefront`, plus a client camera binding; both vanish on Stop. No profile was changed.
+- Build check: all 15 looks built without errors. ShopFinish part counts: default and the four legacy themes 137; Retro 290, Ocean 243, Bamboo 228, Space 313, Japanese 225, Neon 168, Cozy 189, Haunted 205, Winter 253, Songkran 239.
+- Screenshots reviewed: default front, corner and kitchen; interior back wall for Japanese, Cozy, Retro, Ocean, Space, Haunted, Winter, Neon, Bamboo and Songkran; fronts for Japanese, Neon, Songkran and Cozy.
+- Fixes made after review:
+  - Left-zone props moved above the reputation plaque they overlapped.
+  - Pendants raised out of the counter camera.
+  - Space portholes darkened.
+  - Songkran front flags moved from in front of the name sign to under the awning.
+- BLACKOUT path: setting `StorefrontPower=false` turned all 26 PowerGlow parts dark on the client; restoring it made all 47 glow again.
+- Dining expansion: building with the right wall hidden produced 25 RightWallFinish parts, all transparent.
+- 0 game-script errors.
+- Not tested: the real Style Shop preview UI, the real dining-expansion upgrade (`refreshExpansion` was simulated with the same loop), the Wall decoration slot, a real BLACKOUT event, mobile performance with the extra parts, multiplayer, live.
+- Checkpoint: Play stopped; changes staged; fresh `sync_bridge.py check` SYNCED (29 acknowledged), no SceneDirty. No Save/Publish.
+
 ## L-shaped pantry / OFFICE doorway — 2026-11-03
 - Environment: connected `Midnight Food Court [TEST]` Studio (PlaceId 120399989321685 / UniverseId 10772566896 confirmed), single-client desktop Play; temporary client camera binding and teleports only (removed by Stop).
 - Runtime probe (Shop 1; FuseBox checked on all four shops): racks 1–2 at x −14.28, z 13.6/18.4 facing +X; racks 3–6 at z 21.53, x −10.5/−6/−1.5/3 facing −Z; bins, kit icons and guide boards share each rack's facing; divider z 23, back wall z 37; FuseBox and breaker panel at x −15.14, z 27 on all four shops.

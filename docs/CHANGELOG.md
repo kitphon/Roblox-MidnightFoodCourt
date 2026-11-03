@@ -1,5 +1,17 @@
 # Change history
 
+## 2026-11-03 — Realistic modern shop finish for every theme
+- Player request: make the restaurant model look prettier, more modern and closer to a real shop, across every theme, without changing any food models.
+- New `ShopFinish` (StyleRenderer, built for the default look, the four legacy Coins/premium themes and all ten StyleCatalog themes from per-theme `StyleCatalog.Finishes` palettes):
+  - Inside: tiled/planked/checker kitchen floor, tiled backsplash with a steel pantry shelf (plates, jars, copper pot, bowls, cutting board, sauce bottles), wainscot with chair rail and skirting, wall sconces, two ceiling track-light rails, three pendant lights over the counter.
+  - Counter: stone top with a metal edge, clad front (wood battens for Japanese Night, bamboo canes for Bamboo Garden), kick plate and an LED strip under the overhang.
+  - Outside: side cladding over the shop and backroom walls with plinth and coping, front end caps, wall lamps, corner planters, roof fascia and soffit, a stone nosing on the raised floor edge.
+- Every theme's own props were rebuilt in the same style: noren curtain, chochin lanterns and a shoji panel (Japanese Night); blade signs and neon tubes (Neon Bangkok); shelves, chalkboard, pictures and cafe bulbs (Cozy Cafe); jack-o'-lanterns, cobwebs, bats and portraits (Haunted Kitchen); string lights, wreaths, stockings, garland and a tiered tree (Winter Cafe); checker floor, neon clock, records and DINER signs (Retro Diner); portholes, ship wheel, oars, glass floats and rope (Ocean Breeze); bamboo planters, paper lamps, screen and moss panels (Bamboo Garden); starfield portholes, halo rings, planets, control panel and a roof dish (Space Bistro); flags, jasmine garlands, sign and a silver-bowl water stand (Songkran Splash).
+- The awning gained a headbox, folding arms and a front bar. Its stripes and the sign's neon outline now follow the theme (`StyleRenderer.PaintStorefront`, also in the theme preview).
+- Back-wall props avoid the menu board and the reputation plaque. An equipped Wall decoration (Open Late sign) moved up to the free right zone, which then clears that zone's theme props.
+- Theme LEDs/lamps (`PowerGlow`) go dark during BLACKOUT with the storefront. Pendants are `ShopLight`s. Finish on the right wall hides when the dining expansion removes that wall.
+- Food models (`FoodFactory`, station dishes, menu miniatures, station cooking gear) are unchanged. Source/runtime only; no Edit-mode scene asset, profile schema, Save or Publish change.
+
 ## 2026-11-03 — L-shaped ingredient pantry keeps the OFFICE doorway clear
 - Player feedback: the two right-hand ingredient racks stood directly in front of the six-stud OFFICE doorway, blocking the way to the work desk.
 - The stock room is 2 studs deeper (32x13, backroom footprint 32x27). Racks 1–2 now stand along the left wall facing into the room; racks 3–6 line the divider at x −10.5…3, left of the doorway (x 7…13). Each rack is built at one spot and moved with its pick bin, count label and kit visual; ingredient guide boards follow the bin's rotation.

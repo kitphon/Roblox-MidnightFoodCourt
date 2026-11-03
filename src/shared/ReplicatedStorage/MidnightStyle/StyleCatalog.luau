@@ -57,6 +57,32 @@ Catalog.MenuStyles={
  bamboo_garden={Title="GARDEN KITCHEN",Background={32,62,42},Text={238,244,212},Accent={187,219,123},Font="Antique",Radius=4,Labels={"Garden Noodles","Wok Fried Rice","Amber Thai Tea"}},
  space_bistro={Title="COSMIC MENU",Background={18,23,53},Text={231,232,255},Accent={185,171,255},Font="SciFi",Radius=5,Labels={"Cosmic Noodles","Orbit Fried Rice","Starlight Tea"}}
 }
+-- Real-world shop finishes per theme (StyleRenderer ShopFinish): exterior cladding, wall wainscot, kitchen tile,
+-- floor, counter front/stone, metal trim, LED glow, awning stripes, sign frame and pendant light colour.
+-- Unlisted fields fall back to `default`; legacy Coins/premium themes have their own palettes here too.
+Catalog.Finishes={
+ default={Facade="Slate",FacadeColor={56,62,66},Wainscot="WoodPlanks",WainscotColor={104,74,52},Tile={226,229,224},Floor="CeramicTiles",FloorColor={118,122,124},
+  Front="WoodPlanks",FrontColor={118,82,55},Stone={228,226,220},StoneMaterial="Marble",Trim={36,38,42},Glow={111,231,193},Awning={{32,62,68},{238,232,216}},Sign={255,92,170},Light={255,214,160},Soffit={132,96,66}},
+ theme_teal={FacadeColor={42,74,78},WainscotColor={92,70,52},Tile={208,232,226},FloorColor={98,114,114},FrontColor={28,100,105},Front="SmoothPlastic",Glow={112,232,197},Awning={{28,100,105},{236,244,238}},Sign={112,232,197}},
+ theme_sakura={Facade="Plaster",FacadeColor={232,212,212},WainscotColor={170,122,112},Tile={246,224,230},Floor="WoodPlanks",FloorColor={176,134,104},FrontColor={145,73,102},Front="SmoothPlastic",Trim={196,160,140},Glow={255,170,200},Awning={{145,73,102},{250,236,238}},Sign={255,150,190},Light={255,206,196},Soffit={224,196,180}},
+ theme_gold={Facade="Limestone",FacadeColor={196,178,142},Wainscot="Wood",WainscotColor={92,62,34},Tile={40,38,34},Floor="Marble",FloorColor={214,204,186},FrontColor={92,62,34},Stone={34,32,30},StoneMaterial="Granite",Trim={204,162,78},Glow={255,200,110},Awning={{121,88,37},{238,224,192}},Sign={255,200,110},Light={255,206,140}},
+ premium_neon={Facade="Concrete",FacadeColor={50,42,72},Wainscot="Metal",WainscotColor={42,32,72},Tile={32,28,52},Floor="Concrete",FloorColor={62,58,78},Front="Metal",FrontColor={64,38,118},Stone={22,22,30},StoneMaterial="Granite",Trim={20,20,24},Glow={80,170,255},Awning={{64,38,118},{36,96,210}},Sign={80,170,255},Light={196,214,255},Soffit={40,36,58}},
+ retro_diner={Facade="Brick",FacadeColor={142,60,54},Wainscot="Leather",WainscotColor={174,47,64},Tile={245,237,216},FloorColor={245,237,216},Checker={38,39,44},Front="Metal",FrontColor={206,210,214},Stone={240,238,232},Trim={214,218,222},Glow={255,82,98},Awning={{174,47,64},{245,237,216}},Sign={255,82,98},Light={255,236,206},Soffit={224,220,212}},
+ ocean_breeze={Facade="WoodPlanks",FacadeColor={214,224,224},WainscotColor={188,206,208},Tile={96,182,208},Floor="WoodPlanks",FloorColor={182,156,124},FrontColor={62,126,148},Stone={242,242,238},Trim={190,160,104},Glow={103,224,233},Awning={{25,79,99},{240,244,242}},Sign={103,224,233},Light={236,246,255},Soffit={226,232,230}},
+ bamboo_garden={Facade="Wood",FacadeColor={152,120,74},Wainscot="Wood",WainscotColor={122,96,60},Tile={202,214,176},Floor="WoodPlanks",FloorColor={124,92,60},FrontColor={176,142,86},Slats="Bamboo",Stone={58,60,56},StoneMaterial="Granite",Trim={40,46,40},Glow={191,218,133},Awning={{40,73,47},{216,222,182}},Sign={191,218,133},Light={255,226,176}},
+ space_bistro={Facade="DiamondPlate",FacadeColor={72,76,98},Wainscot="Metal",WainscotColor={60,62,92},Tile={42,44,82},Floor="DiamondPlate",FloorColor={74,76,92},Front="Metal",FrontColor={92,94,132},Stone={30,30,46},StoneMaterial="Granite",Trim={180,186,202},Glow={181,158,255},Awning={{27,27,64},{181,158,255}},Sign={181,158,255},Light={214,220,255},Soffit={46,48,70}},
+ japan_night={Facade="Wood",FacadeColor={56,36,28},WainscotColor={122,84,54},Tile={226,214,192},Floor="WoodPlanks",FloorColor={100,72,50},Front="Wood",FrontColor={162,114,68},Slats="Wood",Stone={204,164,112},StoneMaterial="Wood",Trim={30,24,22},Glow={255,164,101},Awning={{34,40,60},{232,226,210}},Sign={255,164,101},Light={255,206,150},Soffit={150,108,70}},
+ neon_bangkok={Facade="Concrete",FacadeColor={60,58,72},Wainscot="Metal",WainscotColor={40,38,62},Tile={32,30,52},Floor="Concrete",FloorColor={72,72,84},Front="Metal",FrontColor={36,34,68},Stone={24,24,32},StoneMaterial="Granite",Trim={20,20,24},Glow={91,240,220},Awning={{70,40,128},{28,26,50}},Sign={232,105,255},Light={214,255,249},Soffit={34,32,46}},
+ cozy_cafe={Facade="Brick",FacadeColor={142,88,66},WainscotColor={120,86,60},Tile={238,232,220},Floor="WoodPlanks",FloorColor={136,98,66},FrontColor={110,76,52},Stone={222,212,196},Trim={30,30,32},Glow={244,211,155},Awning={{82,98,72},{240,228,204}},Sign={244,211,155},Light={255,210,150}},
+ halloween={Facade="Brick",FacadeColor={68,60,74},WainscotColor={66,50,62},Tile={88,74,98},Floor="Slate",FloorColor={56,52,62},Front="Wood",FrontColor={62,42,54},Stone={34,30,36},StoneMaterial="Granite",Trim={20,18,22},Glow={255,151,55},Awning={{49,36,63},{255,151,55}},Sign={170,90,255},Light={255,180,120},Soffit={52,44,58}},
+ christmas={Facade="Brick",FacadeColor={134,64,58},WainscotColor={122,84,56},Tile={238,238,232},Floor="WoodPlanks",FloorColor={122,88,60},FrontColor={38,74,60},Stone={238,236,230},Trim={198,162,92},Glow={242,91,95},Awning={{176,42,48},{244,242,234}},Sign={242,91,95},Light={255,218,170}},
+ songkran={Facade="Plaster",FacadeColor={240,232,212},WainscotColor={33,102,123},Tile={62,172,202},FloorColor={222,208,172},FrontColor={33,102,123},Stone={246,242,232},Trim={214,172,62},Glow={244,207,72},Awning={{244,207,72},{33,102,123}},Sign={244,207,72},Light={255,236,190},Soffit={232,220,196}}
+}
+function Catalog.Finish(themeId)
+ local finish=table.clone(Catalog.Finishes.default)
+ for key,value in Catalog.Finishes[themeId or ""] or {} do finish[key]=value end
+ return finish
+end
 local Recipes=require(script.Parent.RecipeCatalog)
 function Catalog.Menu(themeId)
  local skin=table.clone(Catalog.MenuStyles[themeId] or Catalog.MenuStyles.default)

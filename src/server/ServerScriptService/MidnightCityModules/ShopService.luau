@@ -552,6 +552,9 @@ local function refreshExpansion(shop)
   if rightWall:GetAttribute("ExpansionBaseTransparency")==nil then rightWall:SetAttribute("ExpansionBaseTransparency",rightWall.Transparency) end
   rightWall.Transparency=level>0 and 1 or rightWall:GetAttribute("ExpansionBaseTransparency");rightWall.CanCollide=level<=0
  end
+ -- Wall finish and theme props on the removed right wall (StyleRenderer RightWallFinish) hide with it.
+ local style=shop.Model:FindFirstChild("ShopStyle")
+ if style then for _,p in style:GetDescendants() do if p:IsA("BasePart") and p:GetAttribute("RightWallFinish") then p.Transparency=level>0 and 1 or 0 end end end
  if level<=0 then CustomerFlow.ClearDiners(shop);return end
  local folder=Instance.new("Folder");folder.Name="DiningExpansion";folder.Parent=shop.Model
  local width=level*7
@@ -1263,8 +1266,17 @@ local function buildStorefront(model)
  local slope=math.atan2(drop,depth);local length=math.sqrt(depth*depth+drop*drop);local w=width/slats
  for i=0,slats-1 do
   local x=left+.5+w*(i+.5);local color=i%2==0 and coral or cream
-  part("AwningSlat",Vector3.new(w,.25,length),CFrame.new(x,top-drop/2,front-depth/2)*CFrame.Angles(-slope,0,0),color,Enum.Material.Fabric)
-  part("AwningValance",Vector3.new(w,.8,.2),CFrame.new(x,top-drop-.4,front-depth),color,Enum.Material.Fabric)
+  -- Stripe 0/1 lets StyleRenderer.PaintStorefront recolour the fabric for the equipped theme.
+  part("AwningSlat",Vector3.new(w,.25,length),CFrame.new(x,top-drop/2,front-depth/2)*CFrame.Angles(-slope,0,0),color,Enum.Material.Fabric):SetAttribute("Stripe",i%2)
+  part("AwningValance",Vector3.new(w,.8,.2),CFrame.new(x,top-drop-.4,front-depth),color,Enum.Material.Fabric):SetAttribute("Stripe",i%2)
+ end
+ -- Retractable-awning hardware: headbox cassette at the wall, folding arms and a front bar.
+ local steel=Color3.fromRGB(36,38,42);local mid=(left+right)/2
+ part("AwningFrame",Vector3.new(width+.3,.45,.45),CFrame.new(mid,top+.05,front-.22),steel,Enum.Material.Metal)
+ part("AwningFrame",Vector3.new(width+.1,.14,.14),CFrame.new(mid,top-drop-.02,front-depth),steel,Enum.Material.Metal)
+ for _,x in {left+1.2,right-1.2} do
+  local from,to=Vector3.new(x,top-.35,front-.3),Vector3.new(x,top-drop-.2,front-depth+.15)
+  part("AwningFrame",Vector3.new(.12,.12,(to-from).Magnitude),CFrame.lookAt((from+to)/2,to),steel,Enum.Material.Metal)
  end
  -- Counter cameras sit under the awning; the client fades it while the camera is inside this box.
  folder:SetAttribute("AwningCenter",Vector3.new((left+right)/2,top-drop/2-2,front-(depth+8)/2+.5))
@@ -1289,6 +1301,7 @@ local function buildStorefront(model)
   local bulb=part("ChaseBulb",Vector3.new(.5,.5,.5),CFrame.new(pos),Color3.fromRGB(255,196,120),Enum.Material.Neon)
   bulb.Shape=Enum.PartType.Ball;bulb:SetAttribute("ChaseIndex",i)
  end
+ Renderer.PaintStorefront(model,model:GetAttribute("AppliedStyleTheme") or "")
 end
 function Service.Start()
  Experience.Start(Service)

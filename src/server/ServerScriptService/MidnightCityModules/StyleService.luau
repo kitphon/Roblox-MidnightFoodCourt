@@ -119,6 +119,7 @@ function Style.Apply(shop)
   end
   local old=shop.Model:FindFirstChild("ShopStyle");if old then old:Destroy() end
   Renderer.Build(shop.Model,eq.Theme,slots)
+  Renderer.PaintStorefront(shop.Model,eq.Theme or "")
  end
  -- Also covers newly purchased expansions when the equipped theme is unchanged.
  Renderer.MatchSurfaces(shop.Model)

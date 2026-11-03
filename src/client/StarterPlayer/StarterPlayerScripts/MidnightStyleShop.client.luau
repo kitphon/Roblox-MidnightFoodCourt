@@ -192,6 +192,7 @@ restore=function()
  else
   for p in pairs(state.colors) do if p.Parent and p.Parent==state.shop and p:GetAttribute("StyleBaseColor") then p.Color=p:GetAttribute("StyleBaseColor") end end
   Renderer.Paint(state.shop,Catalog.Find(state.shop:GetAttribute("AppliedStyleTheme")))
+  Renderer.PaintStorefront(state.shop,state.shop:GetAttribute("AppliedStyleTheme") or "")
  end
  for p,value in pairs(state.localAlpha) do if p.Parent then p.LocalTransparencyModifier=value end end
  for g,enabled in pairs(state.hidden) do if g.Parent then g.Enabled=enabled end end
@@ -326,6 +327,9 @@ preview=function(item,photoId)
    if entry.Kind=="Theme" then themeId=id;previewTheme=entry elseif entry.Kind=="Decoration" then slots[entry.Slot]=id elseif entry.Kind=="StaffStyle" or entry.Kind=="TeamStyle" then staff=entry end
   end
   for _,p in shop:GetChildren() do if p:IsA("BasePart") then s.colors[p]=p.Color end end
+  local storefront=shop:FindFirstChild("Storefront")
+  if storefront then for _,p in storefront:GetChildren() do if p:IsA("BasePart") then s.colors[p]=p.Color end end end
+  Renderer.PaintStorefront(shop,themeId)
   local old=shop:FindFirstChild("ShopStyle")
   if old then for _,p in old:GetDescendants() do if p:IsA("BasePart") then s.localAlpha[p]=p.LocalTransparencyModifier;p.LocalTransparencyModifier=1 end end end
   for _,stationName in {"NoodleStation","RiceStation","TeaStation"} do

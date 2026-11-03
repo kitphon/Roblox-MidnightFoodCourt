@@ -400,13 +400,21 @@ task.spawn(function()
     for _,p in front:GetChildren() do
      local i=p:GetAttribute("ChaseIndex")
      local material=power and Enum.Material.Neon or Enum.Material.SmoothPlastic
-     if p.Name=="AwningSlat" or p.Name=="AwningValance" then
+     if p.Name=="AwningSlat" or p.Name=="AwningValance" or p.Name=="AwningFrame" then
       local fade=under and .85 or 0;if p.LocalTransparencyModifier~=fade then p.LocalTransparencyModifier=fade end
      elseif i then
       local color=not power and off or live and palette[(i+step)%#palette+1] or warm
       if p.Material~=material then p.Material=material end
       if p.Color~=color then p.Color=color end
      elseif p.Name=="NeonFrame" and p.Material~=material then p.Material=material end
+    end
+    -- Theme lamps/LEDs (StyleRenderer PowerGlow) go dark with the shop lights; only re-walk on a change.
+    for _,name in {"ShopStyle","LocalStylePreview"} do
+     local style=model:FindFirstChild(name)
+     if style and style:GetAttribute("GlowPower")~=power then
+      style:SetAttribute("GlowPower",power)
+      for _,p in style:GetDescendants() do if p:GetAttribute("PowerGlow") then p.Material=power and Enum.Material.Neon or Enum.Material.SmoothPlastic end end
+     end
     end
    end
   end
