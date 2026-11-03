@@ -187,6 +187,11 @@ function Inventory.Take(player,shop,food)
   return false,"Wrong ingredients. Follow the order icon to the "..orderRecipe.Name.." shelf."
  end
  local recipeId=Inventory.RecipeForStock(shop,food)
+ -- Locked menu shelves stay closed: their dish cannot be cooked yet, so its ingredients must not leave the backroom.
+ local lockedRecipe=Recipes.Get(recipeId)
+ if lockedRecipe and (lockedRecipe.UnlockLevel or 1)>(shop.Model:GetAttribute("MenuLevel") or 1) then
+  return false,lockedRecipe.Name.." is locked. Reach menu level "..lockedRecipe.UnlockLevel.." to use these ingredients."
+ end
  local ok,msg=Profiles.Mutate(shop.Owner,function(d)
   local stock=ensure(d);local key=tostring(player.UserId)
   if stock.Transit[key] then return false,"Already carrying a crate" end
@@ -318,17 +323,26 @@ function Inventory.AutoRefill(shop,maxQuantity)
  end)
  return ok,movedFood,movedQuantity
 end
-function Inventory.Sync(shop,state,player)
- local stock=Inventory.Data(shop);local bag=Inventory.Bag(player,shop)
+-- A locked dish's shelf shows no prompt at all; its guide board already says which level unlocks it.
+local function refreshShelfPrompts(shop)
+ local level=shop.Model:GetAttribute("MenuLevel") or 1
  for _,f in ipairs(Inventory.Foods) do
-  state:SetAttribute("Front"..f.Key,stock and stock.Front[f.Id] or 0)
-  state:SetAttribute("Back"..f.Key,stock and stock.Back[f.Id] or 0)
   local bin=shop.Model:FindFirstChild(f.Bin)
   local recipe=Recipes.Get(Inventory.RecipeForStock(shop,f.Id))
   local prompt=bin and bin:FindFirstChild("TakeStock")
   if prompt and recipe then
    prompt.ObjectText=recipe.Name.." ingredients"
+   prompt.Enabled=(recipe.UnlockLevel or 1)<=level
   end
+ end
+end
+function Inventory.Sync(shop,state,player)
+ local stock=Inventory.Data(shop);local bag=Inventory.Bag(player,shop)
+ refreshShelfPrompts(shop)
+ for _,f in ipairs(Inventory.Foods) do
+  state:SetAttribute("Front"..f.Key,stock and stock.Front[f.Id] or 0)
+  state:SetAttribute("Back"..f.Key,stock and stock.Back[f.Id] or 0)
+  local bin=shop.Model:FindFirstChild(f.Bin)
   local label=bin and bin:FindFirstChild("Count",true)
   if label then label.Text=tostring(stock and stock.Back[f.Id] or 0) end
  end
@@ -340,6 +354,7 @@ function Inventory.Sync(shop,state,player)
  if label then label.Text=shop.Phase=="Playing" and "OPEN" or "CLOSED";label.TextColor3=shop.Phase=="Playing" and Color3.fromRGB(111,234,172) or Color3.fromRGB(255,165,104) end
 end
 function Inventory.Bind(shop)
+ shop.Model:GetAttributeChangedSignal("MenuLevel"):Connect(function() refreshShelfPrompts(shop) end)
  for _,f in ipairs(Inventory.Foods) do
   local bin=shop.Model:WaitForChild(f.Bin)
   for _,label in bin:GetDescendants() do if label:IsA("TextLabel") and label.Name~="Count" and (label.Text=="NOODLES" or label.Text=="FRIED RICE" or label.Text=="THAI TEA") then label.Text="MENU "..f.Index end end

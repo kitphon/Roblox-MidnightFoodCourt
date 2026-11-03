@@ -1,5 +1,11 @@
 # Change history
 
+## 2026-11-03 — Locked dish shelves can no longer be taken from
+- Player feedback: at the start of a game a player could pick up ingredients from backroom shelves whose dish was still locked.
+- `Inventory.Take` (used by both the shelf prompt and the `TakeStock` remote) now refuses a shelf whose dish `UnlockLevel` is above the shop's `MenuLevel`: "<Dish> is locked. Reach menu level N to use these ingredients." No stock moves.
+- Courier/mall deliveries at any shelf are unchanged.
+- Follow-up feedback: a locked shelf should not show any prompt. Its TakeStock prompt is now disabled (no E / tap button at all) until the dish unlocks; prompts refresh on every shop sync and immediately when `MenuLevel` changes. The "(Locked)" text was dropped; the shelf guide board still shows "UNLOCKS LV. N". The server refusal stays as a backstop. A carried crate is returned at any unlocked shelf.
+
 ## 2026-11-03 — Realistic modern shop finish for every theme
 - Player request: make the restaurant model look prettier, more modern and closer to a real shop, across every theme, without changing any food models.
 - New `ShopFinish` (StyleRenderer, built for the default look, the four legacy Coins/premium themes and all ten StyleCatalog themes from per-theme `StyleCatalog.Finishes` palettes):
