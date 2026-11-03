@@ -1,5 +1,13 @@
 # Test evidence and remaining verification
 
+## Seated diner head direction — 2026-11-03
+- Environment: connected `Midnight Food Court [TEST]` Studio (PlaceId 120399989321685 / UniverseId 10772566896 confirmed), single-client desktop Play, `Studio sandbox` startup line.
+- Before the fix, one real dining guest in Shop 1 (already seated in the user's running Play) faced the table correctly on server and client; the fault was intermittent and not caught live.
+- Standalone server repro of the old `City.move` pattern (root-only deferred `Changed`, cancel + snap, then whole-model 180° `PivotTo`, like Recruit → CustomerFlow walk): head ended 180° from the root in 10/10 trials. Same repro with the new `PlaybackState ~= Cancelled` guard: 0° in 10/10; a naturally completed tween still reached its end value.
+- After the fix synced to Studio (fresh Play): a temporary server QA Script (removed, 0 `QA_` leftovers) called the real `City.Recruit` 40 times, each on the frame after Heartbeat, immediately turned the model 180° with `PivotTo`, then measured the Nose offset vs `CitizenRest`: 40 recruits, 0 drifted, worst 0.000. A server monitor during a real `ToggleShop` shift (2 real customers, ~7,100 samples of Eye/Nose/Body offsets) saw 0 drift. 0 game-script errors (only the known optional ConfigService messages).
+- Not tested: an organic served dine-in/party dine-in after the fix (no cook/serve driven), multiplayer, real phone, live.
+- Checkpoint: Play stopped; changes staged; fresh `sync_bridge.py check` (see HANDOFF). No Save/Publish.
+
 ## Locked stock shelves refuse pickup — 2026-11-03
 - Hidden-prompt follow-up (fresh Play after confirming Studio had the new source; an earlier Play had started before the bridge pushed it and was discarded): at MenuLevel 1 the server showed TakeStock Enabled=false on slots 4–6 and true on 1–3; the client replica was also disabled. Standing 3.5 studs from the Pork Dumplings shelf with the camera on it, PromptShown fired only for the neighbouring Thai Tea shelf; MCP E keypress and a mouse hold where the old prompt sat triggered nothing, no notice and no crate. Setting MenuLevel 2 enabled slot 4 at once (slot 5 stayed off); back to 1 disabled it again. 0 game-script errors.
 - Environment: connected `Midnight Food Court [TEST]` Studio (PlaceId 120399989321685 / UniverseId 10772566896 confirmed), single-client desktop Play, Studio sandbox profile, Shop 1 owner at MenuLevel 1 (slots 4–6 locked, 6 stored each). Temporary server QA Scripts + BindableFunctions teleported the player to each shelf and called the real `Inventory.Take`; Stop removed them.

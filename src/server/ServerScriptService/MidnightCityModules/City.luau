@@ -121,8 +121,10 @@ local function move(m,point,speed)
  local cf=flat.Magnitude>.05 and CFrame.lookAt(origin,origin+flat) or root.CFrame
  root.CFrame=cf
  local value=Instance.new("CFrameValue");value.Value=cf
- local connection=value.Changed:Connect(function(v) if root.Parent then root.CFrame=v end end)
  local tween=Tween:Create(value,TweenInfo.new(delta.Magnitude/(speed or 7),Enum.EasingStyle.Linear),{Value=cf.Rotation+point})
+ -- Changed is deferred: a step queued before Recruit cancels must not turn the root after CustomerFlow has
+ -- turned the whole body, or the head/torso keep the old heading for the whole visit.
+ local connection=value.Changed:Connect(function(v) if root.Parent and tween.PlaybackState~=Enum.PlaybackState.Cancelled then root.CFrame=v end end)
  moving[m]=tween;tween:Play();local status=tween.Completed:Wait()
  if moving[m]==tween then moving[m]=nil end
  connection:Disconnect();value:Destroy()

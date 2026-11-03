@@ -1,5 +1,11 @@
 # Change history
 
+## 2026-11-03 — Seated diners no longer face backwards
+- Player feedback: a guest sitting down to eat had their body/legs toward the table but their face on the back of the head.
+- Cause: `City.move` tweens a `CFrameValue` whose `Changed` handler moves only the invisible root. `Changed` is deferred, so a step queued just before `City.Recruit` cancelled the street walk ran after CustomerFlow had already turned the whole model toward the shop, turning the root back alone. From then on every `PivotTo` kept head, face and torso at that angle (up to 180°) while legs/arms are posed absolutely from the root. The client stops posing the citizen once it leaves `Citizens`, so the server pose became visible; it was most noticeable at the table.
+- `City.move` and CustomerFlow `walk` now ignore `Changed` steps from a tween that has been cancelled. A naturally completed tween still applies its final step.
+- Source/runtime only; no profile, scene/model, Save or Publish change.
+
 ## 2026-11-03 — Locked dish shelves can no longer be taken from
 - Player feedback: at the start of a game a player could pick up ingredients from backroom shelves whose dish was still locked.
 - `Inventory.Take` (used by both the shelf prompt and the `TakeStock` remote) now refuses a shelf whose dish `UnlockLevel` is above the shop's `MenuLevel`: "<Dish> is locked. Reach menu level N to use these ingredients." No stock moves.

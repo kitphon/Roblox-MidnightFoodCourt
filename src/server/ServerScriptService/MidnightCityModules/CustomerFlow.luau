@@ -51,8 +51,10 @@ local function walk(m,point)
  local armL,armR=m:FindFirstChild("LeftArm"),m:FindFirstChild("RightArm")
  local handL,handR=m:FindFirstChild("LeftHand"),m:FindFirstChild("RightHand")
  local shoeL,shoeR=m:FindFirstChild("LeftShoe"),m:FindFirstChild("RightShoe")
+ local tween
  local connection=value.Changed:Connect(function(cf)
-  if not m.Parent then return end
+  -- Changed is deferred: ignore a step queued before a newer walk or hand-back cancelled this one.
+  if not m.Parent or tween.PlaybackState==Enum.PlaybackState.Cancelled then return end
   m:PivotTo(cf)
   local swing=math.sin((os.clock()-began)*12)*.28
   local legLCf=cf*CFrame.new(-.45,.75,0)*CFrame.Angles(swing,0,0)
@@ -69,7 +71,7 @@ local function walk(m,point)
   if handR then handR.CFrame=armRCf*CFrame.new(0,-.72,0) end
  end)
  local speed=math.max(1,Catalog.Get("CustomerWalkSpeed",7))*(m:GetAttribute("VisitSpeed") or 1)*(m:GetAttribute("Hurry") or 1)
- local tween=Tween:Create(value,TweenInfo.new(delta.Magnitude/speed,Enum.EasingStyle.Linear),{Value=CFrame.lookAt(point,point+delta.Unit)})
+ tween=Tween:Create(value,TweenInfo.new(delta.Magnitude/speed,Enum.EasingStyle.Linear),{Value=CFrame.lookAt(point,point+delta.Unit)})
  local removed=m.Destroying:Connect(function() tween:Cancel() end)
  activeTweens[m]=tween
  tween:Play();local status=tween.Completed:Wait()
