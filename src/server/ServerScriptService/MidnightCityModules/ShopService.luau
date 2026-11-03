@@ -98,7 +98,7 @@ function Service.SyncLobby(player)
  local state=player:FindFirstChild("MidnightState");local d=Profiles.Get(player)
  if not state or not d then return end
  for k,v in pairs({Phase="Lobby",Time=0,Cash=0,Served=0,Strikes=0,Order="",Held="",Cooking="",CookEnd=0,Combo=0,
- BundleItems="",BundleDone=0,OrderExtra="",Reward=0,Patience=1,Event="",EventLeft=1,EventLevel=1,Coins=d.Coins,Gems=d.Gems,Bank=0,BestShift=d.Stats and d.Stats.BestShift or 0,FastestFive=d.Stats and d.Stats.FastestFive or 0,Members=0,Owner="",ShopId=0,Message="",Prepared="",CustomerStage="Idle",CustomerName="",OrderUnavailable=false,SupplyFood="",SupplyQuantity=0,SupplyMode="",CloseReason="",ShopOpen=false,FrontNoodles=0,BackNoodles=0,FrontRice=0,BackRice=0,FrontTea=0,BackTea=0}) do state:SetAttribute(k,v) end
+ BundleItems="",BundleDone=0,OrderExtra="",Reward=0,Patience=1,Event="",EventLeft=1,EventLevel=1,Coins=d.Coins,Gems=d.Gems,Bank=0,BestShift=d.Stats and d.Stats.BestShift or 0,FastestFive=d.Stats and d.Stats.FastestFive or 0,Members=0,Owner="",ShopId=0,Message="",Prepared="",CustomerStage="Idle",CustomerName="",OrderUnavailable=false,SupplyFood="",SupplyQuantity=0,SupplyMode="",CloseReason="",ShopOpen=false,FrontStation1=0,BackStation1=0,FrontStation2=0,BackStation2=0,FrontStation3=0,BackStation3=0,FrontStation4=0,BackStation4=0,FrontStation5=0,BackStation5=0,FrontStation6=0,BackStation6=0}) do state:SetAttribute(k,v) end
 end
 function Service.SyncPlayer(player)
  local pd=personal(player);local shop=pd and Service.Shops[pd.ShopId]
@@ -579,11 +579,11 @@ end
 -- Built from maintained source so every plot uses the same expanded layout.
 local function buildBackroom(shop)
  local model=shop.Model;local origin=model.ShopFloor.Position
- local stockFront,stockDepth,officeDepth=10,11,14
+ local stockFront,stockDepth,officeDepth=10,13,14
  local dividerZ=stockFront+stockDepth
  local backZ=dividerZ+officeDepth
  local backCenter=(stockFront+backZ)/2
- local rackScale=.95
+ local rackScale=.58
  -- Keep a small gap behind the scaled shelf at the INGREDIENTS divider wall.
  local rackZ=dividerZ-.25-.15-1.85*rackScale
  local function resize(name,size,offset)
@@ -634,12 +634,43 @@ local function buildBackroom(shop)
  sign("OfficeSign","OFFICE",Vector3.new(10,10.4,dividerZ-.35),Color3.fromRGB(255,213,139))
  local lamp=part("OfficeLamp",Vector3.new(5,.2,1),Vector3.new(0,10.8,dividerZ+7),Color3.fromRGB(255,216,164));lamp.Material=Enum.Material.Neon;lamp.CanCollide=false
  local light=Instance.new("PointLight");light.Name="ShopLight";light.Color=lamp.Color;light.Brightness=1.2;light.Range=22;light.Parent=lamp
- local stockLamp=part("StockCeilingLight",Vector3.new(8,.2,1),Vector3.new(-2,10.5,12),Color3.fromRGB(245,238,212));stockLamp.Material=Enum.Material.Neon;stockLamp.CanCollide=false
+ local stockLamp=part("StockCeilingLight",Vector3.new(8,.2,1),Vector3.new(-2,10.5,stockFront+stockDepth/2),Color3.fromRGB(245,238,212));stockLamp.Material=Enum.Material.Neon;stockLamp.CanCollide=false
  local stockLight=Instance.new("PointLight");stockLight.Name="ShopLight";stockLight.Color=stockLamp.Color;stockLight.Brightness=.65;stockLight.Range=18;stockLight.Parent=stockLamp
+ -- The fuse box hangs on the office's left wall so the pantry wall stays free for racks.
+ local fuse=model:FindFirstChild("FuseBox")
+ if fuse then
+  local delta=origin+Vector3.new(-15.14,4.5,dividerZ+4)-fuse.Position
+  fuse.CFrame+=delta
+  -- The invisible FuseBox part only carries the prompt; the breaker panel is its icon model.
+  local icon=model:FindFirstChild("StationIcon_FuseBox")
+  if icon then icon:PivotTo(icon:GetPivot()+delta) end
+ end
  -- Compact ingredient pantry: lower pick bins retain their prompts and server validation.
+ -- L-shaped: racks 1-2 turn to face the room along the left wall, racks 3-6 line the
+ -- divider left of the OFFICE doorway so the path from the kitchen door stays clear.
+ local function rackSpot(i)
+  if i<=2 then return CFrame.new(origin+Vector3.new(-15.5+.15+1.85*rackScale,.5,stockFront+3.6+(i-1)*4.8))*CFrame.Angles(0,-math.pi/2,0) end
+  return CFrame.new(origin+Vector3.new(-10.5+(i-3)*4.5,.5,rackZ))
+ end
  local steel=Color3.fromRGB(84,99,107);local shelf=Color3.fromRGB(150,157,152)
- for i,name in ipairs({"StockNoodles","StockRice","StockTea"}) do
-  local x=-11+(i-1)*7.5
+ local oldNames={"StockNoodles","StockRice","StockTea"}
+ local templateBins,templateIcons={},{}
+ for family,oldName in oldNames do
+  local bin=model:FindFirstChild(oldName);local icon=model:FindFirstChild(oldName.."Icon")
+  if bin then templateBins[family]=bin:Clone();bin.Name="StockStation"..family end
+  if icon then templateIcons[family]=icon:Clone();icon.Name="StockStation"..family.."Icon" end
+ end
+ for i=4,6 do
+  local family=(i-1)%3+1
+  local bin=templateBins[family] and templateBins[family]:Clone()
+  local icon=templateIcons[family] and templateIcons[family]:Clone()
+  if bin then bin.Name="StockStation"..i;bin.Parent=model end
+  if icon then icon.Name="StockStation"..i.."Icon";icon.Parent=model end
+ end
+ for i=1,6 do
+  local name="StockStation"..i
+  -- Each rack is built facing the room at x=0, then moved onto its L-shape spot.
+  local x=0
   local rackPivot=CFrame.new(origin+Vector3.new(x,.5,rackZ))
   rackParent=Instance.new("Model");rackParent.Name=name.."Rack";rackParent.Parent=folder
   rackParent.WorldPivot=rackPivot
@@ -671,10 +702,11 @@ local function buildBackroom(shop)
   end
   for n=1,3 do
    local bx=x+(n-2)*2.15
-   if i==1 then
+   local family=(i-1)%3+1
+   if family==1 then
     local sack=part("RiceFlourSack",Vector3.new(1.7,2,2.1),Vector3.new(bx,4.7,rackZ),Color3.fromRGB(221,207,163));sack.Shape=Enum.PartType.Ball;sack.Material=Enum.Material.Fabric
     part("SackTie",Vector3.new(.65,.25,.65),Vector3.new(bx,5.65,rackZ),Color3.fromRGB(120,94,52))
-   elseif i==2 then
+   elseif family==2 then
     part("ProduceCrate",Vector3.new(1.95,.25,2.5),Vector3.new(bx,3.9,rackZ),Color3.fromRGB(88,123,64)).Material=Enum.Material.Wood
     for _,dz in ipairs({-1.15,1.15}) do part("CrateRim",Vector3.new(1.95,.7,.15),Vector3.new(bx,4.2,rackZ+dz),Color3.fromRGB(88,123,64)).Material=Enum.Material.Wood end
     for a=1,2 do for b=1,3 do
@@ -686,11 +718,19 @@ local function buildBackroom(shop)
    end
   end
   rackParent:ScaleTo(rackScale)
+  local spot=rackSpot(i);local move=spot*rackPivot:Inverse()
+  rackParent:PivotTo(spot)
+  if bin then
+   bin.CFrame=move*bin.CFrame
+   for _,child in bin:GetDescendants() do if child:IsA("BasePart") then child.CFrame=move*child.CFrame end end
+   local icon=model:FindFirstChild(name.."Icon")
+   if icon and icon:IsA("Model") then icon:PivotTo(move*icon:GetPivot()) end
+  end
   rackParent=nil
  end
- -- Small receiving surface leaves the front aisle clear in the compact room.
- part("ReceivingBenchTop",Vector3.new(3,.25,2),Vector3.new(-13,2.7,11.5),Color3.fromRGB(157,165,163)).Material=Enum.Material.Metal
- for _,x in ipairs({-14.2,-11.8}) do part("ReceivingBenchLeg",Vector3.new(.25,2.1,1.6),Vector3.new(x,1.6,11.5),steel).Material=Enum.Material.Metal end
+ -- Small receiving surface against the kitchen wall, clear of the left-wall racks.
+ part("ReceivingBenchTop",Vector3.new(3,.25,2),Vector3.new(-8,2.7,11.5),Color3.fromRGB(157,165,163)).Material=Enum.Material.Metal
+ for _,x in ipairs({-9.2,-6.8}) do part("ReceivingBenchLeg",Vector3.new(.25,2.1,1.6),Vector3.new(x,1.6,11.5),steel).Material=Enum.Material.Metal end
  -- Office furniture is kept away from the doorway and central access aisle.
  local cabinet=part("FilingCabinet",Vector3.new(3.2,4.8,2.2),Vector3.new(-13,2.9,backZ-4),Color3.fromRGB(99,112,117));cabinet.Material=Enum.Material.Metal
  for y=1.7,4.1,1.2 do
@@ -1339,6 +1379,11 @@ function Service.Start()
        elseif Inventory.Available(s,s.Order)<=0 and not mealInProgress(s,s.Order) then Service.CloseShop(s.Owner,"OUT OF STOCK") end
       end
       if s.Phase=="Playing" and not Experience.Training(s) and d.Workers.Waiter and s.Prepared~="" and now-s.WaiterAt>=Catalog.Get("WorkerWaiterSeconds") then local dish=s.Prepared;s.Prepared="";s.WaiterAt=now;tryServe(s,nil,dish) end
+      if s.Phase=="Playing" and d.Workers.Stocker and now-(s.StockerAt or 0)>=Catalog.Get("WorkerStockerSeconds") then
+       s.StockerAt=now
+       local moved,food=Inventory.AutoRefill(s,3)
+       if moved then s.StockerFood=food;s.StockerActiveUntil=now+2.5;cue(s,"Ready") end
+      end
      end
      Service.Sync(s)
     end

@@ -203,13 +203,18 @@ Run.RenderStepped:Connect(function()
  -- On touch the KITCHEN button sits bottom-right, so the guide keeps the left edge instead of following it.
  local guideX=kitchenButton and not UIS.TouchEnabled and (kitchenButton.AbsolutePosition.X-root.AbsolutePosition.X)/sideScale or leftEdge
  local guideY=(buttonTop-16-root.AbsolutePosition.Y)/sideScale-guide.Size.Y.Offset*guideScale
+ -- Landscape touch: share the HUD task card's bottom line (canvas y 618) so both have the same bottom margin.
+ if UIS.TouchEnabled and size.X>=size.Y then guideY=618-guide.Size.Y.Offset*guideScale end
  guide.Position=UDim2.fromOffset(guideX,guideY)
  -- Short landscape screens (phones): if the guide would cover the READY / IN BACK stock card, sit beside it instead.
- -- Uses the 960x640 canvas both HUD layers share (MidnightCityHUD: StockCard at leftEdge,325, 148x134 scaled .9),
+ -- Uses the 960x640 canvas both HUD layers share (StockCard Position/Size x its SideCardScale),
  -- because AbsolutePosition across ScreenGuis is unreliable under device emulation.
   local stockCard=hud and hud:FindFirstChild("StockCard",true)
- if stockCard and stockCard.Visible and guideY<325+134*.9+8/sideScale then
-  guide.Position=UDim2.fromOffset(leftEdge+148*.9+12/sideScale,guideY)
+ if stockCard and stockCard.Visible then
+  local cardScale=stockCard:FindFirstChild("SideCardScale");local f=cardScale and cardScale.Scale or .9
+  if guideY<stockCard.Position.Y.Offset+stockCard.Size.Y.Offset*f+8/sideScale then
+   guide.Position=UDim2.fromOffset(stockCard.Position.X.Offset+stockCard.Size.X.Offset*f+12/sideScale,guideY)
+  end
  end
  if UIS.TouchEnabled then
   local portrait=size.X<size.Y
@@ -227,12 +232,16 @@ Run.RenderStepped:Connect(function()
      carryingWidth=148*.9*.9
      carryingHeight=190*.9*.9
     else
-     local canvasX=(size.X-960*sideScale)/2
-     local canvasY=(size.Y-640*sideScale)/2
-     carryingX=canvasX+(960-leftEdge-148*.9)*sideScale
-     carryingY=canvasY+118*sideScale
-     carryingWidth=148*.9*sideScale
-     carryingHeight=190*.9*sideScale
+     -- Read the CarryingCard's own canvas Position/Size so the button follows any HUD margin change.
+     local carrying=hud and hud:FindFirstChild("CarryingCard",true)
+     local cardScale=carrying and carrying:FindFirstChild("SideCardScale");local f=cardScale and cardScale.Scale or .9
+     local area=management.AbsoluteSize
+     local canvasX=(area.X-960*sideScale)/2
+     local canvasY=(area.Y-640*sideScale)/2
+     carryingX=canvasX+(carrying and carrying.Position.X.Offset or 960-leftEdge-148*f)*sideScale
+     carryingY=canvasY+(carrying and carrying.Position.Y.Offset or 118)*sideScale
+     carryingWidth=(carrying and carrying.Size.X.Offset or 148)*f*sideScale
+     carryingHeight=(carrying and carrying.Size.Y.Offset or 190)*f*sideScale
     end
     kitchenButton.AnchorPoint=Vector2.zero
     kitchenButton.Position=UDim2.fromOffset(carryingX,carryingY+carryingHeight+8)
@@ -284,7 +293,10 @@ Run.RenderStepped:Connect(function()
  cooking.Visible=food~="" and state:GetAttribute("Phase")=="Playing"
  if cooking.Visible then
   local duration=state:GetAttribute("CookDuration") or 4;local ending=state:GetAttribute("CookEnd") or now
-  local fraction=math.clamp(1-(ending-now)/duration,0,1)
+  local progress=math.clamp(1-(ending-now)/duration,0,1)
+  -- One complete out-and-back sweep gives players time to read the target instead
+  -- of losing the only attempt while the timing card is still appearing.
+  local fraction=1-math.abs(1-2*progress)
   visibleCookingPhase=fraction
   marker.Position=UDim2.fromScale(fraction,0);zone.Position=UDim2.fromScale((state:GetAttribute("SkillTarget") or .65)-.075,0)
   local action=recipe and (recipe.Shape=="Cup" or recipe.Shape=="Mug" or recipe.Shape=="Soda") and "POUR" or recipe and recipe.Shape=="Burger" and "FLIP" or "TOSS"
@@ -303,16 +315,17 @@ Run.RenderStepped:Connect(function()
  elseif lastMotion and lastMotion.Parent then lastMotion.Transform=CFrame.identity;lastMotion=nil end
  local phase=state:GetAttribute("Phase");local step=state:GetAttribute("TutorialStep") or 1
  -- One-time refill lesson: shown the first time the active order's front stock is empty while the backroom has more.
- local order=state:GetAttribute("Order") or "";local kitSlot=Recipes.Slot(order)
+ local order=state:GetAttribute("Order") or "";local stockSlot=Recipes.CookingSlot(order)
  local carryingRefill=(state:GetAttribute("SupplyFood") or "")~="" and state:GetAttribute("SupplyMode")~="Delivery"
- local refillLesson=shop~=nil and phase=="Playing" and kitSlot~=nil and not state:GetAttribute("RefillTaught") and (state:GetAttribute("Event") or "")==""
-  and (carryingRefill or (state:GetAttribute("OrderUnavailable") and (state:GetAttribute("Back"..({"Noodles","Rice","Tea"})[kitSlot]) or 0)>0))
+ local refillLesson=shop~=nil and phase=="Playing" and stockSlot~=nil and not state:GetAttribute("RefillTaught") and (state:GetAttribute("Event") or "")==""
+  and (carryingRefill or (state:GetAttribute("OrderUnavailable") and (state:GetAttribute("BackStation"..stockSlot) or 0)>0))
  -- One-time restock lesson for the owner: shown when a kit has no front or backroom stock left, until the first mall delivery.
- local kitKeys={"Noodles","Rice","Tea"};local emptyKit
+ local emptyKit
  local supplyMode=state:GetAttribute("SupplyMode") or ""
- local carriedKit=supplyMode=="Backroom" and Recipes.Slot(state:GetAttribute("SupplyFood") or "") or nil
- for slot,key in kitKeys do
-  if slot~=carriedKit and (state:GetAttribute("Front"..key) or 0)+(state:GetAttribute("Back"..key) or 0)<=0 then emptyKit=slot;break end
+ local carriedKit=supplyMode=="Backroom" and tonumber((state:GetAttribute("SupplyFood") or ""):match("^STATION_(%d)$")) or nil
+ local unlockedMenu=shop and Recipes.MenuForModel(shop,shop:GetAttribute("AppliedStyleTheme") or "") or {}
+ for slot in unlockedMenu do
+  if slot~=carriedKit and (state:GetAttribute("FrontStation"..slot) or 0)+(state:GetAttribute("BackStation"..slot) or 0)<=0 then emptyKit=slot;break end
  end
  local restockLesson=shop~=nil and not refillLesson and player:GetAttribute("Role")=="Owner" and not state:GetAttribute("RestockTaught")
   and (state:GetAttribute("Event") or "")=="" and (emptyKit~=nil or supplyMode=="Delivery")
@@ -320,29 +333,29 @@ Run.RenderStepped:Connect(function()
  guide.SkipTraining.Visible=not refillLesson and not restockLesson
  local target="";local worldTarget
  if restockLesson then
-  local kitName=({"Prep","Kitchen","Drink"})[emptyKit or 1].." kit"
+  local menu=shop and Recipes.FullMenuForModel(shop,shop:GetAttribute("AppliedStyleTheme") or "") or {}
+  local emptyRecipe=Recipes.Get(menu[emptyKit or 1]);local kitName=(emptyRecipe and emptyRecipe.Name or "dish").." ingredients"
   local checkout=workspace:FindFirstChild("MidnightCity") and workspace.MidnightCity:FindFirstChild("SuppliesCheckout",true)
   local root=player.Character and player.Character:FindFirstChild("HumanoidRootPart")
   local atMall=checkout and root and (root.Position-checkout.Position).Magnitude<40
   if supplyMode=="Delivery" then
    guideTitle.Text="NEW • BUY SUPPLIES 3 / 3";guideText.Text="Take the BUS back to your kitchen, then interact with any glowing backroom shelf to store the crates."
-   target=({"StockNoodles","StockRice","StockTea"})[emptyKit or 1]
+   target="StockStation"..(emptyKit or 1)
   elseif atMall then
-   guideTitle.Text="NEW • BUY SUPPLIES 2 / 3";guideText.Text="Interact with the glowing supply counter and buy "..kitName.." crates with your Cash."
+   guideTitle.Text="NEW • BUY SUPPLIES 2 / 3";guideText.Text="Interact with the glowing supply counter and buy "..kitName.." with your Cash."
    worldTarget=checkout
   else
-   guideTitle.Text="NEW • BUY SUPPLIES 1 / 3";guideText.Text=kitName.."s ran out! Ingredients come from the MALL. Take the BUS at the glowing stop by your kitchen."
+   guideTitle.Text="NEW • BUY SUPPLIES 1 / 3";guideText.Text=kitName.." ran out! Ingredients come from the MALL. Take the BUS at the glowing stop by your kitchen."
    local stops=workspace:FindFirstChild("MidnightCity") and workspace.MidnightCity:FindFirstChild("BusStops")
    worldTarget=stops and stops:FindFirstChild("Shop"..tostring(player:GetAttribute("ShopId")))
   end
  elseif refillLesson then
-  local letter=string.char(64+(Recipes.CookingSlot(order) or kitSlot))
   if carryingRefill then
-   guideTitle.Text="NEW • REFILL 2 / 2";guideText.Text="Carry the crate to STATION "..letter.." and interact to refill. Your guest waits while you refill."
+   guideTitle.Text="NEW • REFILL 2 / 2";guideText.Text="Carry the crate to the "..((Recipes.Get(order) and Recipes.Get(order).Name) or "matching").." cooking station and interact to refill. Your guest waits while you refill."
    target=Recipes.Station(order) or ""
   else
    guideTitle.Text="NEW • REFILL 1 / 2";guideText.Text="Front stock is empty! Take a crate from the glowing shelf in the backroom. Your guest waits while you refill."
-   target=({"StockNoodles","StockRice","StockTea"})[kitSlot]
+   target="StockStation"..stockSlot
   end
  elseif guide.Visible then
   guideTitle.Text=steps[step][1];guideText.Text=steps[step][2];target=steps[step][3]
@@ -463,6 +476,41 @@ task.spawn(function()
    for p,v in r.parts do if p.Parent then
     local lift=(v.group=="LeftLeg" or v.group=="RightLeg") and 0 or breath+bob
     p.CFrame=cf*CFrame.new(0,lift,0)*(transforms[v.group] or CFrame.identity)*v.rest
+   end end
+  end
+ end)
+end)
+-- Shop employees use an invisible authoritative root like town citizens. Smooth
+-- their visible parts locally so the quarter-second shop simulation tick is not visible.
+task.spawn(function()
+ local shops=workspace:WaitForChild("MidnightShops")
+ local tracked={}
+ local function track(model)
+  if not model:IsA("Model") or tracked[model] or not model.Parent or model.Parent.Name~="Employees" then return end
+  tracked[model]={visualCf=nil,parts={}}
+ end
+ for _,v in shops:GetDescendants() do if v:IsA("Model") and v.Parent and v.Parent.Name=="Employees" then track(v) end end
+ shops.DescendantAdded:Connect(track)
+ shops.DescendantRemoving:Connect(function(v) tracked[v]=nil end)
+ Run.RenderStepped:Connect(function(dt)
+  local camera=workspace.CurrentCamera;if not camera then return end
+  local follow=1-math.exp(-16*dt)
+  for model,r in tracked do
+   local root=model.PrimaryPart
+   if not model.Parent or not root then continue end
+   local target=root.CFrame
+   if (camera.CFrame.Position-target.Position).Magnitude>100 then r.visualCf=target else r.visualCf=(r.visualCf or target):Lerp(target,follow) end
+   table.clear(r.parts)
+   for _,p in model:GetDescendants() do
+    local rest=p:IsA("BasePart") and p:GetAttribute("WorkerRest")
+    if rest then r.parts[p]={rest=rest,group=p:GetAttribute("WorkerGroup")} end
+   end
+   local moving=model:GetAttribute("Activity")=="Walking"
+   local swing=moving and math.sin(os.clock()*12)*.45 or 0
+   for p,v in r.parts do if p.Parent then
+    local angle=v.group=="LeftLeg" and -swing or v.group=="RightLeg" and swing or v.group=="LeftArm" and swing or v.group=="RightArm" and -swing or 0
+    local pivot=CFrame.new(v.rest.Position)
+    p.CFrame=r.visualCf*pivot*(angle~=0 and CFrame.Angles(angle,0,0) or CFrame.identity)*pivot:Inverse()*v.rest
    end end
   end
  end)

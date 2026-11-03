@@ -170,7 +170,8 @@ function E.Skill(player,clientPhase)
  local root=player.Character and player.Character:FindFirstChild("HumanoidRootPart")
  if not station or not root or (root.Position-station.Position).Magnitude>10 then return false,"Stay at your cooking station" end
  pd.SkillHit=true
- local phase=(now-started)/pd.CookDuration
+ local progress=math.clamp((now-started)/pd.CookDuration,0,1)
+ local phase=1-math.abs(1-2*progress)
  -- Score the marker position the player actually saw, while rejecting stale/spoofed reports.
  local reported=tonumber(clientPhase)
  if reported and reported>=0 and reported<=1 and math.abs(reported-phase)<=.12 then phase=reported end
@@ -303,12 +304,12 @@ function E.Command(player,action,id)
   return Profiles.Mutate(player,function(d) d.Shop.FeatureSlot=slot;return true,slot==0 and "House special removed" or "House special updated. +15% value for this dish." end)
  end
  if action=="CrewPing" then
-  local options={Stock={"Need ingredients!","StockNoodles"},Ready={"Meal ready — pick up and serve!",""},Help={"Help at the counter!","Serve"}}
+  local options={Stock={"Need ingredients!","StockStation1"},Ready={"Meal ready — pick up and serve!",""},Help={"Help at the counter!","Serve"}}
   local option=options[id];if not option then return false,"Choose Stock, Ready or Help" end
   if os.clock()-(E.PingAt[player] or -10)<4 then return false,"Wait before sending another signal" end
   E.PingAt[player]=os.clock()
   local station=option[2]
-  if id=="Stock" then station=Recipes.Station(shop.Order) or "NoodleStation"
+  if id=="Stock" then station="StockStation"..(Recipes.CookingSlot(shop.Order) or 1)
   elseif id=="Ready" then if shop.Prepared=="" and pd.Held=="" then return false,"No meal ready to signal" end;station=Recipes.Station(shop.Prepared~="" and shop.Prepared or pd.Held) or "Serve" end
   E.Pings[shop]={Message=player.DisplayName..": "..option[1],Station=station,Expires=workspace:GetServerTimeNow()+6}
   for member in pairs(shop.Members) do RS.MidnightFeedback:FireClient(member,"CrewSignal") end

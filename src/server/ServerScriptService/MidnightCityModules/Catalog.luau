@@ -28,12 +28,14 @@ Catalog.Upgrades={
  {Id="Kitchen",Name="Kitchen",Price=250,Max=3,Description="Cook faster at each level"},
  {Id="Service",Name="Service",Price=200,Max=3,Description="More patient customers"},
  {Id="Decor",Name="Decor",Price=220,Max=3,Description="Higher earnings per order"},
- {Id="Space",Name="Dining Area",Price=300,Max=3,Description="Expand the shop with more seating and a larger covered floor"}
+ {Id="Space",Name="Dining Area",Price=300,Max=3,Description="Expand the shop with more seating and a larger covered floor"},
+ {Id="Stock",Name="Stock Storage",Price=240,Max=3,Description="Hold +3 refills for every dish and get +2 refills in every mall crate per level"}
 }
 Catalog.Workers={
  {Id="Chef",Name="NPC Chef",Price=300,Description="Cooks the correct dish every 9 seconds"},
  {Id="Waiter",Name="NPC Waiter",Price=250,Description="Serves prepared dishes every 6 seconds"},
- {Id="Technician",Name="NPC Technician",Price=350,Description="Clears disturbances after 8 seconds"}
+ {Id="Technician",Name="NPC Technician",Price=350,Description="Clears disturbances after 8 seconds"},
+ {Id="Stocker",Name="NPC Stocker",Price=400,Description="Moves up to 3 kits from the backroom to the lowest station every 8 seconds"}
 }
 Catalog.Products={
  {Id="gems_100",Name="100 Gems",Gems=100,ProductId=0},
@@ -46,7 +48,7 @@ Catalog.Premium={
  {Id="premium_neon",Name="Neon District",Kind="Theme",Gems=100,Color={64,38,118},Description="Violet theme with electric blue lamps"},
  {Id="premium_chef",Name="Executive Chef",Kind="Uniform",Gems=80,Color={42,39,35},Description="Black and gold chef uniform"}
 }
-Catalog.Defaults={StarterCoins=500,StarterBank=100,ShiftSeconds=300,CookSeconds=3,OrderSeconds=40,ServeReward=35,EventInterval=45,EventIntervalMinimum=30,EventIntervalLevelStep=4,EventSeconds=20,EventScareMax=5,FriendLeaderboardLimit=20,WorkerChefSeconds=9,WorkerWaiterSeconds=6,WorkerTechSeconds=8,CityEventSeconds=90,CityNightHour=23}
+Catalog.Defaults={StarterCoins=500,StarterBank=100,ShiftSeconds=300,CookSeconds=3,OrderSeconds=40,ServeReward=35,EventInterval=45,EventIntervalMinimum=30,EventIntervalLevelStep=4,EventSeconds=20,EventScareMax=5,FriendLeaderboardLimit=20,WorkerChefSeconds=9,WorkerWaiterSeconds=6,WorkerTechSeconds=8,WorkerStockerSeconds=8,CityEventSeconds=90,CityNightHour=23,CustomerRevisitSeconds=240}
 local snapshot
 local cached={}
 local watched={}

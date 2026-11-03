@@ -21,12 +21,13 @@ local function visual(player)
  local job=C.Jobs[player];local root=char:FindFirstChild("HumanoidRootPart")
  if not job or not root then return end
  local f=Inventory.Find(job.Food)
+ local shop=C.Service and C.Service.Shops[job.ShopId]
  local box=Instance.new("Part");box.Name="CourierCrate";box.Size=Vector3.new(1.8,1.45,1.35);box.Color=Color3.fromRGB(96,140,170);box.Material=Enum.Material.WoodPlanks
  box.CanCollide=false;box.CanQuery=false;box.Massless=true;box.CFrame=root.CFrame*CFrame.new(0,-.15,-1.7);box.Parent=char
  local w=Instance.new("WeldConstraint");w.Part0=root;w.Part1=box;w.Parent=box
  local g=Instance.new("SurfaceGui");g.Face=Enum.NormalId.Front;g.CanvasSize=Vector2.new(320,200);g.Parent=box
  local t=Instance.new("TextLabel");t.Size=UDim2.fromScale(1,1);t.BackgroundColor3=Color3.fromRGB(unpack(f.Color));t.TextScaled=true;t.Font=Enum.Font.GothamBold
- t.TextColor3=Color3.fromRGB(26,37,42);t.Text="COURIER\n"..string.upper(f.Name);t.Parent=g
+ t.TextColor3=Color3.fromRGB(26,37,42);t.Text="COURIER\n"..string.upper(Inventory.Name(shop,job.Food));t.Parent=g
 end
 local function setJob(player,job)
  C.Jobs[player]=job
@@ -39,7 +40,7 @@ local function pickTarget(player)
  for _,shop in C.Service.Shops do
   if shop.Owner and shop.Owner~=player then
    local stock=Inventory.Data(shop)
-   if stock then for _,f in Inventory.Foods do
+   if stock then for _,f in Inventory.ActiveFoods(shop) do
     local n=stock.Back[f.Id] or 0
     if not bestCount or n<bestCount or (n==bestCount and math.random()<.5) then best,bestFood,bestCount=shop,f,n end
    end end
@@ -56,7 +57,7 @@ function C.Take(player)
  local shop,f=pickTarget(player)
  if not shop then return false,"No kitchens need deliveries right now" end
  setJob(player,{ShopId=shop.Id,Owner=shop.Owner,Food=f.Id,Quantity=quantity()})
- return true,"Deliver "..f.Name.." to "..shop.Owner.DisplayName.."'s backroom bin (Kitchen "..shop.Id..") for "..reward().." Coins"
+ return true,"Deliver "..Inventory.Name(shop,f.Id).." ingredients to "..shop.Owner.DisplayName.."'s backroom (Kitchen "..shop.Id..") for "..reward().." Coins"
 end
 function C.Cancel(player,reason)
  if not C.Jobs[player] then return false,"No courier job" end
@@ -76,7 +77,7 @@ function C.Deliver(player,shop,food)
  setJob(player,nil);C.Cooldown[player]=os.clock()+5
  task.spawn(Quests.Track,player,{Deliveries=1})
  notice(player,"Delivery complete! +"..reward().." Coins")
- for member in pairs(shop.Members) do notice(member,"Courier "..player.DisplayName.." delivered "..job.Quantity.." "..f.Name.." to your backroom") end
+ for member in pairs(shop.Members) do notice(member,"Courier "..player.DisplayName.." delivered "..job.Quantity.." "..Inventory.Name(shop,food).." ingredients to your backroom") end
  RS.MidnightFeedback:FireClient(player,"Ready")
  C.Service.Sync(shop);C.Service.SyncPlayer(player)
 end
@@ -84,7 +85,7 @@ function C.Snapshot(player)
  local pd=C.Service.PlayerData[player];local job=C.Jobs[player]
  local shop=job and C.Service.Shops[job.ShopId];local f=job and Inventory.Find(job.Food)
  return {Eligible=pd~=nil and pd.ShopId==0,Active=job~=nil,ShopId=job and job.ShopId or 0,Owner=shop and shop.Owner and shop.Owner.DisplayName or "",
-  Food=f and f.Name or "",Quantity=quantity(),Reward=reward(),NearMall=near(player,checkout(),16) or false}
+  Food=f and Inventory.Name(shop,job.Food) or "",Quantity=quantity(),Reward=reward(),NearMall=near(player,checkout(),16) or false}
 end
 function C.Start(service)
  C.Service=service

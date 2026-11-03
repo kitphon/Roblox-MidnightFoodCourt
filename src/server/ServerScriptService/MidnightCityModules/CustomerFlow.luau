@@ -443,7 +443,7 @@ function Flow.Depart(shop,food,onExit)
  task.spawn(function()
   if not walk(m,stand.Position+outward*4) then return end
   if shop.DepartureSerial~=ticket or shop.Customer~=m then return end
-  -- Back on the sidewalk the citizen resumes their routine; the next guest is already waiting nearby.
+  -- The guest carries the meal off into their own evening; City keeps them from being recruited again soon.
   shop.Customer=nil;shop.CustomerStage="Idle";shop.CustomerName=""
   letGo(m)
   task.wait(Catalog.Get("CustomerSpacingSeconds",.5)*(shop.RushUntil and shop.RushUntil>workspace:GetServerTimeNow() and .5 or 1))

@@ -1,6 +1,5 @@
 
 local Players=game:GetService("Players")
-local Tween=game:GetService("TweenService")
 local Profiles=require(script.Parent.Profiles)
 local Catalog=require(script.Parent.Catalog)
 local RS=game:GetService("ReplicatedStorage")
@@ -9,14 +8,20 @@ local City=require(script.Parent.City)
 local Transit={Trips={},Stops={},Serial=0}
 local cars={}
 local EAST_LANE,WEST_LANE,ROAD_Y=-40.5,-29.5,1.16
--- A car within a few studs ahead of a shuttle (used to let it yield; cars always stop for shuttles).
-local function carAhead(pos,dir)
+local SHUTTLE_ACCEL,SHUTTLE_BRAKE,SHUTTLE_CLEARANCE=14,22,10
+-- Return the bumper-to-bumper gap to the nearest car in the shuttle's lane. Ambient cars already
+-- yield to shuttles behind them; this lets a shuttle smoothly match a slower car instead of repeatedly
+-- pausing and resuming its tween.
+local function carGapAhead(pos,dir)
+ local gap=math.huge
  for _,car in cars do
   local rel=car.Root.Position-pos;rel=Vector3.new(rel.X,0,rel.Z)
   local ahead=rel:Dot(dir)
-  if ahead>0 and ahead<16 and (rel-dir*ahead).Magnitude<5.5 then return true end
+  if ahead>0 and (rel-dir*ahead).Magnitude<5.5 then
+   gap=math.min(gap,ahead-6-car.Length/2)
+  end
  end
- return false
+ return gap
 end
 local function closest(player)
  local root=player.Character and player.Character:FindFirstChild("HumanoidRootPart");if not root then return end
@@ -26,8 +31,23 @@ local function closest(player)
 end
 function Transit.Snapshot(player)
  local current,distance=closest(player);local list={}
- for _,id in ipairs({"Shop1","Shop2","Shop3","Shop4","Mall"}) do local s=Transit.Stops[id];if s then table.insert(list,{Id=id,Name=s.Name}) end end
+ for _,id in ipairs({"Mall","Shop1","Shop2","Shop3","Shop4"}) do local s=Transit.Stops[id];if s then table.insert(list,{Id=id,Name=s.Name}) end end
  return {Stops=list,Nearest=current and current.Id or "",AtStop=distance and distance<=13 or false,Fare=Catalog.Get("BusFare",5),Riding=player:GetAttribute("InTransit")==true}
+end
+local function dressMallStop(pad)
+ local old=pad:FindFirstChild("MallStopLight");if old then old:Destroy() end
+ local model=Instance.new("Model");model.Name="MallStopLight";model.Parent=pad
+ local base=pad.Position+Vector3.new(5,0,0)
+ local function part(name,size,pos,color,material)
+  local p=Instance.new("Part");p.Name=name;p.Size=size;p.Position=pos;p.Color=color;p.Material=material or Enum.Material.Metal;p.Anchored=true;p.CanCollide=false;p.CanTouch=false;p.CanQuery=false;p.Parent=model;return p
+ end
+ part("Base",Vector3.new(1.4,.25,1.4),base+Vector3.new(0,.15,0),Color3.fromRGB(35,47,58))
+ part("Post",Vector3.new(.3,8,.3),base+Vector3.new(0,4.2,0),Color3.fromRGB(42,61,72))
+ local lamp=part("Lamp",Vector3.new(2.6,.45,1.2),base+Vector3.new(-.9,8.15,0),Color3.fromRGB(255,220,151),Enum.Material.Neon)
+ local light=Instance.new("PointLight");light.Name="BusStopGlow";light.Color=Color3.fromRGB(255,220,165);light.Brightness=2.4;light.Range=20;light.Shadows=true;light.Parent=lamp
+ local sign=part("Sign",Vector3.new(.18,2.2,4),base+Vector3.new(0,5.9,0),Color3.fromRGB(43,70,82))
+ local gui=Instance.new("SurfaceGui");gui.Face=Enum.NormalId.Right;gui.CanvasSize=Vector2.new(420,220);gui.LightInfluence=0;gui.Parent=sign
+ local text=Instance.new("TextLabel");text.Size=UDim2.fromScale(1,1);text.BackgroundColor3=Color3.fromRGB(28,45,57);text.BackgroundTransparency=.08;text.Text="BUS • MALL\nSUPPLIES";text.TextColor3=Color3.fromRGB(166,242,208);text.TextScaled=true;text.Font=Enum.Font.BuilderSansBold;text.Parent=gui
 end
 local function makeBus(origin,id)
  local m=Instance.new("Model");m.Name="Shuttle_"..id;m.Parent=workspace.MidnightCity
@@ -59,29 +79,34 @@ local function release(passenger,stop)
  if hum.Parent then hum.PlatformStand=passenger.PlatformStand end
  if p.Character==char and char.Parent and hum.Health>0 then char:PivotTo(stop.Pad.CFrame*CFrame.new((passenger.Index-2)*1.2,3,0)) end
 end
-local function drive(trip,point)
+local function drive(trip,point,stopAtEnd)
  local from=trip.Model:GetPivot().Position;local delta=point-from;if delta.Magnitude<.05 then return end
- local start=CFrame.lookAt(from,point);trip.Model:PivotTo(start)
- local v=Instance.new("CFrameValue");v.Value=start
- local connection=v.Changed:Connect(function(cf)
-  if not trip.Model.Parent then return end
+ local direction=delta.Unit
+ local flat=Vector3.new(direction.X,0,direction.Z)
+ if flat.Magnitude>.01 then flat=flat.Unit else flat=direction end
+ local travelled=0
+ local speed=trip.Speed or 10
+ local cruise=math.max(10,Catalog.Get("BusSpeed",45))
+ trip.Model:PivotTo(CFrame.lookAt(from,from+direction))
+ while trip.Model.Parent and travelled<delta.Magnitude do
+  local dt=Run.Heartbeat:Wait()
+  local remaining=delta.Magnitude-travelled
+  local trafficGap=carGapAhead(from+direction*travelled,flat)
+  local desired=cruise
+  if trafficGap<math.huge then
+   desired=math.min(desired,math.sqrt(2*SHUTTLE_BRAKE*math.max(0,trafficGap-SHUTTLE_CLEARANCE)))
+  end
+  if stopAtEnd then desired=math.min(desired,math.sqrt(2*SHUTTLE_BRAKE*remaining)) end
+  if speed>desired then speed=math.max(desired,speed-SHUTTLE_BRAKE*dt) else speed=math.min(desired,speed+SHUTTLE_ACCEL*dt) end
+  travelled=math.min(delta.Magnitude,travelled+speed*dt)
+  local pos=from+direction*travelled
+  local cf=CFrame.lookAt(pos,pos+direction)
   trip.Model:PivotTo(cf)
   for _,passenger in ipairs(trip.Passengers) do
    if passenger.Player.Character==passenger.Character and passenger.Root.Parent and passenger.Humanoid.Health>0 then passenger.Character:PivotTo(cf*offset(passenger.Index)) end
   end
- end)
- local speed=math.max(10,Catalog.Get("BusSpeed",45))
- local tween=Tween:Create(v,TweenInfo.new(delta.Magnitude/speed,Enum.EasingStyle.Linear),{Value=CFrame.lookAt(point,point+delta.Unit)})
- tween:Play()
- -- Hold behind traffic for a moment instead of driving through a car; never longer than a few seconds.
- local flat=Vector3.new(delta.X,0,delta.Z).Unit;local held=0
- while tween.PlaybackState==Enum.PlaybackState.Playing or tween.PlaybackState==Enum.PlaybackState.Paused do
-  if held<6 and carAhead(trip.Model:GetPivot().Position,flat) then
-   if tween.PlaybackState==Enum.PlaybackState.Playing then tween:Pause() end;held+=.1
-  elseif tween.PlaybackState==Enum.PlaybackState.Paused then tween:Play() end
-  task.wait(.1)
  end
- connection:Disconnect();v:Destroy()
+ trip.Speed=stopAtEnd and 0 or speed
 end
 local function run(trip)
  task.wait(2.5);trip.Boarding=false
@@ -98,7 +123,7 @@ local function run(trip)
   elseif to.Road.X>x+20 then
    drive(trip,Vector3.new(x+12,1.18,EAST_LANE));drive(trip,Vector3.new(to.Road.X-12,1.18,EAST_LANE))
   end
-  drive(trip,to.Road)
+  drive(trip,to.Road,true)
  end)
  for _,passenger in ipairs(trip.Passengers) do
   release(passenger,ok and trip.To or trip.From)
@@ -296,6 +321,7 @@ function Transit.Start()
  for _,pad in ipairs(workspace.MidnightCity.BusStops:GetChildren()) do
   local stop={Id=pad.Name,Name=pad:GetAttribute("StopName"),Pad=pad,Road=pad:GetAttribute("RoadPosition")}
   Transit.Stops[stop.Id]=stop
+  if stop.Id=="Mall" then dressMallStop(pad) end
   pad.Ride.Triggered:Connect(function(player)
    local current,d=closest(player)
    if current==stop and d<=13 then RS.MidnightNetwork.OpenPanel:FireClient(player,"Travel") end

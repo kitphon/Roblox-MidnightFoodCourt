@@ -30,7 +30,7 @@ function Meals.Update(shop)
   if prompt then
    prompt.Enabled=unlocked
    prompt.ActionText=food==id and "Pick up meal" or "Cook"
-   prompt.ObjectText=string.char(64+slot).." / "..(unlocked and recipe.Name or "Locked • Lv. "..(recipe and recipe.UnlockLevel or 1))
+   prompt.ObjectText=unlocked and recipe.Name or ("Locked • Lv. "..(recipe and recipe.UnlockLevel or 1))
   end
  end
  local group=shop.Model:FindFirstChild("ShopStyle")

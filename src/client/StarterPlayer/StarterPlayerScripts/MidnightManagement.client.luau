@@ -315,14 +315,15 @@ renderMall=function()
  local limit=stock.TripLimit or 1
  local room=math.max(0,limit-carried)
  mallFunds.Text="$"..snapshot.Bank.."    •    Carrying "..carried.." of "..limit.." crates"
- mallHint.Text="1 crate = "..stock.Quantity.." kits • $"..stock.Price.." each. Buy as many kinds as you need, then deliver them to any backroom shelf."
+ mallHint.Text="1 crate = "..stock.Quantity.." refills • $"..stock.Price.." each. Every dish has separate stock; deliver purchases to any backroom shelf."
  for i,food in ipairs(stock.Foods) do
-  local f=card(food.Name,"Food"..food.Key,Color3.fromRGB(unpack(food.Color)));f.LayoutOrder=i
-  local levels=label(f,"Backroom "..tostring(stock.Back[food.Id] or 0).." • Front "..tostring(stock.Front[food.Id] or 0).." of "..stock.Capacity,textX,phone and 28 or 36,cell-textX-14,phone and 16 or 18,12,C.muted)
+  local family=({"Noodles","Rice","Tea"})[(food.Index-1)%3+1]
+  local f=card(food.Name,"Food"..family,Color3.fromRGB(unpack(food.Color)));f.LayoutOrder=i
+  local levels=label(f,food.Unlocked and ("Backroom "..tostring(stock.Back[food.Id] or 0).." • Ready "..tostring(stock.Front[food.Id] or 0).." of "..stock.Capacity) or ("Unlocks at Level "..food.UnlockLevel),textX,phone and 28 or 36,cell-textX-14,phone and 16 or 18,12,C.muted)
   if phone then fit(levels,12) end
   local lines={}
   for _,dish in (stock.Dishes and stock.Dishes[food.Id]) or {} do
-   table.insert(lines,dish.Unlocked and ("Station "..dish.Station.." • "..dish.Name) or ("Lv. "..dish.Level.." • "..dish.Name))
+   table.insert(lines,dish.Unlocked and (dish.Name.." has its own stock") or ("Lv. "..dish.Level.." • "..dish.Name))
   end
   local used=label(f,"For: "..(#lines>0 and table.concat(lines,"\n       ") or "—"),14,bodyY,cell-28,qtyY-bodyY-6,13,C.white);used.TextYAlignment=Enum.TextYAlignment.Top
   if phone then fit(used,12) end
@@ -332,7 +333,8 @@ renderMall=function()
   local plus=button(f,"+",cell-58,qtyY,44,rowH,function() mallQty[food.Id]=math.min(math.max(1,room),qty+1);renderMall() end,C.disabled);plus.TextColor3=C.white;plus.TextSize=22
   local total=qty*stock.Price
   local buy=button(f,"Buy "..qty.." • $"..total,14,buyY,cell-28,phone and rowH or 40,function() command("BuySupplies",food.Id..":"..qty) end)
-  if not snapshot.Owner then disabled(buy,"Owner only")
+  if not food.Unlocked then disabled(buy,"Unlock at Level "..food.UnlockLevel)
+  elseif not snapshot.Owner then disabled(buy,"Owner only")
   elseif not stock.NearMall then disabled(buy,"Go to the supply counter")
   elseif carry and not delivering then disabled(buy,"Refill your station crate first")
   elseif room<=0 then disabled(buy,"Hands full • deliver first")
@@ -364,11 +366,11 @@ local tabInfo={
  Overview={"Overview","Home","Kitchen overview","A quick look at your shop and what to do next."},
  Staff={"Staff","Chef","Your team","Hire help with Cash. Choose jobs for your player crew."},
  ["Co-op"]={"Friends","♙","Play together","Join a kitchen or invite up to 3 friends to yours."},
- Travel={"Travel","Bus","Get around town","Walk to a bus stop, then choose where to go."},
+ Travel={"Travel","Bus","Choose a destination","This menu is available only while you are standing at a BUS stop."},
  Store={"SHOP","▦","Make it yours","Themes, outfits and effects. Paid with Style Coins."},
  Robux={"GET GEMS","♦","Gem shop","Special styles use optional Premium Gems."},
  City={"City","☀","Around the city","City events, emotes and a quick trip home."},
- More={"More","…","More options","Rewards, travel and progress."}
+ More={"More","…","More options","Rewards and restaurant progress."}
 }
 local function destination(name)
  if name=="Saves" then showMyShop=true;return "Overview" end
@@ -497,7 +499,7 @@ render=function()
  local info=tabInfo[currentTab] or tabInfo.Overview;heading.Text=info[3];subtitle.Text=info[4]
  for name,b in pairs(tabs) do
   local selected=name==currentTab
-  b.Visible=not secondaryTabs[name] or showMore or selected
+  b.Visible=name=="Travel" and selected or (name~="Travel" and (not secondaryTabs[name] or showMore or selected))
   if name=="More" then b.NavigationLabel.Text=showMore and "Less options" or "More options" end
   local color=name=="Store" and Color3.fromRGB(104,76,30) or name=="Robux" and Color3.fromRGB(77,51,121) or selected and Color3.fromRGB(38,92,96) or C.panel
   b:SetAttribute("Selected",selected);b:SetAttribute("RestColor",color);b.BackgroundColor3=color
@@ -525,10 +527,10 @@ render=function()
    button(crew,"Go to city spawn",12,130,234,34,function() command("Teleport") end)
   end
   local empty=0;local low=0
-  if supplies then for _,food in ipairs(supplies.Foods) do local n=supplies.Front[food.Id] or 0;if n==0 then empty+=1 elseif n<=2 then low+=1 end end end
+  if supplies then for _,food in ipairs(supplies.Foods) do if food.Unlocked then local n=supplies.Front[food.Id] or 0;if n==0 then empty+=1 elseif n<=2 then low+=1 end end end end
   local f2=tile("Check your supplies",(not inShop and "Join a kitchen to view ingredients." or empty>0 and (empty.." ingredient type(s) empty. Refill before cooking.") or low>0 and (low.." ingredient type(s) running low.") or "All cooking stations have ingredients.")..(inShop and " Need more? Take the BUS to the MALL." or ""),"FoodNoodles",empty>0 and C.gold or C.mint)
   if inShop and supplies then
-   local parts={};for _,food in ipairs(supplies.Foods) do table.insert(parts,food.Name..": "..tostring(supplies.Front[food.Id] or 0).." ready, "..tostring(supplies.Back[food.Id] or 0).." in back") end
+   local parts={};for _,food in ipairs(supplies.Foods) do if food.Unlocked then table.insert(parts,food.Name..": "..tostring(supplies.Front[food.Id] or 0).." ready, "..tostring(supplies.Back[food.Id] or 0).." in back") end end
    local levels=label(f2,table.concat(parts,"  •  "),12,isPhone and 100 or 138,tileWidth-24,isPhone and 44 or 42,12,C.white)
    if isPhone then fit(levels,12) end
   end
@@ -609,10 +611,31 @@ render=function()
 elseif currentTab=="Travel" then
   local travel=snapshot.Travel
   if travel then
-   tile("CITY SHUTTLE",travel.Riding and "You are riding. Ingredients can travel with you." or travel.AtStop and ("Board here • "..travel.Fare.." Style Coins per rider") or "Walk to a BUS sign, then choose a destination.","Bus",C.mint)
-   for _,stop in ipairs(travel.Stops) do
+   local shopsById={}
+   for _,shop in ipairs(snapshot.Shops or {}) do shopsById[shop.Id]=shop end
+   local function stopDetails(stop)
+    if stop.Id=="Mall" then return "MIDNIGHT MALL • SUPPLIES","Buy ingredient crates for your kitchen.",C.mint end
+    local id=tonumber(stop.Id:match("^Shop(%d+)$"))
+    local kitchen="Kitchen "..tostring(id or "")
+    local shop=id and shopsById[id]
+    if id==snapshot.ShopId then return "YOUR KITCHEN • "..kitchen,"This is your crew's kitchen.",C.mint end
+    if shop and shop.Owner~="" then return shop.Owner.."'s Kitchen • "..kitchen,"Owned by "..shop.Owner.." • shared shuttles carry up to 4 riders.",C.gold end
+    return "VACANT KITCHEN • "..kitchen,"No owner yet • you can open this kitchen from its hiring sign.",C.muted
+   end
+   local orderedStops={}
+   for _,stop in ipairs(travel.Stops) do if stop.Id=="Mall" then table.insert(orderedStops,stop) end end
+   for _,stop in ipairs(travel.Stops) do if stop.Id=="Shop"..tostring(snapshot.ShopId) then table.insert(orderedStops,stop) end end
+   for _,stop in ipairs(travel.Stops) do if stop.Id~="Mall" and stop.Id~="Shop"..tostring(snapshot.ShopId) then table.insert(orderedStops,stop) end end
+   local currentName
+   for _,stop in ipairs(orderedStops) do if travel.Nearest==stop.Id and travel.AtStop then currentName=select(1,stopDetails(stop));break end end
+   local shuttleText=travel.Riding and "You are riding. Ingredients can travel with you."
+    or currentName and ("YOU ARE AT • "..currentName.."\nChoose below • "..travel.Fare.." Style Coins per rider")
+    or "Stand at a BUS sign to choose a destination."
+   tile("CITY SHUTTLE",shuttleText,"Bus",C.mint)
+   for _,stop in ipairs(orderedStops) do
     local here=travel.Nearest==stop.Id and travel.AtStop
-    local f=tile(stop.Name,here and "You are at this stop." or "Shared shuttles carry up to 4 riders.","Bus",C.gold)
+    local title,description,color=stopDetails(stop)
+    local f=tile(title,here and "You are at this stop." or description,"Bus",color)
     local rideButton=button(f,here and "CURRENT STOP" or "Ride • "..travel.Fare.." Style Coins",12,130,234,34,function() if not here then command("Travel",stop.Id) end end)
     if here then disabled(rideButton,"You are here") elseif travel.Riding then disabled(rideButton,"On the way…") elseif not travel.AtStop then disabled(rideButton,"Go to a bus stop") elseif snapshot.Coins<travel.Fare then disabled(rideButton,"Need "..travel.Fare.." Style Coins") end
    end
@@ -620,7 +643,7 @@ elseif currentTab=="Travel" then
  elseif currentTab=="Staff" then
   for _,item in ipairs(snapshot.WorkerCatalog) do
    local hired=snapshot.Workers[item.Id]
-   local descriptions={Chef="Cooks customer orders. Pick up the meal or let your waiter serve.",Waiter="Serves chef meals and offers alternatives for unavailable menus.",Technician="Fixes power, radio and shadow disturbances."}
+   local descriptions={Chef="Cooks customer orders. Pick up the meal or let your waiter serve.",Waiter="Serves chef meals and offers alternatives for unavailable menus.",Technician="Fixes power, radio and shadow disturbances.",Stocker="Moves ingredients from backroom storage to the station with the lowest stock."}
    local f=tile(item.Name,descriptions[item.Id] or item.Description,item.Id,C.mint)
    local hireButton=button(f,hired and "EMPLOYED" or "Hire • $"..item.Price,12,130,234,34,function() if not hired then command("Hire",item.Id) end end)
    if hired then disabled(hireButton,"On your team") elseif not snapshot.Owner then disabled(hireButton,"Owner only") elseif snapshot.Bank<item.Price then disabled(hireButton,"Need $"..item.Price) end
@@ -875,6 +898,7 @@ task.spawn(function()
   if (panel.Visible or upgradePanel.Visible or mallPanel.Visible) and not busy then refresh() end
   -- Walking away from the supply counter closes the mall window.
   if mallPanel.Visible and snapshot and not busy and not (snapshot.Supplies and snapshot.Supplies.NearMall) and not (snapshot.Courier and snapshot.Courier.NearMall) then closeMall() end
+  if panel.Visible and currentTab=="Travel" and snapshot and snapshot.Travel and not snapshot.Travel.AtStop and not snapshot.Travel.Riding then panel.Visible=false;dim.Visible=false;currentTab="Overview" end
  end
 end)
 -- Walking away from the backroom Upgrade Desk closes its window.

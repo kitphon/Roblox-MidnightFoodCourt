@@ -20,6 +20,10 @@ local shop=selectedShop()
 for _,name in ipairs({"NoodleStation","RiceStation","TeaStation","StartShift","Serve","FuseBox","Radio","Ward"}) do if shop then shop:WaitForChild(name) end end
 pcall(function() game:GetService("StarterGui"):SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList,false);game:GetService("StarterGui"):SetCoreGuiEnabled(Enum.CoreGuiType.Chat,false) end)
 local gui=Instance.new("ScreenGui");gui.Name="MidnightHUD";gui.ResetOnSpawn=false;gui.IgnoreGuiInset=true;gui.Parent=player:WaitForChild("PlayerGui")
+-- The HUD draws full-screen (no notch clipping) so the left cards can use part of the side margin;
+-- this empty probe measures the device safe area, and the canvas stays centred inside it.
+gui.ScreenInsets=Enum.ScreenInsets.None
+local safeArea=Instance.new("ScreenGui");safeArea.Name="MidnightSafeAreaProbe";safeArea.ResetOnSpawn=false;safeArea.IgnoreGuiInset=true;safeArea.ScreenInsets=Enum.ScreenInsets.DeviceSafeInsets;safeArea.Parent=player.PlayerGui
 local canvas=Instance.new("Frame");canvas.Size=UDim2.fromOffset(960,640);canvas.AnchorPoint=Vector2.new(.5,.5);canvas.Position=UDim2.fromScale(.5,.5);canvas.BackgroundTransparency=1;canvas.Parent=gui
 local scale=Instance.new("UIScale");scale.Parent=canvas
 -- Shared modern night palette (keep in sync with the other Midnight client scripts).
@@ -186,20 +190,28 @@ game.ReplicatedStorage:WaitForChild("MidnightFeedback").OnClientEvent:Connect(fu
  elseif cue=="Win" then play("Cash");sounds.Sizzle:Stop()
  elseif cue=="Lose" then play("Ding",.45);sounds.Sizzle:Stop() end
 end)
-local stockCard=card(18,325,148,134);stockCard.Name="StockCard"
+local stockCard=card(18,315,238,232);stockCard.Name="StockCard"
 local sideCardFactor=.9
 for _,panel in {orderCard,stockCard,heldCard} do
  local cardScale=Instance.new("UIScale");cardScale.Name="SideCardScale";cardScale.Scale=sideCardFactor;cardScale.Parent=panel
 end
-local stockTitle=text(stockCard,"READY  •  IN BACK",4,4,140,20,11,C.mint)
-icon(stockCard,"KIT_1",7,27,36,30)
-icon(stockCard,"KIT_2",7,62,36,30)
-icon(stockCard,"KIT_3",7,97,36,30)
-local stockNoodles=text(stockCard,"",44,27,66,28,15,C.gold)
-local stockRice=text(stockCard,"",44,62,66,28,15,C.gold)
-local stockTea=text(stockCard,"",44,97,66,28,15,C.gold)
-local stockStations={}
-for i=1,3 do local t=text(stockCard,"",108,23+(i-1)*35,38,36,11,C.muted);t.Name="KitStations"..i;t.TextWrapped=true;stockStations[i]=t end
+-- Large, two-column stock list: READY = servings at the station, STORED = backroom refills.
+-- Only unlocked dishes get a full row; the next locked dish is one dim line.
+local stockWidth=200
+local stockTitle=text(stockCard,"STOCK",8,4,100,24,18,C.mint);stockTitle.TextXAlignment=Enum.TextXAlignment.Left
+local stockReadyHead=text(stockCard,"READY",112,8,44,20,13,C.mint);stockReadyHead.Name="StockReadyHeader"
+local stockBackHead=text(stockCard,"STORED",153,8,44,20,13,C.muted);stockBackHead.Name="StockStoredHeader"
+local stockRows={}
+local stockRowHeight=34
+for i=1,6 do
+ local row=Instance.new("Frame");row.Name="StockRow"..i;row.Size=UDim2.fromOffset(stockWidth-8,stockRowHeight-4);row.BackgroundColor3=C.red;row.BackgroundTransparency=1;row.BorderSizePixel=0;row.Parent=stockCard;rounded(row,8)
+ local change,holder=icon(row,"",1,3,24,24)
+ -- One fixed size for every name; long names wrap to a second line instead of shrinking.
+ local dish=text(row,"",28,0,82,30,14,C.white);dish.Name="StockDish"..i;dish.TextXAlignment=Enum.TextXAlignment.Left;dish.TextWrapped=true;dish.LineHeight=.9
+ local count=text(row,"",108,0,40,30,22,C.gold);count.Name="StockCount"..i
+ local back=text(row,"",149,0,40,30,17,C.muted);back.Name="StockStored"..i
+ stockRows[i]={Frame=row,Change=change,Holder=holder,Dish=dish,Count=count,Back=back}
+end
 local currentOrder,currentHeld,currentEvent,currentCooking="","","",""
 local lastTier
 local highlight=Instance.new("Highlight");highlight.Name="NextAction";highlight.Enabled=false;highlight.FillColor=C.mint;highlight.FillTransparency=.78;highlight.OutlineColor=C.white;highlight.DepthMode=Enum.HighlightDepthMode.AlwaysOnTop;highlight.Parent=workspace
@@ -266,6 +278,11 @@ local menuPalette=StyleCatalog.Menu("")
 local foodIndex={};for _,recipe in Recipes.All do foodIndex[recipe.Id]=recipe.Slot end
 local function menuColor(rgb) return Color3.fromRGB(unpack(rgb)) end
 local function foodName(food) local recipe=Recipes.Get(food);return recipe and recipe.Name or "" end
+local function stockIndex(food)
+ local recipe=Recipes.Get(food)
+ return recipe and recipe.CookingSlot or tonumber(tostring(food):match("^STATION_(%d)$"))
+end
+local function stockBin(food) local index=stockIndex(food);return index and ("StockStation"..index) or nil end
 local function applyFoodMenuStyle()
  local themeId=shop and shop:GetAttribute("AppliedStyleTheme") or ""
  if foodTheme==themeId and orderCard:GetAttribute("MenuStyled") then return end
@@ -294,15 +311,32 @@ local function update()
  local supplyRecipe=state:GetAttribute("SupplyRecipe") or ""
  local supplyMode=state:GetAttribute("SupplyMode") or ""
  stockCard.Visible=shop~=nil
- stockNoodles.Text=tostring(state:GetAttribute("FrontNoodles") or 0).." • "..tostring(state:GetAttribute("BackNoodles") or 0)
- stockRice.Text=tostring(state:GetAttribute("FrontRice") or 0).." • "..tostring(state:GetAttribute("BackRice") or 0)
- stockTea.Text=tostring(state:GetAttribute("FrontTea") or 0).." • "..tostring(state:GetAttribute("BackTea") or 0)
- stockNoodles.TextColor3=(state:GetAttribute("FrontNoodles") or 0)==0 and C.red or menuColor(menuPalette.Accent)
- stockRice.TextColor3=(state:GetAttribute("FrontRice") or 0)==0 and C.red or C.gold
- stockTea.TextColor3=(state:GetAttribute("FrontTea") or 0)==0 and C.red or C.gold
- local letters={{},{},{}}
- if shop then for index,id in Recipes.MenuForModel(shop,shop:GetAttribute("AppliedStyleTheme") or "") do local slot=Recipes.Slot(id);if letters[slot] then table.insert(letters[slot],string.char(64+index)) end end end
- for i,t in stockStations do t.Text=table.concat(letters[i]," ") end
+ local fullMenu=shop and Recipes.FullMenuForModel(shop,shop:GetAttribute("AppliedStyleTheme") or "") or {}
+ local menuLevel=shop and (shop:GetAttribute("MenuLevel") or 1) or 1
+ local stockY,shownLocked=36,false
+ for i,row in stockRows do
+  local id=fullMenu[i];local recipe=Recipes.Get(id);local unlocked=recipe and (recipe.UnlockLevel or 1)<=menuLevel
+  local front=state:GetAttribute("FrontStation"..i) or 0;local back=state:GetAttribute("BackStation"..i) or 0
+  local showLocked=recipe and not unlocked and not shownLocked
+  row.Frame.Visible=unlocked or showLocked or false
+  if unlocked then
+   row.Change(id)
+   row.Dish.Text=recipe.Name;row.Dish.TextColor3=C.white
+   row.Count.Text=tostring(front);row.Count.TextColor3=front==0 and C.red or C.gold
+   row.Back.Text=tostring(back);row.Back.TextColor3=back==0 and C.red or C.white
+   row.Frame.BackgroundTransparency=front==0 and .78 or 1
+   row.Dish.Size=UDim2.fromOffset(82,30)
+  elseif showLocked then
+   shownLocked=true
+   row.Dish.Text="🔒 "..recipe.Name.."  •  Lv."..tostring(recipe.UnlockLevel or "?");row.Dish.TextColor3=C.muted
+   row.Count.Text="";row.Back.Text="";row.Frame.BackgroundTransparency=1
+   row.Dish.Size=UDim2.fromOffset(stockWidth-14,30)
+  end
+  row.Holder.Visible=unlocked or false
+  row.Dish.Position=UDim2.fromOffset(unlocked and 28 or 6,0)
+  if row.Frame.Visible then row.Frame.Position=UDim2.fromOffset(4,stockY);stockY+=stockRowHeight end
+ end
+ stockCard.Size=UDim2.fromOffset(stockWidth,stockY+4)
 
  local o,h,e,c=state:GetAttribute("Order") or "",state:GetAttribute("Held") or "",state:GetAttribute("Event") or "",state:GetAttribute("Cooking") or ""
  local kind=state:GetAttribute("CustomerKind") or "Guest"
@@ -336,15 +370,16 @@ local function update()
  if lastTier and tier>lastTier and shop then play("LevelUp") end
  lastTier=tier
  if supply~="" then
-  changeHeld(Recipes.Get(supplyRecipe) and supplyRecipe or "KIT_"..(Recipes.Slot(supply) or 1))
+  changeHeld(Recipes.Get(supplyRecipe) and supplyRecipe or "KIT_"..(Recipes.Slot(supplyRecipe) or 1))
   heldDish.Text=supplyMode=="Delivery" and "Mall supplies" or foodName(supplyRecipe)
   heldLabel.Text=supplyMode=="Delivery" and ("CRATES ×"..tostring(state:GetAttribute("SupplyCrates") or 1)) or ("INGREDIENTS ×"..tostring(state:GetAttribute("SupplyQuantity") or 0))
  else changeHeld(h);heldLabel.Text=h~="" and "READY" or "—" end
  -- Shelves take a wrong pick back; the label is local so each player sees their own action.
- for i,bin in {"StockNoodles","StockRice","StockTea"} do
+ for i=1,6 do
+  local bin="StockStation"..i
   local prompt=shop and shop:FindFirstChild(bin) and shop[bin]:FindFirstChild("TakeStock")
   if prompt then
-   prompt.ActionText=supplyMode~="Backroom" and "Take / deliver stock" or Recipes.Slot(supply)==i and "Return ingredients" or "Swap ingredients"
+   prompt.ActionText=supplyMode~="Backroom" and "Take / deliver stock" or supply=="STATION_"..i and "Return ingredients" or "Swap ingredients"
   end
  end
  discard.Visible=h~="" and supply==""
@@ -384,13 +419,10 @@ local function update()
  if not shop and courierShop then
   -- Visitor carrying a courier crate: guide them to the destination kitchen's backroom bin.
   local food=player:GetAttribute("CourierFood") or ""
-  local bins={NOODLES="StockNoodles",["FRIED RICE"]="StockRice",["THAI TEA"]="StockTea"}
-  local slots={NOODLES=1,["FRIED RICE"]=2,["THAI TEA"]=3}
-  target=courierShop:FindFirstChild(bins[food] or "");key="KIT_"..(slots[food] or 1);label="COURIER DELIVERY"
+  target=courierShop:FindFirstChild(stockBin(food) or "");key="KIT_"..(((stockIndex(food) or 1)-1)%3+1);label="COURIER DELIVERY"
  elseif not shop then target=nil;key="";label=thai and "เลือกทางต่อไป" or "CHOOSE YOUR NEXT STEP"
  elseif supply~="" then
-  local bins={};for _,recipe in Recipes.All do bins[recipe.Id]=({"StockNoodles","StockRice","StockTea"})[recipe.Slot] end
-  target=shop[supplyMode=="Delivery" and bins[supply] or targets[supplyRecipe] or targets[supply]];key=Recipes.Get(supplyRecipe) and supplyRecipe or "KIT_"..(Recipes.Slot(supply) or 1);label=supplyMode=="Delivery" and "STORE DELIVERY" or "REFILL STATION"
+  target=shop[supplyMode=="Delivery" and stockBin(supply) or targets[supplyRecipe] or targets[supply]];key=Recipes.Get(supplyRecipe) and supplyRecipe or "KIT_"..(Recipes.Slot(supplyRecipe) or 1);label=supplyMode=="Delivery" and "STORE DELIVERY" or "REFILL STATION"
  elseif phase=="Closed" then
   if state:GetAttribute("CloseReason")=="OUT OF STOCK" then
    local stops=workspace.MidnightCity:FindFirstChild("BusStops")
@@ -402,16 +434,15 @@ local function update()
  elseif (state:GetAttribute("CustomerStage") or "")~="Ordering" then target=nil;key="";label="NEXT CUSTOMER"
  elseif state:GetAttribute("OrderUnavailable") then
   -- Prefer the backroom refill while that kit still has stock; only an empty kit asks the customer to change.
-  local slot=Recipes.Slot(o) or 1
-  if (state:GetAttribute("Back"..({"Noodles","Rice","Tea"})[slot]) or 0)>0 then target=shop[({"StockNoodles","StockRice","StockTea"})[slot]];key=o;label="REFILL FROM BACKROOM"
+  local slot=Recipes.CookingSlot(o) or 1
+  if (state:GetAttribute("BackStation"..slot) or 0)>0 then target=shop["StockStation"..slot];key=o;label="REFILL FROM BACKROOM"
   else target=shop.Serve;key=o;label="MENU UNAVAILABLE" end
  elseif h~="" then target=shop.Serve;key=h;label="SERVE"
  elseif (state:GetAttribute("Prepared") or "")~="" then key=state:GetAttribute("Prepared");target=shop[targets[key]];label="PICK UP MEAL"
  else
-  local stockKeys={};for _,recipe in Recipes.All do stockKeys[recipe.Id]=({"Noodles","Rice","Tea"})[recipe.Slot] end
-  local bins={"StockNoodles","StockRice","StockTea"}
-  if (state:GetAttribute("Front"..(stockKeys[o] or "Noodles")) or 0)<=0 then
-   target=shop[bins[Recipes.Slot(o) or 1]];key=o;label="GET INGREDIENTS"
+  local slot=Recipes.CookingSlot(o) or 1
+  if (state:GetAttribute("FrontStation"..slot) or 0)<=0 then
+   target=shop["StockStation"..slot];key=o;label="GET INGREDIENTS"
   else target=shop[targets[o] or "NoodleStation"];key=o;label="COOK" end
  end
  changeTask(key);taskLabel.Text=label
@@ -454,10 +485,14 @@ Run.RenderStepped:Connect(function(dt)
   statsScale.Scale=1
   stats.Position=UDim2.fromOffset(235,16)
  end
- local leftEdge=(960-viewport.X/sideScale)/2+16/sideScale
+ local safeOffset=safeArea.AbsolutePosition-gui.AbsolutePosition;local safeSize=safeArea.AbsoluteSize
+ canvas.Position=UDim2.fromOffset(safeOffset.X+safeSize.X/2,safeOffset.Y+safeSize.Y/2)
+ -- On notched phones the left cards use half of the side safe margin, nearer the edge but not touching it.
+ local rightEdge=(960-safeSize.X/sideScale)/2+6/sideScale
+ local leftEdge=rightEdge-math.max(0,safeOffset.X)*.5/sideScale
  orderCard.Position=UDim2.fromOffset(leftEdge,118)
- stockCard.Position=UDim2.fromOffset(leftEdge,325)
- heldCard.Position=UDim2.fromOffset(960-leftEdge-148*sideCardFactor,118)
+ stockCard.Position=UDim2.fromOffset(leftEdge,300)
+ heldCard.Position=UDim2.fromOffset(960-rightEdge-148*sideCardFactor,118)
  -- Portrait uses readable screen-space cards instead of shrinking the desktop canvas.
  local portrait=game.UserInputService.TouchEnabled and viewport.X<viewport.Y
  local function placeMobile(frame,position,factor)
@@ -470,22 +505,35 @@ Run.RenderStepped:Connect(function(dt)
   else frame.Parent=canvas;saved.Scale=1;frame.Position=frame:GetAttribute("DesktopPosition") end
  end
  placeMobile(stats,UDim2.fromOffset((viewport.X-(viewport.X-32))/2,16),(viewport.X-32)/490)
- placeMobile(orderCard,UDim2.fromOffset(16,100),.9)
+ placeMobile(orderCard,UDim2.fromOffset(6,100),.9)
  placeMobile(heldCard,UDim2.fromOffset(viewport.X-16-148*.9,100),.9)
- placeMobile(stockCard,UDim2.fromOffset(16,288),.9)
- placeMobile(taskCard,UDim2.fromOffset((viewport.X-288)/2,math.max(390,viewport.Y*.55)),.8)
+ placeMobile(stockCard,UDim2.fromOffset(6,278),.9)
+ placeMobile(taskCard,UDim2.fromOffset((viewport.X-288)/2,math.max(500,viewport.Y*.62)),.8)
  if not portrait then
-  orderCard.Position=UDim2.fromOffset(leftEdge,118);stockCard.Position=UDim2.fromOffset(leftEdge,325)
-  heldCard.Position=UDim2.fromOffset(960-leftEdge-148*sideCardFactor,118)
+  orderCard.Position=UDim2.fromOffset(leftEdge,118);stockCard.Position=UDim2.fromOffset(leftEdge,300)
+  heldCard.Position=UDim2.fromOffset(960-rightEdge-148*sideCardFactor,118)
  end
  -- Landscape phones: enlarge the task card (~.71 effective scale). It moves right only while
  -- the tutorial/refill guide is visible, then returns to the bottom center.
+ -- Landscape phones: enlarge the stock card toward ~.85 effective scale, capped so it stays on screen.
+ local stockScale=stockCard:FindFirstChild("SideCardScale")
+ if stockScale then
+  local fitScale=(632-300)/math.max(stockCard.Size.Y.Offset,1)
+  stockScale.Scale=(game.UserInputService.TouchEnabled and not portrait) and math.clamp(.85/sideScale,sideCardFactor,math.max(sideCardFactor,math.min(1.4,fitScale))) or sideCardFactor
+ end
  if game.UserInputService.TouchEnabled and not portrait then
   local f=math.clamp(.71/sideScale,1,1.35);taskCard.MobileLayoutScale.Scale=f
   local gameplayGui=player.PlayerGui:FindFirstChild("MidnightGameplay")
   local tutorialGuide=gameplayGui and gameplayGui:FindFirstChild("FirstShiftGuide",true)
-  local centerX=tutorialGuide and tutorialGuide.Visible and math.max(viewport.X/2,viewport.X*.4+24+180*f*sideScale) or viewport.X/2
-  taskCard.Position=UDim2.fromOffset((centerX-viewport.X/2)/sideScale+480-180*f,618-98*f)
+  -- While the guide shows, start 12 px right of its actual edge (both canvases share safe-area
+  -- coordinates), but never past the right safe edge.
+  local taskLeft=480-180*f
+  if tutorialGuide and tutorialGuide.Visible then
+   local guideScale=tutorialGuide:FindFirstChild("MobileGuideScale")
+   local guideRight=tutorialGuide.Position.X.Offset+tutorialGuide.Size.X.Offset*(guideScale and guideScale.Scale or 1)
+   taskLeft=math.min(math.max(taskLeft,guideRight+12/sideScale),960-rightEdge-360*f)
+  end
+  taskCard.Position=UDim2.fromOffset(taskLeft,618-98*f)
  end
  local root=player.Character and player.Character:FindFirstChild("HumanoidRootPart")
  refreshNearbyCookHighlight()
@@ -495,16 +543,17 @@ Run.RenderStepped:Connect(function(dt)
   local distance=(root.Position-target.Position).Magnitude;nearPrompt=distance<=6 and target:FindFirstChildOfClass("ProximityPrompt") or nil
   local destinations={
  StartShift="Go to the golden bell",
- NoodleStation="Go to STATION A / PREP",
- RiceStation="Go to STATION B / KITCHEN",
- TeaStation="Go to STATION C / DRINKS",
- CookingStationD="Go to STATION D",CookingStationE="Go to STATION E",CookingStationF="Go to STATION F",
+ NoodleStation="Go to the highlighted cooking station",
+ RiceStation="Go to the highlighted cooking station",
+ TeaStation="Go to the highlighted cooking station",
+ CookingStationD="Go to the highlighted cooking station",CookingStationE="Go to the highlighted cooking station",CookingStationF="Go to the highlighted cooking station",
  Serve="Go to the serving counter",
  FuseBox="Go to the fuse box",
  Radio="Go to the radio",
  Ward="Go behind the radio",
  OpenClose="Go to the OPEN / CLOSED sign",
- StockNoodles="Go to shelf A / PREP",StockRice="Go to shelf B / KITCHEN",StockTea="Go to shelf C / DRINKS"
+ StockStation1="Go to the highlighted ingredient shelf",StockStation2="Go to the highlighted ingredient shelf",StockStation3="Go to the highlighted ingredient shelf",
+ StockStation4="Go to the highlighted ingredient shelf",StockStation5="Go to the highlighted ingredient shelf",StockStation6="Go to the highlighted ingredient shelf"
 }
 keyLabel.Text=nearPrompt and (game.UserInputService.TouchEnabled and "Tap here or the button" or "Hold "..nearPrompt.KeyboardKeyCode.Name.." / Tap") or (target.Parent and target.Parent.Name=="BusStops" and "Go to the BUS stop, then buy supplies at the MALL" or destinations[target.Name] or "Move closer")
 

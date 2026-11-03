@@ -52,6 +52,10 @@ local function prepare(m)
   p.CFrame=root.CFrame*CFrame.new(side=="Left" and -1.15 or 1.15,2.5,0);p.Parent=m
  end
  for _,p in m:GetDescendants() do if p:IsA("BasePart") then p.CanCollide=false;p.CanQuery=false end end
+ for _,p in m:GetDescendants() do if p:IsA("BasePart") and p~=root then
+  p:SetAttribute("WorkerRest",root.CFrame:ToObjectSpace(p.CFrame))
+  p:SetAttribute("WorkerGroup",p.Name=="LeftLeg" and "LeftLeg" or p.Name=="RightLeg" and "RightLeg" or p.Name=="LeftArm" and "LeftArm" or p.Name=="RightArm" and "RightArm" or "Body")
+ end end
 end
 local function carrying(m,food)
  if m:GetAttribute("Carrying")==food then return end
@@ -72,7 +76,7 @@ function Visuals.Step(shop,now)
  for _,m in folder:GetChildren() do
   prepare(m);if not m.PrimaryPart then continue end
   local kind=m.Name
-  local index=kind=="Chef" and -1 or kind=="Waiter" and 0 or 1
+  local index=kind=="Chef" and -1 or kind=="Waiter" and 0 or kind=="Technician" and 1 or 2
   local target=Vector3.new(floor.Position.X+index*4,y,floor.Position.Z-2)
   local face=target+Vector3.new(0,0,-1)
   local status=shop.Phase=="Playing" and "Waiting for order" or "Off duty"
@@ -107,6 +111,11 @@ function Visuals.Step(shop,now)
     local station=shop.Model[repairs[shop.Event]]
     target=Vector3.new(station.Position.X,y,math.min(station.Position.Z-2,floor.Position.Z+3))
     face=station.Position;status="Repairing";active=true
+   elseif kind=="Stocker" and shop.StockerActiveUntil and now<shop.StockerActiveUntil and shop.StockerFood then
+    local recipeId=Inventory.RecipeForStock(shop,shop.StockerFood)
+    local station=shop.Model:FindFirstChild(Recipes.Station(recipeId) or "")
+    if station then target=Vector3.new(station.Position.X,y,station.Position.Z-3);face=station.Position;status="Restocking";active=true end
+   elseif kind=="Stocker" then status="Watching stock"
    end
   end
   carrying(m,meal)

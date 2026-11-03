@@ -131,12 +131,34 @@ end
 -- Walk along the sidewalk on the current side of MainStreet and cross only at a zebra crossing.
 local NORTH_WALK,SOUTH_WALK,WALK_Y=-20,-53,1.35
 local CROSSINGS={53,163,273,383}
+local jogLoop,parkEntries={},{}
 local function sideOf(z) return z< -35 and SOUTH_WALK or NORTH_WALK end
+local function nearestLoopIndex(point)
+ local best,cost
+ for i,p in jogLoop do local d=(Vector2.new(p.X,p.Z)-Vector2.new(point.X,point.Z)).Magnitude;if not cost or d<cost then best,cost=i,d end end
+ return best,cost
+end
+local function appendLoop(points,fromIndex,toIndex)
+ local n=#jogLoop;if n==0 or not fromIndex or not toIndex then return end
+ local forward=(toIndex-fromIndex)%n;local backward=(fromIndex-toIndex)%n;local step=forward<=backward and 1 or -1
+ local i=fromIndex
+ while i~=toIndex do i=(i-1+step)%n+1;table.insert(points,jogLoop[i]) end
+end
 function City.Route(from,to)
- local a,b=sideOf(from.Z),sideOf(to.Z)
- local points={Vector3.new(from.X,WALK_Y,a)}
+ local points={};local start=from
+ -- Citizens are anchored visual rigs, so physics cannot stop them. When one leaves a park routine/customer
+ -- handoff, keep it on the verified-clear oval trail and send it through a side entrance before town routing.
+ local loopIndex,loopDistance=nearestLoopIndex(from)
+ if loopDistance and loopDistance<10 and #parkEntries==2 then
+  local exitIndex=to.X<445 and 1 or math.floor(#jogLoop/2)+1
+  appendLoop(points,loopIndex,exitIndex)
+  local entry=to.X<445 and parkEntries[1] or parkEntries[2]
+  table.insert(points,entry);start=entry
+ end
+ local a,b=sideOf(start.Z),sideOf(to.Z)
+ table.insert(points,Vector3.new(start.X,WALK_Y,a))
  if a~=b then
-  local best;for _,x in CROSSINGS do if not best or math.abs(from.X-x)+math.abs(to.X-x)<math.abs(from.X-best)+math.abs(to.X-best) then best=x end end
+  local best;for _,x in CROSSINGS do if not best or math.abs(start.X-x)+math.abs(to.X-x)<math.abs(start.X-best)+math.abs(to.X-best) then best=x end end
   table.insert(points,Vector3.new(best,WALK_Y,a));table.insert(points,Vector3.new(best,WALK_Y,b))
  end
  table.insert(points,Vector3.new(to.X,WALK_Y,b));table.insert(points,to)
@@ -185,16 +207,28 @@ local function dressBuilding(model,index)
   local gui=Instance.new("SurfaceGui");gui.Face=Enum.NormalId.Back;gui.CanvasSize=canvas;gui.LightInfluence=0;gui.Parent=part
   local t=Instance.new("TextLabel");t.Size=UDim2.fromScale(1,1);t.BackgroundTransparency=1;t.Text=text;t.TextScaled=true;t.Font=font;t.TextColor3=color;t.Parent=gui
  end
- local function windowColor(n) local k=(n*7+index*3)%9;if k==0 then return Color3.fromRGB(34,44,56),false end;return lit[k%#lit+1],true end
+ local function windowColor(n)
+  local k=(n*7+index*3)%9
+  -- A clinic should read as open and safe at night; unlike homes/offices, every patient-facing window stays lit.
+  if model.Name=="CITY CLINIC" then return lit[k%#lit+1],true end
+  if k==0 then return Color3.fromRGB(34,44,56),false end
+  return lit[k%#lit+1],true
+ end
  -- Front windows: glow, frame cross and sill. Apartments also get flower boxes.
  local n=0
  for _,w in model:GetChildren() do if w.Name=="Window" and w:IsA("BasePart") then
   n+=1;local color,on=windowColor(n)
-  w.Color=color;w.Material=on and Enum.Material.Neon or Enum.Material.SmoothPlastic
-  p("WindowMullion",Vector3.new(.25,w.Size.Y,.12),w.CFrame*CFrame.new(0,0,.2),frameColor)
-  p("WindowMullion",Vector3.new(w.Size.X,.25,.12),w.CFrame*CFrame.new(0,0,.2),frameColor)
-  p("WindowSill",Vector3.new(w.Size.X+.8,.3,.7),w.CFrame*CFrame.new(0,-w.Size.Y/2-.15,.3),Color3.fromRGB(196,190,176))
-  if model.Name=="APARTMENTS" and on then
+  local replacedByMarketStorefront=model.Name=="CORNER MARKET" and w.Position.Y<body.Position.Y
+  if replacedByMarketStorefront then
+   -- The wide shopfront replaces these four scene windows. Leaving both faces visible caused z-fighting while walking past.
+   w.Transparency=1;w.CanCollide=false;w.CanQuery=false
+  else
+   w.Color=color;w.Material=on and Enum.Material.Neon or Enum.Material.SmoothPlastic
+   p("WindowMullion",Vector3.new(.25,w.Size.Y,.12),w.CFrame*CFrame.new(0,0,.2),frameColor)
+   p("WindowMullion",Vector3.new(w.Size.X,.25,.12),w.CFrame*CFrame.new(0,0,.2),frameColor)
+   p("WindowSill",Vector3.new(w.Size.X+.8,.3,.7),w.CFrame*CFrame.new(0,-w.Size.Y/2-.15,.3),Color3.fromRGB(196,190,176))
+  end
+  if not replacedByMarketStorefront and model.Name=="APARTMENTS" and on then
    p("FlowerBox",Vector3.new(w.Size.X-.6,.5,.5),w.CFrame*CFrame.new(0,-w.Size.Y/2+.1,.55),Color3.fromRGB(120,74,48),Enum.Material.Wood)
    for i=-2,2 do p("Flower",Vector3.new(.45,.45,.45),w.CFrame*CFrame.new(i*1.1,-w.Size.Y/2+.55,.55),i%2==0 and Color3.fromRGB(255,120,160) or Color3.fromRGB(255,220,90),nil,Enum.PartType.Ball) end
   elseif model.Name=="LATE SHIFT OFFICE" and n%3==0 then
@@ -294,12 +328,14 @@ local function dressBuilding(model,index)
   local goods={Color3.fromRGB(230,80,70),Color3.fromRGB(250,190,60),Color3.fromRGB(90,170,230),Color3.fromRGB(130,200,90),Color3.fromRGB(240,130,180)}
   for _,side in {-1,1} do
    local cx=side*13.5
-   p("Storefront",Vector3.new(19.5,6.4,.2),at(cx,-7,front+.25),Color3.fromRGB(176,156,108),Enum.Material.Neon)
+   local glass=p("Storefront",Vector3.new(19.5,6.4,.16),at(cx,-7,front+.38),Color3.fromRGB(178,214,194),Enum.Material.Glass)
+   glass.Transparency=.18;glass.Reflectance=.08
+   local glow=Instance.new("SurfaceLight");glow.Face=Enum.NormalId.Back;glow.Color=Color3.fromRGB(255,226,166);glow.Brightness=1.2;glow.Range=10;glow.Angle=120;glow.Parent=glass
    p("StoreKick",Vector3.new(19.5,1.6,.4),at(cx,-11,front+.3),green)
-   for k=0,3 do p("StoreMullion",Vector3.new(.3,6.4,.3),at(cx-9.75+k*6.5,-7,front+.45),green) end
+   for k=0,3 do p("StoreMullion",Vector3.new(.3,6.4,.3),at(cx-9.75+k*6.5,-7,front+.52),green) end
    for r,y in {-9,-6.3} do
-    p("StoreShelf",Vector3.new(19,.3,.15),at(cx,y,front+.4),Color3.fromRGB(70,50,36))
-    for k=1,8 do p("ShelfGoods",Vector3.new(1.1,1,.15),at(cx-9.5+k*2.1,y+.65,front+.42),goods[(k+r+side)%#goods+1]) end
+    p("StoreShelf",Vector3.new(19,.3,.15),at(cx,y,front+.54),Color3.fromRGB(70,50,36))
+    for k=1,8 do p("ShelfGoods",Vector3.new(1.1,1,.15),at(cx-9.5+k*2.1,y+.65,front+.56),goods[(k+r+side)%#goods+1]) end
    end
   end
   -- Green-and-white striped awning across the whole frontage.
@@ -447,6 +483,7 @@ end
 -- Extra parts carry TreeRowDecor so ShopService's dining expansion shifts them with the right-hand tree row.
 function City.DressTrees(model,trunkName,crownName)
  local trees={}
+ local isPark=model==world and trunkName=="ParkTree"
  for _,trunk in model:GetChildren() do if trunk.Name==trunkName and trunk:IsA("BasePart") and not trunk:GetAttribute("TreeVaried") then
   for _,crown in model:GetChildren() do
    if crown.Name==crownName and crown:IsA("BasePart") and (Vector2.new(crown.Position.X,crown.Position.Z)-Vector2.new(trunk.Position.X,trunk.Position.Z)).Magnitude<3 then table.insert(trees,{trunk,crown});break end
@@ -509,7 +546,7 @@ function City.DressTrees(model,trunkName,crownName)
  for i,tree in trees do
   local trunk,crown=tree[1],tree[2];trunk:SetAttribute("TreeVaried",true)
   local x,z=trunk.Position.X,trunk.Position.Z
-  local kind=math.abs(math.floor(x*7+z*13+.5))%6
+  local kind=math.abs(math.floor(x*7+z*13+.5))%(isPark and 4 or 6)
   local scale=.8+(math.abs(math.floor(x*3+z*5+.5))%5)*.1
   local ground=trunk.Position.Y-trunk.Size.Y/2
   local height=trunk.Size.Y*scale*(kind==2 and 1.1 or 1)
@@ -517,9 +554,23 @@ function City.DressTrees(model,trunkName,crownName)
   trunk.Size=Vector3.new(trunk.Size.X*thin,height,trunk.Size.Z*thin);trunk.Position=Vector3.new(x,ground+height/2,z)
   local top=ground+height
   local width=math.min(crown.Size.X,crown.Size.Z)*scale*(kind==1 and .75 or 1)
+  if isPark then width=math.clamp(width,6.4,8.8) end
   local green=greens[(i+kind)%#greens+1]
   crown.Shape=Enum.PartType.Ball
-  if kind==2 then -- pine: three stacked, shrinking balls
+  if isPark then
+   -- Low overlapping leaf masses and visible branches read as maintained city trees instead of giant spheres.
+   crown.Size=Vector3.new(width*.82,width*.62,width*.76);crown.Position=Vector3.new(x-.35,top+width*.22,z+.2);crown.Color=green
+   local branchStart=Vector3.new(x,top-height*.18,z)
+   local lobes={{-.38,.12,-.2},{.34,.02,.24},{.08,.3,-.34}}
+   for n,lobe in lobes do
+    local offset=Vector3.new(lobe[1]*width,lobe[2]*width,lobe[3]*width)
+    local centre=Vector3.new(x,top+width*.18,z)+offset
+    extra("ParkLeafMass",Vector3.new(width*(n==3 and .48 or .58),width*(n==3 and .44 or .5),width*(n==3 and .5 or .56)),centre,green:Lerp(Color3.new(1,1,1),n*.025))
+    local finish=centre-Vector3.new(0,width*.22,0);local length=(finish-branchStart).Magnitude
+    local branch=extra("TreeBranch",Vector3.new(length,.38,.38),(branchStart+finish)/2,Color3.fromRGB(86,58,40),Enum.Material.Wood,Enum.PartType.Cylinder)
+    branch.CFrame=CFrame.lookAt((branchStart+finish)/2,finish)*CFrame.Angles(0,math.pi/2,0)
+   end
+  elseif kind==2 then -- pine: three stacked, shrinking balls
    crown.Size=Vector3.one*width;crown.Position=Vector3.new(x,top+width*.15,z);crown.Color=Color3.fromRGB(30,84,60)
    extra("TreeExtra",Vector3.one*width*.72,Vector3.new(x,top+width*.65,z),Color3.fromRGB(34,92,64))
    extra("TreeExtra",Vector3.one*width*.45,Vector3.new(x,top+width*1.05,z),Color3.fromRGB(40,100,68))
@@ -541,7 +592,7 @@ function City.DressTrees(model,trunkName,crownName)
   info[trunk]={X=x,Z=z,Height=height,Ground=ground}
  end
  -- Fairy lights between neighbouring trees that share a row (same X or same Z).
- local bulbColors={Color3.fromRGB(255,214,120),Color3.fromRGB(255,130,190),Color3.fromRGB(120,220,255),Color3.fromRGB(255,170,90)}
+ local bulbColors=isPark and {Color3.fromRGB(255,224,160),Color3.fromRGB(255,196,118)} or {Color3.fromRGB(255,214,120),Color3.fromRGB(255,130,190),Color3.fromRGB(120,220,255),Color3.fromRGB(255,170,90)}
  local list={};for trunk,v in info do table.insert(list,v) end
  for _,a in list do for _,b in list do
   local sameRow=(math.abs(a.X-b.X)<.5 and b.Z>a.Z) or (math.abs(a.Z-b.Z)<.5 and b.X>a.X)
@@ -800,12 +851,22 @@ local function dressPark()
  if not (park and fountain and water) or fountain:GetAttribute("PlazaBuilt") then return end
  local old=world:FindFirstChild("FountainPlaza");if old then old:Destroy() end
  local folder=Instance.new("Folder");folder.Name="FountainPlaza";folder.Parent=world
+ -- Keep the existing street edge, but extend the lawn to the town's north/east limits so the plaza sits inside
+ -- a real neighbourhood park rather than filling a 75x75 square.
+ local frontEdge=park.Position.Z-park.Size.Z/2
+ local rearEdge=89
+ park.Size=Vector3.new(128,park.Size.Y,rearEdge-frontEdge)
+ park.Position=Vector3.new(PLAZA.X,park.Position.Y,(frontEdge+rearEdge)/2)
  local g=park.Position.Y+park.Size.Y/2
  local up=CFrame.Angles(0,0,math.pi/2) -- cylinders stand on their X axis
  local function at(x,y,z) return CFrame.new(PLAZA.X+x,g+y,PLAZA.Z+z) end
  local function p(name,size,cf,color,material,shape,solid)
   local a=Instance.new("Part");a.Name=name;a.Size=size;a.CFrame=cf;a.Color=color;a.Material=material or Enum.Material.SmoothPlastic
-  a.Anchored=true;a.CanCollide=solid==true;a.CanQuery=false;a.CanTouch=false;a.CastShadow=size.Magnitude>=2;if shape then a.Shape=shape end;a.Parent=folder;return a
+  a.Anchored=true;a.CanCollide=solid==true;a.CanQuery=solid==true;a.CanTouch=false;a.CastShadow=size.Magnitude>=2;if shape then a.Shape=shape end;a.Parent=folder;return a
+ end
+ local function collider(size,cf,shape)
+  local a=p("ParkObstacleCollider",size,cf,Color3.new(),Enum.Material.SmoothPlastic,shape,true)
+  a.Transparency=1;a.CastShadow=false;return a
  end
  local function disc(name,d,h,y,color,material,solid) return p(name,Vector3.new(h,d,d),at(0,y,0)*up,color,material,Enum.PartType.Cylinder,solid) end
  local function glow(part,color,brightness,range) local l=Instance.new("PointLight");l.Color=color;l.Brightness=brightness;l.Range=range;l.Parent=part;return l end
@@ -854,6 +915,8 @@ local function dressPark()
   p("BasinWall",Vector3.new(.8,1.6,2*math.pi*7.6/SEG+.12),at(math.cos(a)*7.6,.8,math.sin(a)*7.6)*rot,marble,Enum.Material.Marble,nil,true)
   p("BasinCap",Vector3.new(1.3,.28,2*math.pi*7.7/SEG+.16),at(math.cos(a)*7.7,1.74,math.sin(a)*7.7)*rot,cream,Enum.Material.Marble)
  end
+ -- Roblox avatars collide mainly above knee height, so the decorative 1.6-stud basin wall alone can be stepped over.
+ collider(Vector3.new(5.2,15.2,15.2),at(0,2.6,0)*up,Enum.PartType.Cylinder)
  for i=1,12 do
   local a=i/12*math.pi*2
   p("PoolLight",Vector3.one*.5,at(math.cos(a)*6.6,.6,math.sin(a)*6.6),Color3.fromRGB(90,200,240),Enum.Material.Neon,Enum.PartType.Ball)
@@ -919,6 +982,42 @@ local function dressPark()
   p("ParkPath",Vector3.new(len,.12,4),at(cx,.06,0),Color3.fromRGB(104,100,104),Enum.Material.Cobblestone)
   for _,z in {-2.15,2.15} do p("PathCurb",Vector3.new(len,.22,.3),at(cx,.11,z),Color3.fromRGB(150,144,134),Enum.Material.Concrete) end
  end
+ -- An irregular oval gravel loop replaces the rigid rectangular track. Small radius and colour changes keep
+ -- it readable at night without making the neighbourhood park look procedurally tiled.
+ local pathColor=Color3.fromRGB(102,94,82)
+ local function pathSegment(a,b,name)
+  local length=(b-a).Magnitude
+  p(name or "ParkLoopPath",Vector3.new(length+.35,.12,4.4),CFrame.lookAt((a+b)/2,b)*CFrame.Angles(0,math.pi/2,0),pathColor:Lerp(Color3.fromRGB(126,116,98),math.abs(math.sin(a.X*.17+a.Z*.11))*.2),Enum.Material.Ground)
+ end
+ local loop={}
+ for i=0,31 do
+  local a=i/32*math.pi*2
+  local radiusWobble=1+math.sin(a*3+1.1)*.035+math.sin(a*5)*.018
+  table.insert(loop,at(math.cos(a)*55*radiusWobble,.06,6+math.sin(a)*48*radiusWobble).Position)
+ end
+ for i=1,#loop do pathSegment(loop[i],loop[i%#loop+1]) end
+ local connector={at(0,.07,11).Position,at(3,.07,24).Position,at(-2,.07,39).Position,at(0,.07,53).Position}
+ for i=1,#connector-1 do pathSegment(connector[i],connector[i+1],"ParkConnector") end
+ -- Worn earth, stones and low understorey break up the perfectly flat lawn while paths stay unobstructed.
+ local soil=Color3.fromRGB(70,72,52)
+ for i,spot in {{-42,-18,4.8},{-24,33,4.2},{-8,-24,3.8},{16,36,4.8},{38,-14,4.2},{45,31,3.7},{-46,48,4.4},{23,55,3.8},{8,-43,3.4}} do
+  local x,z,r=spot[1],spot[2],spot[3]
+  local patch=p("GroundPatch",Vector3.new(.08,r*2,r*2),at(x,.025,z)*up,soil:Lerp(Color3.fromRGB(84,76,58),(i%3)*.12),Enum.Material.Ground,Enum.PartType.Cylinder)
+  patch.Transparency=.46
+ end
+ for i,spot in {{-49,8,1.1},{-36,54,.8},{-19,19,.7},{11,48,1},{28,-20,.8},{45,14,1.2},{50,44,.7},{-8,59,.9}} do
+  local x,z,s=spot[1],spot[2],spot[3]
+  local rock=p("ParkRock",Vector3.new(s*1.5,s,s*1.15),at(x,s*.32,z)*CFrame.Angles(0,i*.63,0),Color3.fromRGB(92+i%3*8,94+i%2*7,88),Enum.Material.Rock,Enum.PartType.Ball,true)
+  rock.CastShadow=true
+  collider(Vector3.new(math.max(1.4,s*1.5),4,math.max(1.4,s*1.15)),at(x,2,z)*CFrame.Angles(0,i*.63,0))
+ end
+ local understorey={Color3.fromRGB(52,99,65),Color3.fromRGB(65,111,70),Color3.fromRGB(72,105,65)}
+ for i,spot in {{-42,20},{-32,35},{-18,45},{18,35},{32,35},{42,23}} do
+  local x,z=spot[1],spot[2];local c=understorey[i%#understorey+1]
+  p("WildShrub",Vector3.new(3.2,2.1,3),at(x,1,z),c,Enum.Material.Grass,Enum.PartType.Ball,true)
+  p("WildShrub",Vector3.new(2.2,1.7,2.4),at(x+1.7,.8,z-.7),c:Lerp(Color3.new(1,1,1),.06),Enum.Material.Grass,Enum.PartType.Ball,true)
+  collider(Vector3.new(4.6,4,4),at(x+.7,2,z-.3))
+ end
  -- Lantern posts flanking both paths at the plaza and halfway out.
  local iron,lamp=Color3.fromRGB(30,32,38),Color3.fromRGB(255,214,150)
  local function lantern(x,z)
@@ -930,25 +1029,62 @@ local function dressPark()
   p("LanternFinial",Vector3.one*.3,at(x,8,z),gold,Enum.Material.Metal,Enum.PartType.Ball)
  end
  for _,s in {-1,1} do lantern(s*12.2,-3);lantern(s*12.2,3);lantern(s*24,3) end
+ for _,spot in {{-52,54},{0,45},{52,54},{-45,18},{45,18}} do lantern(spot[1],spot[2]) end
+ -- A shaded rear grove and two picnic areas fill the new lawn without crowding the fountain sightline.
+ local grove={{-46,28,1},{-25,35,2},{-15,42,3},{17,40,4},{33,37,5},{47,52,6},{-45,8,7},{46,8,8}}
+ local leaf={Color3.fromRGB(56,112,68),Color3.fromRGB(74,128,72),Color3.fromRGB(96,122,66),Color3.fromRGB(62,108,82)}
+ for _,tree in grove do
+  local x,z,i=tree[1],tree[2],tree[3];local h=6+(i%3);local c=leaf[i%#leaf+1]
+  p("ParkTree",Vector3.new(h,.75,.75),at(x,h/2,z)*up,Color3.fromRGB(92,62,42),Enum.Material.Wood,Enum.PartType.Cylinder,true)
+  p("Canopy",Vector3.new(5.5+i%2,5.8+i%3*.4,5.5+i%2),at(x,h+1.2,z),c,Enum.Material.Grass,Enum.PartType.Ball)
+  p("Canopy",Vector3.new(4.2,4.5,4.2),at(x+1.8,h+.5,z+.8),c:Lerp(Color3.new(1,1,1),.08),Enum.Material.Grass,Enum.PartType.Ball)
+ end
+ local function picnic(x,z,angle)
+  local cf=at(x,0,z)*CFrame.Angles(0,angle,0);local timber=Color3.fromRGB(126,82,50)
+  p("PicnicTable",Vector3.new(7,.4,3),cf*CFrame.new(0,2.5,0),timber,Enum.Material.WoodPlanks,nil,true)
+  p("PicnicBench",Vector3.new(7,.35,1),cf*CFrame.new(0,1.45,-2.1),timber,Enum.Material.WoodPlanks,nil,true)
+  p("PicnicBench",Vector3.new(7,.35,1),cf*CFrame.new(0,1.45,2.1),timber,Enum.Material.WoodPlanks,nil,true)
+  for _,dx in {-2.4,2.4} do
+   p("PicnicLeg",Vector3.new(.4,2.5,.4),cf*CFrame.new(dx,1.25,-.8)*CFrame.Angles(math.rad(18),0,0),iron,Enum.Material.Metal,nil,true)
+   p("PicnicLeg",Vector3.new(.4,2.5,.4),cf*CFrame.new(dx,1.25,.8)*CFrame.Angles(math.rad(-18),0,0),iron,Enum.Material.Metal,nil,true)
+  end
+  collider(Vector3.new(7.6,5,5.4),cf*CFrame.new(0,2.5,0))
+ end
+ picnic(-29,25,math.rad(8));picnic(29,24,math.rad(-10))
+ for _,spot in {{-36,19},{36,18},{8,43}} do
+  p("TrashBin",Vector3.new(2,1.2,1.2),at(spot[1],1,spot[2])*up,Color3.fromRGB(48,72,66),Enum.Material.Metal,Enum.PartType.Cylinder,true)
+  p("TrashRim",Vector3.new(.3,1.35,1.35),at(spot[1],2.05,spot[2])*up,iron,Enum.Material.Metal,Enum.PartType.Cylinder)
+  collider(Vector3.new(4,1.35,1.35),at(spot[1],2,spot[2])*up,Enum.PartType.Cylinder)
+ end
  -- Benches on the diagonals, facing the water.
  local wood=Color3.fromRGB(128,84,52)
  for i=0,3 do
   local a=math.rad(45+i*90);local r=12.6
   local cf=CFrame.lookAt(at(math.cos(a)*r,0,math.sin(a)*r).Position,Vector3.new(PLAZA.X,g,PLAZA.Z))
-  p("BenchSeat",Vector3.new(5,.35,1.6),cf*CFrame.new(0,1.6,0),wood,Enum.Material.WoodPlanks)
-  p("BenchBack",Vector3.new(5,1.3,.25),cf*CFrame.new(0,2.5,.75)*CFrame.Angles(math.rad(-10),0,0),wood,Enum.Material.WoodPlanks)
-  for _,x in {-2.1,2.1} do p("BenchLeg",Vector3.new(.25,1.5,1.5),cf*CFrame.new(x,.8,.05),iron,Enum.Material.Metal) end
+  p("BenchSeat",Vector3.new(5,.35,1.6),cf*CFrame.new(0,1.6,0),wood,Enum.Material.WoodPlanks,nil,true)
+  p("BenchBack",Vector3.new(5,1.3,.25),cf*CFrame.new(0,2.5,.75)*CFrame.Angles(math.rad(-10),0,0),wood,Enum.Material.WoodPlanks,nil,true)
+  for _,x in {-2.1,2.1} do p("BenchLeg",Vector3.new(.25,1.5,1.5),cf*CFrame.new(x,.8,.05),iron,Enum.Material.Metal,nil,true) end
+  collider(Vector3.new(5.5,5,2.2),cf*CFrame.new(0,2.5,.2))
  end
+ -- The eastern scene bench sat on the new loop. Move its three pieces inward at runtime, then add body-height
+ -- envelopes around all original seats so avatars cannot step over their low collision geometry.
+ for _,move in {{420,Vector3.new(-12,0,14)},{470,Vector3.new(12,0,14)}} do
+  for _,part in world:GetChildren() do if part:IsA("BasePart") and (part.Name=="BenchSeat" or part.Name=="BenchLeg") and math.abs(part.Position.X-move[1])<4 and math.abs(part.Position.Z+11)<2 then part.Position+=move[2] end end
+ end
+ for _,spot in {{-37,-19},{0,-33},{37,-19}} do collider(Vector3.new(7.4,5,2.4),at(spot[1],2.5,spot[2])) end
  -- Flower ring around the paving, leaving the paths, benches and the nearest park tree clear.
  local flowers={Color3.fromRGB(255,120,160),Color3.fromRGB(255,220,90),Color3.fromRGB(245,245,240),Color3.fromRGB(170,120,255)}
  for i=0,59 do
   local deg=i*6;local a=math.rad(deg)
   local nearPath=deg%180<=16 or deg%180>=164
+  local nearConnector=deg>=78 and deg<=102
   local nearBench=math.abs((deg-45)%90-45)>=37
   local nearTree=deg>=250 and deg<=290
-  if not (nearPath or nearBench or nearTree) then
+  if not (nearPath or nearConnector or nearBench or nearTree) then
    local r=12
-   if i%2==0 then p("PlazaShrub",Vector3.new(1.4,1.1,1.4),at(math.cos(a)*r,.55,math.sin(a)*r),Color3.fromRGB(52,118,70),Enum.Material.Grass,Enum.PartType.Ball)
+   if i%2==0 then
+    p("PlazaShrub",Vector3.new(1.4,1.1,1.4),at(math.cos(a)*r,.55,math.sin(a)*r),Color3.fromRGB(52,118,70),Enum.Material.Grass,Enum.PartType.Ball,true)
+    collider(Vector3.new(1.4,3.5,1.4),at(math.cos(a)*r,1.75,math.sin(a)*r))
    else p("PlazaFlower",Vector3.one*.5,at(math.cos(a)*r,.35,math.sin(a)*r),flowers[(i//2)%#flowers+1],nil,Enum.PartType.Ball) end
   end
  end
@@ -1104,7 +1240,7 @@ local VISITOR_NAMES={"Ari","Bea","Cole","Dana","Emi","Gus","Hugo","Iris","Jon","
 local ACTIVITY={Snack="Checking the food stalls",BusStop="Waiting for the bus",Park="Relaxing in the park",Stroll="Taking a walk",Jog="Jogging"}
 local VISITOR_RANGE,MAX_VISITORS=70,24 -- farther than this, a new visitor steps out of the nearest building instead
 local PREFER_RANGE=100 -- a named regular farther away than this sends a look-alike instead of keeping the shop waiting
-local places,spots,jogLoop={},{},{}
+local places,spots={},{ }
 local people,byModel,visitors={},{},0
 City.People=people
 local function inBlock(hour,a,b) if a<b then return hour>=a and hour<b end;return hour>=a or hour<b end
@@ -1120,7 +1256,7 @@ local function spotFor(key)
   return Vector3.new(x,WALK_Y,z),Vector3.new(x,WALK_Y,north and -35 or -70)
  end
  local list=spots[key];if not list or #list==0 then return nil end
- local s=list[math.random(1,#list)];return s.Point,s.Look
+ local s=list[math.random(1,#list)];return s.Point,s.Look,s.PathIndex
 end
 local function face(m,look)
  local root=m.PrimaryPart;local pos=root.Position
@@ -1141,12 +1277,25 @@ local function live(c,token,lead)
  local function pause(t) local stop=os.clock()+t;while alive() and os.clock()<stop do task.wait(.5) end;return alive() end
  local function go(point,speed) return alive() and move(m,point,speed or c.Speed) and alive() end
  local function walk(to,speed) for _,p in City.Route(m.PrimaryPart.Position,to) do if not go(p,speed) then return false end end;return true end
+ local function walkPark(index,speed)
+  if not index or not jogLoop[index] or #parkEntries~=2 then return false end
+  local entryIndex=m.PrimaryPart.Position.X<445 and 1 or math.floor(#jogLoop/2)+1
+  local entry=entryIndex==1 and parkEntries[1] or parkEntries[2]
+  if not walk(entry,speed) or not go(jogLoop[entryIndex],speed) then return false end
+  local points={};appendLoop(points,entryIndex,index)
+  for _,point in points do if not go(point,speed) then return false end end
+  return true
+ end
  if lead then
   m:SetAttribute("Activity","Walking")
   for _,p in lead do if not go(p) then return end end
  end
  while alive() do
   local key=c.Visitor and "Leave" or pick(c)
+  -- A guest who just bought food heads away to the park or a building, never back to linger in front of the stalls.
+  if c.VisitedAt and os.clock()-c.VisitedAt<Catalog.Get("CustomerRevisitSeconds",240) and (key=="Snack" or key=="BusStop" or key=="Stroll") then
+   key=#spots.Park>0 and "Park" or "Home"
+  end
   local place=key=="Leave" and c.HomePlace or places[key]
   if c.Inside and c.Inside==place then
    if not pause(math.random(20,40)) then return end
@@ -1166,15 +1315,16 @@ local function live(c,token,lead)
    if not pause(math.random(25,55)) then return end
   elseif key=="Jog" and #jogLoop>0 then
    m:SetAttribute("Destination",ACTIVITY.Jog)
-   if not walk(jogLoop[1]) then return end
+   if not walkPark(1) then return end
    m:SetAttribute("Activity",ACTIVITY.Jog)
    for _=1,2 do for i=2,#jogLoop+1 do if not go(jogLoop[(i-1)%#jogLoop+1],11) then return end end end
    snap(m)
   else
-   local point,look=spotFor(key)
-   if not point then key="Stroll";point,look=spotFor(key) end
+   local point,look,pathIndex=spotFor(key)
+   if not point then key="Stroll";point,look,pathIndex=spotFor(key) end
    m:SetAttribute("Destination",ACTIVITY[key])
-   if not walk(point) then return end
+   if key=="Park" and pathIndex then if not walkPark(pathIndex) then return end
+   elseif not walk(point) then return end
    face(m,look);snap(m)
    m:SetAttribute("Activity",c.Meal and "Eating takeaway" or ACTIVITY[key])
    if not pause(math.random(10,22)) then return end
@@ -1213,24 +1363,17 @@ local function setupTown()
  end end end
  local park=world:FindFirstChild("Park")
  if park then
-  local blockers={}
-  local plaza=world:FindFirstChild("FountainPlaza");local parts=world:GetChildren();if plaza then for _,p in plaza:GetChildren() do table.insert(parts,p) end end
-  for _,p in parts do if p:IsA("BasePart") and (p.Name=="ParkTree" or p.Name=="BenchSeat" or p.Name=="Fountain" or p.Name=="TreeBush" or p.Name=="LanternPost") then table.insert(blockers,p) end end
-  local function clear(pos) for _,b in blockers do if (Vector2.new(b.Position.X,b.Position.Z)-Vector2.new(pos.X,pos.Z)).Magnitude<(b.Name=="Fountain" and b.Size.Z/2+5.5 or 4.5) then return false end end;return true end
-  local x0,x1=park.Position.X-park.Size.X/2+5,park.Position.X+park.Size.X/2-5
-  local z1=park.Position.Z+park.Size.Z/2-4
-  -- The jogging loop starts on the first row behind the front trees and benches.
-  local z0=NORTH_WALK+8
-  local function rowClear(z) for x=x0,x1,3 do if not clear(Vector3.new(x,WALK_Y,z)) then return false end end;return true end
-  while z0<z1-10 and not rowClear(z0) do z0+=1 end
-  for x=x0,x1,8 do for z=z0+4,z1-2,8 do
-   local pos=Vector3.new(x,WALK_Y,z)
-   if clear(pos) then table.insert(spots.Park,{Point=pos,Look=park.Position}) end
-  end end
-  -- The back straight runs behind the fountain plaza's flower ring rather than through the basin.
-  local fountain=world:FindFirstChild("Fountain")
-  local back=fountain and math.max(z1,fountain.Position.Z+fountain.Size.Z/2+6) or z1
-  jogLoop={Vector3.new(x0,WALK_Y,z0),Vector3.new(x1,WALK_Y,z0),Vector3.new(x1,WALK_Y,back),Vector3.new(x0,WALK_Y,back)}
+  -- Anchored citizen rigs do not react to physics. Both relaxing and jogging NPCs therefore enter through
+  -- the clear east/west paths and remain on the obstacle-free oval instead of tweening through park props.
+  parkEntries={Vector3.new(park.Position.X-park.Size.X/2,WALK_Y,PLAZA.Z),Vector3.new(park.Position.X+park.Size.X/2,WALK_Y,PLAZA.Z)}
+  jogLoop={}
+  for i=0,31 do
+   local a=math.pi+i/32*math.pi*2
+   local radiusWobble=1+math.sin((a-math.pi)*3+1.1)*.035+math.sin((a-math.pi)*5)*.018
+   -- The NPC root uses the trail's outer edge, giving its 1.15-stud body clearance from solid furniture/planting.
+   table.insert(jogLoop,Vector3.new(park.Position.X+math.cos(a)*57*radiusWobble,WALK_Y,PLAZA.Z+6+math.sin(a)*50*radiusWobble))
+  end
+  for i,point in jogLoop do if (i-1)%4==0 then table.insert(spots.Park,{Point=point,Look=park.Position,PathIndex=i}) end end
  end
  for i,name in NAMES do
   addPerson(name,i,ROLES[(i-1)%#ROLES+1],CFrame.new(0,WALK_Y,-20))
@@ -1261,14 +1404,20 @@ end
 function City.Recruit(near,prefer)
  local best,bestCost
  for i=#people,1,-1 do local c=people[i];if not c.Model.Parent then forget(c) end end
- for _,c in people do
-  if not c.Busy and c.Model.Parent==citizens then
-   local from=c.Model.PrimaryPart.Position;local cost=0
-   if c.Inside then cost=(c.Inside.Front-from).Magnitude+6;from=c.Inside.Front end
-   cost+=routeLength(from,City.Route(from,near))
-   if prefer and c.Name==prefer and cost<=PREFER_RANGE then best,bestCost=c,0;break end
-   if not bestCost or cost<bestCost then best,bestCost=c,cost end
+ -- Someone who just bought food carries on with their evening: skip recent guests unless nobody else is free.
+ local now,rest=os.clock(),Catalog.Get("CustomerRevisitSeconds",240)
+ for pass=1,2 do
+  for _,c in people do
+   local fresh=pass==2 or not c.VisitedAt or now-c.VisitedAt>=rest or (prefer and c.Name==prefer)
+   if fresh and not c.Busy and c.Model.Parent==citizens then
+    local from=c.Model.PrimaryPart.Position;local cost=0
+    if c.Inside then cost=(c.Inside.Front-from).Magnitude+6;from=c.Inside.Front end
+    cost+=routeLength(from,City.Route(from,near))
+    if prefer and c.Name==prefer and cost<=PREFER_RANGE then best,bestCost=c,0;break end
+    if not bestCost or cost<bestCost then best,bestCost=c,cost end
+   end
   end
+  if best or (pass==1 and visitors<MAX_VISITORS) then break end
  end
  if (not best or bestCost>VISITOR_RANGE) and visitors<MAX_VISITORS then
   local door,cost=nearestDoor(near)
@@ -1322,7 +1471,7 @@ function City.Release(m,lead)
  end
  for _,a in {"CustomerId","CustomerName","CustomerKind","OrderCount","OrderRevision","VisitSpeed","SeatKey","PartyMember","MealFood","HasTakeaway","Hurry"} do m:SetAttribute(a,nil) end
  m.Name=c.Name;m.Parent=citizens
- c.Busy=false;c.Token+=1
+ c.Busy=false;c.Token+=1;c.VisitedAt=os.clock()
  task.spawn(live,c,c.Token,lead)
 end
 function City.Start()

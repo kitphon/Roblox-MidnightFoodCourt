@@ -1,4 +1,4 @@
-local R={All={},ById={},Menus={},Stations={"NoodleStation","RiceStation","TeaStation","CookingStationD","CookingStationE","CookingStationF"},StockIds={"NOODLES","FRIED RICE","THAI TEA"}}
+local R={All={},ById={},Menus={},Stations={"NoodleStation","RiceStation","TeaStation","CookingStationD","CookingStationE","CookingStationF"},StockIds={"STATION_1","STATION_2","STATION_3","STATION_4","STATION_5","STATION_6"}}
 local function menu(theme,entries)
  local ids={}
  for slot,entry in ipairs(entries) do
@@ -34,7 +34,7 @@ local basePrices={
  SP_PIZZA=140,SP_BURGER=150,SP_SODA=65,
 }
 for id,price in pairs(basePrices) do R.ById[id].Price=price end
-local special={Id="SIGNATURE_RICE",Name="Signature Chicken Rice",Shape="Rice",Color={231,177,79},Slot=2,StockId="FRIED RICE",Station="RiceStation",Kits=1,Price=75}
+local special={Id="SIGNATURE_RICE",Name="Signature Chicken Rice",Shape="Rice",Color={231,177,79},Slot=2,StockId="STATION_2",Station="RiceStation",Kits=1,Price=75}
 R.ById[special.Id]=special;table.insert(R.All,special)
 
 -- Six dishes per theme; each station keeps using its existing ingredient kit.
@@ -43,15 +43,16 @@ for theme,entries in pairs(additions) do
  for index,entry in ipairs(entries) do
   local base=assert(R.ById[entry[3]])
   local recipe=table.clone(base);recipe.Id=entry[1];recipe.Name=entry[2];recipe.BaseId=entry[3]
-  recipe.Slot=entry[4];recipe.StockId=R.StockIds[recipe.Slot];recipe.Station=R.Stations[recipe.Slot]
+  recipe.Slot=entry[4];recipe.Station=R.Stations[recipe.Slot]
   recipe.UnlockLevel=index+1
   R.ById[recipe.Id]=recipe;table.insert(R.All,recipe);table.insert(R.Menus[theme],recipe.Id)
  end
 end
 for _,recipe in R.All do recipe.UnlockLevel=recipe.UnlockLevel or 1 end
--- Ingredient Slot stays A/B/C for compatible stock; CookingSlot is the fixed six-bay menu position.
-for _,ids in R.Menus do for index,id in ids do local recipe=R.ById[id];recipe.CookingSlot=index;recipe.Station=R.Stations[index] end end
-special.CookingSlot=2
+-- Slot remains the visual/equipment family. CookingSlot and StockId are the fixed,
+-- independent six-bay position so every dish has its own persisted supply pool.
+for _,ids in R.Menus do for index,id in ids do local recipe=R.ById[id];recipe.CookingSlot=index;recipe.StockId=R.StockIds[index];recipe.Station=R.Stations[index] end end
+special.CookingSlot=2;special.StockId=R.StockIds[2]
 function R.CookingSlot(id) local recipe=R.Get(id);return recipe and recipe.CookingSlot end
 function R.FullMenuForModel(model,theme)
  local ids=table.clone(R.Theme(theme))

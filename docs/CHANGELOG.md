@@ -1,5 +1,97 @@
 # Change history
 
+## 2026-11-03 — L-shaped ingredient pantry keeps the OFFICE doorway clear
+- Player feedback: the two right-hand ingredient racks stood directly in front of the six-stud OFFICE doorway, blocking the way to the work desk.
+- The stock room is 2 studs deeper (32x13, backroom footprint 32x27). Racks 1–2 now stand along the left wall facing into the room; racks 3–6 line the divider at x −10.5…3, left of the doorway (x 7…13). Each rack is built at one spot and moved with its pick bin, count label and kit visual; ingredient guide boards follow the bin's rotation.
+- The fuse box (invisible `FuseBox` prompt part plus its `StationIcon_FuseBox` breaker panel) moves at runtime from the pantry's left wall to the Office's left wall (4 studs past the divider). The receiving bench moves from the left wall to the kitchen wall at x −8.
+- Source/runtime only (`ShopService.buildBackroom`, `StyleService.UpdateIngredientGuides`); no profile schema, Edit-mode scene/model, Save or Publish change.
+
+## 2026-11-02 — Served guests walk away instead of lingering at the stalls
+- Player feedback: some guests bought food, then stood in front of the shop doing nothing. Their routine could pick "Checking the food stalls" (standing beside a stall facing the counter), a shop bus stop, or a sidewalk stroll spot in front of the shops.
+- During the `CustomerRevisitSeconds` window after a visit, those choices are replaced with the park (or home), so the guest carries the takeaway away; building destinations from their routine stay as they were. Townsfolk who have not just bought still browse the stalls normally.
+
+## 2026-11-02 — Tutorial guide and task card no longer overlap on phones
+- Mobile feedback: the first-shift tutorial guide and the bottom task card (e.g. OPEN SHOP) overlapped.
+- On landscape touch screens the task card now starts 12 px right of the guide's actual right edge (Position + Size × MobileGuideScale, shared safe-area canvas coordinates), clamped to the right safe edge, instead of a fixed `viewport.X*.4` estimate that the larger stock card had outgrown.
+- On landscape touch screens the guide's bottom now sits on the task card's bottom line (canvas y 618), so both share the same bottom margin.
+- Client source only; no Edit-mode scene/model, Save or Publish change.
+
+## 2026-11-02 — Phone layout: narrower stock card, left cards nearer the edge, KITCHEN aligned
+- Mobile feedback: the stock card was too wide, Order/Stock sat too far from the left edge, and the KITCHEN button did not line up with the Carrying card.
+- Stock card 238→200 canvas units with tighter columns and 24 px icons; name/count font sizes unchanged.
+- `MidnightHUD` now uses `ScreenInsets.None` (DeviceSafeInsets clipped anything moved into the notch margin) and keeps its canvas centred on a `MidnightSafeAreaProbe` ScreenGui, so all other HUD elements keep their safe-area positions. Order/Stock move left by half the side safe margin; Carrying stays 6 px inside the safe area.
+- The touch KITCHEN button now reads the CarryingCard's canvas Position/Size/SideCardScale instead of a duplicated formula that used a 16 px margin (the HUD uses 6 px), which had left it 10 px off.
+- Client source only; no profile schema, Edit-mode scene/model, Save or Publish change.
+
+## 2026-11-02 — Readable stock card
+- Player feedback: the `DISH STOCK` popup was hard to understand and unreadable on phones (9–12 px text squeezed into "3 ready / 6 back" cells).
+- The card is now `STOCK` with READY and STORED column headers, larger dish names (14) and counts (ready 22, stored 17); an empty station turns the count and row red, and an empty backroom turns STORED red.
+- Only unlocked dishes get rows; the next locked dish appears as one dim `🔒 Name • Lv.N` line. The card height follows its rows.
+- Landscape touch screens scale the card to ~.85 effective size, capped so it stays inside the 640 canvas. `MidnightGameplay` now reads the card's real position/size/scale when moving the tutorial guide beside it.
+- Client source only; no profile schema, Edit-mode scene/model, Save or Publish change.
+
+## 2026-11-02 — Served guests no longer loop back to buy again
+- Player feedback: the same customer buying, waiting at the bus stop and coming back looked odd. Removed the returning-guest loop; every takeaway guest now carries the meal off into their own routine.
+- `City.Recruit` skips citizens who finished a shop visit within `CustomerRevisitSeconds` (default 240 s) and picks another nearby citizen or a new visitor from the nearest building; a recent guest is used only if nobody else can come. Riley as the named regular is unaffected.
+- Replaces the `CustomerReturnWaitSeconds` setting from the entry below. Source/runtime only; no profile schema, Edit-mode scene/model, Save or Publish change.
+
+## 2026-11-02 — Returning customers wait at the bus stop
+- The first eligible solo takeaway guest stays in circulation after buying: they walk from the counter to that kitchen's bus stop, wait about 10–14 seconds, then are preferred for a later order as the same citizen/model instead of immediately resuming a random routine.
+- Only one returning guest is held per kitchen. Other guests continue normally, and reviewers, Riley, dinner parties and dine-in guests keep their existing special flow. Closing/ending a shift releases the waiting guest and cleans the runtime folder.
+- The wait is server-configurable through `CustomerReturnWaitSeconds` (default 12 seconds). Source/runtime only; no profile schema, Edit-mode scene/model, Save or Publish change.
+
+## 2026-11-02 — Six independent dish stocks and left-aligned HUD
+- Replaced the three shared ingredient pools with six independent, station-backed pools: every unlocked dish now has its own ready and backroom counts. Cooking one dish changes only that dish's stock.
+- Existing three-pool saves migrate to stock schema v2 by copying each old pool into both formerly linked menu positions, preserving the player's available supplies rather than deleting or halving them.
+- The backroom now builds six compact ingredient shelves, and shelf/cooking prompts, guides, tutorials, Mall cards, courier delivery, NPC Stocker and shortage checks all use dish names instead of requiring A–F memorization. Locked dishes remain visible in the HUD/Mall with their unlock level and cannot be purchased early.
+- Order and Dish Stock cards now sit about 6 screen pixels from the left edge instead of 16; Dish Stock presents six named rows.
+- Runtime/source-only change; no persisted Edit-mode scene/model asset, Save or Publish change.
+
+## 2026-11-02 — Shared stock clarity
+- Replaced the stock HUD's unexplained station letters with the actual unlocked dish names in each shared ingredient group. The card now explicitly says `SHARED INGREDIENT STOCK` and pairs each ready/backroom count with every dish that consumes it.
+- Backroom shelf prompts identify their ingredients as shared and list the affected dishes. A completed refill now reports `Shared stock +N for <dish names>` instead of implying that only one cooking station changed.
+- Source-only change; no profile schema, stock balance, Edit-mode scene/model, Save or Publish change.
+
+## 2026-11-02 — Clear bus destinations and smooth traffic following
+- Travel now lists Midnight Mall first, the player's own stop second, then the remaining kitchens. Kitchen cards identify `YOUR KITCHEN`, the current owner's display name, or `VACANT KITCHEN`, while retaining the Kitchen number for co-op directions; the header also names the current stop.
+- Player shuttles no longer alternate hard Tween pause/resume commands when traffic is ahead. They now accelerate, brake and match traffic continuously using bumper clearance, then brake smoothly at the destination.
+- Connected single-client Studio verified the Shop 1 Travel menu and a real paid sandbox trip from Shop 1 to Shop 4 with 12 traffic cars. All relevant labels reported `TextFits=true`; after departure the sampled shuttle had no near-zero movement frames and arrived successfully. No game-script errors occurred.
+- Source-only change; no Edit-mode scene/model change, Save or Publish.
+
+## 2026-11-02 — Roblox publish v202 and discovery key art
+- Explicitly published the connected `Midnight Food Court [TEST]` place (PlaceId 120399989321685 / UniverseId 10772566896) from Edit mode. Studio reported `PublishSuccessful`, `Published new changes` and `Place published`; the quick link identifies the result as place version 202.
+- Added a new discovery-focused 512×512 icon and 1920×1080 lead thumbnail under `store/images/`, using the real game screenshots as visual references. Existing screenshot assets were preserved.
+- Creator Dashboard upload remains pending because Windows Computer Use stopped when it could not establish the active Chrome URL with enough confidence. Audience/access, maturity answers and listing text were not changed.
+- No gameplay source or Edit-mode scene/model asset changed in this session.
+
+## 2026-11-02 — Solid park objects and collision-safe NPC routes
+- All substantial park objects now stop players: fountain basin, original/plaza benches, picnic tables, lanterns, tree trunks, bins, rocks and shrubs. Short decorative geometry gets 41 invisible body-height `ParkObstacleCollider` envelopes so an R15 character cannot simply step over it; paths, ground patches, water and flowers remain non-blocking.
+- The two street-edge benches that intersected the new loop were moved inward at runtime, and nearby rocks/shrubs/lanterns were repositioned so none of the colliders blocks a walking path.
+- Anchored citizen NPCs now enter through the clear east/west park paths and traverse 32 route points along the outer edge of the visible oval. Relaxing park spots also use those route points; leaving/recruited citizens follow the loop back to the nearest side exit instead of tweening through props.
+- Source-only/runtime `City.luau` change. No persisted profile, Edit asset, mapping, Save or Publish change.
+
+## 2026-11-01 — Park naturalism pass
+- Replaced the park's rigid five-piece rectangular walking loop with a 32-segment, subtly irregular oval ground trail plus a three-segment curved rear connector. Citizen joggers now follow 12 points around the same oval instead of cutting square corners across the lawn.
+- Park-only trees now use restrained green, overlapping leaf masses with visible wood branches instead of single giant round/pink/orange crowns; park fairy lights use warm whites while shop tree styling is unchanged.
+- Added nine subtle worn-ground patches, eight small rocks and six low paired shrub groups. Rear grove trees and a bin were moved clear of the new trail after runtime overlap scans.
+- Runtime/source-only `City.luau` change: fountain, permanent-night atmosphere, park size and persistence behavior are unchanged. No maintained Edit asset, mapping, Save or Publish change.
+
+## 2026-11-01 — Player feedback: stable market glass, fully lit clinic, larger park
+- Corner Market: the four original lower `Window` parts are hidden at runtime where the new wide storefront replaces them. The two visible storefront panels are now separated Glass surfaces with their own warm display light; shelves/mullions sit forward of the glass. This removes the coplanar old/new faces that flickered black/cream while walking past.
+- City Clinic: all 20 front and side patient-facing windows now stay lit at night instead of inheriting the generic one-in-nine dark-window pattern.
+- Park: the runtime lawn grows from 75×75 to 128×131.5 studs while preserving its existing street edge and stopping at the playable city boundary. A cobblestone walking loop/rear connector, five additional lanterns, eight grove trees, two picnic tables and three bins fill the added lawn; the fountain and original permanent-night atmosphere remain unchanged.
+- Source-only/runtime changes in `City.luau`; no maintained Edit asset, mapping, gameplay validation, persistence, Save or Publish change.
+
+## 2026-11-01 — Player feedback: cooking timing, contextual travel, stock progression and smooth staff
+- Cooking timing now completes one full left→right→left sweep during the existing cook duration. The client reports and the server independently validates the same triangular marker position, preserving the bounded anti-stale/spoof tolerance and Perfect/Good/Fair/Poor scoring.
+- Travel destinations no longer appear under More. The existing BUS-stop prompt opens the contextual destination page; walking away closes it. MIDNIGHT MALL • SUPPLIES is first and visually identified as the ingredient destination.
+- The mall BUS stop gets a runtime warm lamp, ground light and `BUS • MALL / SUPPLIES` sign without changing Edit assets or putting a collider in the bus road.
+- The left HUD card is now explicitly `INGREDIENT STOCK`, labels station/backroom, and uses `N ready / N stored` instead of an unexplained number pair.
+- Added Stock Storage levels 1–3 ($240 base scaling): each level adds +3 front capacity and +2 kits to every purchased mall crate. Legacy profiles with no `Stock` field safely read as level 0.
+- Added NPC Stocker ($400): while the shop is playing, every eight seconds it moves up to three real kits from the backroom into the lowest proportional front pool; it never creates stock. Added a fourth employee visual/status.
+- Employee visuals retain server-authoritative roots but locally interpolate visible parts every rendered frame, removing the visible quarter-second shop-loop steps.
+- Source-only/runtime changes. No maintained Edit asset, Save or Publish.
+
 ## 2026-11-01 — Fountain off the road, grand fountain plaza in the park
 - User report: a round blue model in front of the mall was blocking the road. It was the scene's park `Fountain` + `Water` (445, −31), sitting in MainStreet's westbound lane (road Z −47.5…−22.5); cars had to swerve around it.
 - `City.luau` `dressPark` (runtime) moves it into the open lawn behind the park's tree rows (445, 22) and turns it into a fountain plaza: three-tier marble centrepiece (plinth, lower and upper bowls with gold trim, glowing crown finial), 28-segment marble basin wall with capstones, dark tiled floor (the reused `Fountain` part) and glassy pool (`Water`) lit by 12 underwater lights and coins on the bottom. Water: translucent glowing stream geometry (crown jet column with six falling arcs, see-through curtains over both bowl lips, eight parabolic jets from gold rim nozzles) plus soft spray particles and light mist; the bowl water sits just above each lip so the bowls read full. Paved cobblestone plaza with inlay, curbed paths to the park's east/west edges, six lantern posts, four benches facing the water, flower/shrub ring.

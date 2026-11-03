@@ -26,35 +26,33 @@ function Style.UpdateIngredientGuides(model,themeId)
  if model:GetAttribute("IngredientGuideKey")==key and model:FindFirstChild("IngredientGuides") then return end
  local old=model:FindFirstChild("IngredientGuides");if old then old:Destroy() end
  local folder=Instance.new("Folder");folder.Name="IngredientGuides";folder.Parent=model
- local groups={{Letter="A",Name="PREP",Bin="StockNoodles",Color={238,188,82}},
-  {Letter="B",Name="KITCHEN",Bin="StockRice",Color={225,133,71}},
-  {Letter="C",Name="DRINKS",Bin="StockTea",Color={94,195,158}}}
- local names={{},{},{}}
- for _,id in menu do local recipe=Recipes.Get(id);table.insert(names[recipe.Slot],recipe.Name) end
+ local colors={{238,188,82},{225,133,71},{94,195,158}}
+ local groups={}
+ for slot=1,6 do groups[slot]={Bin="StockStation"..slot,Color=colors[(slot-1)%3+1]} end
  local function board(name,pos,width,height,color,title,description)
   local p=Instance.new("Part");p.Name=name;p.Size=Vector3.new(width,height,.12);p.Position=pos;p.Anchored=true;p.CanCollide=false;p.CanQuery=false;p.Color=Color3.fromRGB(18,32,39);p.Parent=folder
   local gui=Instance.new("SurfaceGui");gui.Name="IngredientGuide";gui.Adornee=p;gui.Face=Enum.NormalId.Front;gui.CanvasSize=Vector2.new(700,240);gui.LightInfluence=0;gui.Parent=p
   local heading=Instance.new("TextLabel");heading.Name="Route";heading.Size=UDim2.fromScale(1,.36);heading.BackgroundColor3=color;heading.BorderSizePixel=0;heading.Text=title;heading.TextColor3=Color3.fromRGB(18,32,39);heading.Font=Enum.Font.GothamBlack;heading.TextSize=48;heading.Parent=gui
   local dishes=Instance.new("TextLabel");dishes.Name="FoodNames";dishes.Position=UDim2.fromScale(.025,.39);dishes.Size=UDim2.fromScale(.95,.58);dishes.BackgroundTransparency=1;dishes.Text=description;dishes.TextColor3=Color3.fromRGB(245,242,227);dishes.Font=Enum.Font.GothamBold;dishes.TextSize=38;dishes.TextWrapped=true;dishes.Parent=gui
  end
+ local full=Recipes.FullMenuForModel(model,themeId)
  for slot,spec in groups do
-  local bin=model:FindFirstChild(spec.Bin);local station=model:FindFirstChild(Recipes.Stations[slot])
-  if bin and station then
-   local color=rgb(spec.Color);local title=spec.Letter.." + "..string.char(67+slot).." / "..spec.Name
-   -- Sit on top of the rack (above its top deck, centred over the shelf) so the ingredient stock stays visible
-   -- and the raised INGREDIENTS header on the divider wall can still be read over it from the aisle.
-   board("StockGuide_"..slot,bin.Position+Vector3.new(0,6.15,0),6.9,2.05,color,title,table.concat(names[slot],"\n"))
+  local bin=model:FindFirstChild(spec.Bin);local recipe=Recipes.Get(full[slot])
+  if bin and recipe then
+   local unlocked=table.find(menu,recipe.Id)~=nil
+   local color=unlocked and rgb(spec.Color) or Color3.fromRGB(111,119,126)
+   board("StockGuide_"..slot,bin.Position+Vector3.new(0,4.15,0),4.4,1.8,color,unlocked and recipe.Name or ("UNLOCKS LV. "..recipe.UnlockLevel),"INGREDIENTS")
+   folder["StockGuide_"..slot].CFrame=CFrame.new(folder["StockGuide_"..slot].Position)*bin.CFrame.Rotation
    local prompt=bin:FindFirstChild("TakeStock")
-   if prompt then prompt.ObjectText=spec.Letter.." / "..spec.Name.." • "..table.concat(names[slot]," + ") end
+   if prompt then prompt.ObjectText=recipe.Name.." ingredients" end
   end
  end
- local full=Recipes.FullMenuForModel(model,themeId)
  for slot,name in Recipes.Stations do
   local station=model:FindFirstChild(name);local recipe=Recipes.Get(full[slot])
   if station and recipe then
    local unlocked=table.find(menu,recipe.Id)~=nil
    local color=unlocked and rgb(groups[recipe.Slot].Color) or Color3.fromRGB(111,119,126)
-   board("StationGuide_"..slot,station.CFrame:PointToWorldSpace(Vector3.new(0,0,-station.Size.Z/2-.08)),math.min(5.4,station.Size.X-.4),1.2,color,"STATION "..string.char(64+slot),unlocked and recipe.Name or "LOCKED • LV. "..recipe.UnlockLevel)
+   board("StationGuide_"..slot,station.CFrame:PointToWorldSpace(Vector3.new(0,0,-station.Size.Z/2-.08)),math.min(5.4,station.Size.X-.4),1.2,color,unlocked and recipe.Name or "LOCKED",unlocked and "COOK HERE" or "UNLOCKS AT LV. "..recipe.UnlockLevel)
    folder["StationGuide_"..slot].CFrame=CFrame.new(folder["StationGuide_"..slot].Position)*station.CFrame.Rotation
   end
  end

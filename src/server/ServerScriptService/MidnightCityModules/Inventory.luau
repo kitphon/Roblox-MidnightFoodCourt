@@ -6,20 +6,46 @@ local Recipes=require(RS.MidnightStyle.RecipeCatalog)
 local Bundles=require(script.Parent.MealBundles)
 local Inventory={Service=nil}
 local function amount(key,default) return math.max(0,math.floor(Catalog.Get(key,default))) end
-Inventory.Foods={
- {Id="NOODLES",Key="Noodles",Name="Prep kits",Route="A",Bin="StockNoodles",Station="NoodleStation",Color={238,188,82}},
- {Id="FRIED RICE",Key="Rice",Name="Kitchen kits",Route="B",Bin="StockRice",Station="RiceStation",Color={225,133,71}},
- {Id="THAI TEA",Key="Tea",Name="Drink kits",Route="C",Bin="StockTea",Station="TeaStation",Color={94,195,158}}
-}
+local function stockLevel(profile) return profile and profile.Shop and profile.Shop.Upgrades and (profile.Shop.Upgrades.Stock or 0) or 0 end
+local function capacityFor(profile) return math.max(1,amount("FrontStockCapacity",6)+stockLevel(profile)*3) end
+local function crateQuantityFor(profile) return math.max(1,amount("SupplyCrateQuantity",6)+stockLevel(profile)*2) end
+local familyColors={{238,188,82},{225,133,71},{94,195,158}}
+Inventory.Foods={}
+for index=1,6 do
+ table.insert(Inventory.Foods,{Id="STATION_"..index,Key="Station"..index,Name="Menu "..index.." ingredients",Bin="StockStation"..index,Station=Recipes.Stations[index],Color=familyColors[(index-1)%3+1],Index=index})
+end
 function Inventory.Initial()
  local front,back={},{}
  for _,f in ipairs(Inventory.Foods) do front[f.Id]=amount("StartingFrontStock",3);back[f.Id]=amount("StartingBackStock",6) end
- return {Front=front,Back=back,Transit={}}
+ return {Version=2,Front=front,Back=back,Transit={}}
 end
 local function ensure(profile)
  if type(profile.Shop.Stock)~="table" then profile.Shop.Stock=Inventory.Initial() end
  local stock=profile.Shop.Stock
  stock.Front=stock.Front or {};stock.Back=stock.Back or {};stock.Transit=stock.Transit or {}
+ if (stock.Version or 1)<2 then
+  -- Older saves had three shared pools. Copy each pool into both of its former
+  -- compatible stations so the migration never removes supplies from a player.
+  local legacy={{"NOODLES",1,4},{"FRIED RICE",2,5},{"THAI TEA",3,6}}
+  for _,entry in legacy do
+   local old,a,b=entry[1],entry[2],entry[3]
+   local front=stock.Front[old];local back=stock.Back[old]
+   stock.Front["STATION_"..a]=stock.Front["STATION_"..a] or front or amount("StartingFrontStock",3)
+   stock.Front["STATION_"..b]=stock.Front["STATION_"..b] or front or amount("StartingFrontStock",3)
+   stock.Back["STATION_"..a]=stock.Back["STATION_"..a] or back or amount("StartingBackStock",6)
+   stock.Back["STATION_"..b]=stock.Back["STATION_"..b] or back or amount("StartingBackStock",6)
+  end
+  local primary={NOODLES="STATION_1",["FRIED RICE"]="STATION_2",["THAI TEA"]="STATION_3"}
+  for _,bag in pairs(stock.Transit) do
+   bag.Food=primary[bag.Food] or bag.Food
+   if bag.Items then
+    local items={}
+    for id,n in pairs(bag.Items) do items[primary[id] or id]=(items[primary[id] or id] or 0)+n end
+    bag.Items=items
+   end
+  end
+  stock.Version=2
+ end
  for _,f in ipairs(Inventory.Foods) do if stock.Front[f.Id]==nil then stock.Front[f.Id]=3 end;if stock.Back[f.Id]==nil then stock.Back[f.Id]=6 end end
  return stock
 end
@@ -27,12 +53,27 @@ function Inventory.Data(shop)
  local d=shop and shop.Owner and Profiles.Get(shop.Owner)
  return d and ensure(d)
 end
+function Inventory.FrontCapacity(shop)
+ return capacityFor(shop and shop.Owner and Profiles.Get(shop.Owner))
+end
 function Inventory.Find(food) for _,f in ipairs(Inventory.Foods) do if f.Id==food then return f end end end
 function Inventory.RecipeForStock(shop,food)
- local slot=Recipes.Slot(food)
- if not slot then return food end
- local menu=Recipes.MenuForModel(shop.Model,shop.Model:GetAttribute("AppliedStyleTheme") or "")
+ local slot=tonumber(tostring(food):match("^STATION_(%d)$"))
+ if not slot or not shop then return food end
+ local menu=Recipes.FullMenuForModel(shop.Model,shop.Model:GetAttribute("AppliedStyleTheme") or "")
  return Bundles.StationFood(shop,slot,menu[slot] or food)
+end
+function Inventory.Name(shop,food)
+ local recipe=Recipes.Get(Inventory.RecipeForStock(shop,food))
+ return recipe and recipe.Name or (Inventory.Find(food) and Inventory.Find(food).Name) or "ingredients"
+end
+function Inventory.ActiveFoods(shop)
+ local out={};local level=shop and (shop.Model:GetAttribute("MenuLevel") or 1) or 1
+ for _,f in Inventory.Foods do
+  local recipe=Recipes.Get(Inventory.RecipeForStock(shop,f.Id))
+  if not recipe or (recipe.UnlockLevel or 1)<=level then table.insert(out,f) end
+ end
+ return out
 end
 local function bagRecipe(shop,bag)
  local recipe=bag and Recipes.Get(bag.RecipeId)
@@ -51,7 +92,7 @@ function Inventory.Available(shop,food)
  return n
 end
 function Inventory.HasStock(shop)
- for _,f in ipairs(Inventory.Foods) do if Inventory.Available(shop,f.Id)>0 then return true end end
+ for _,f in ipairs(Inventory.ActiveFoods(shop)) do if Inventory.Available(shop,f.Id)>0 then return true end end
  return false
 end
 local function near(player,part,range)
@@ -87,7 +128,7 @@ function Inventory.Refund(shop,food)
  food=Recipes.StockId(food)
  if not Inventory.Find(food) or not shop or not shop.Owner then return end
  Profiles.Mutate(shop.Owner,function(d)
-  local stock=ensure(d);local cap=math.max(1,amount("FrontStockCapacity",6))
+  local stock=ensure(d);local cap=capacityFor(d)
   if stock.Front[food]<cap then stock.Front[food]+=1 else stock.Back[food]+=1 end
   return true
  end)
@@ -113,7 +154,7 @@ function Inventory.Visual(player,shop)
  local w=Instance.new("WeldConstraint");w.Part0=root;w.Part1=body;w.Parent=body
  local g=Instance.new("SurfaceGui");g.Face=Enum.NormalId.Front;g.CanvasSize=Vector2.new(320,200);g.Parent=body
  local recipe=Recipes.Get(recipeId)
- local t=Instance.new("TextLabel");t.Name="IngredientLabel";t.Size=UDim2.fromScale(1,1);t.BackgroundColor3=Color3.fromRGB(unpack(f.Color));t.Text=bag.Mode=="Delivery" and ("MALL SUPPLIES\n"..(bag.Crates or 1).." CRATE(S)") or string.upper(f.Name).."\n"..(recipe and recipe.Name or "Ingredients").."\n"..bag.Quantity;t.TextColor3=Color3.fromRGB(26,37,42);t.TextScaled=true;t.Font=Enum.Font.GothamBold;t.Parent=g
+ local t=Instance.new("TextLabel");t.Name="IngredientLabel";t.Size=UDim2.fromScale(1,1);t.BackgroundColor3=Color3.fromRGB(unpack(f.Color));t.Text=bag.Mode=="Delivery" and ("MALL SUPPLIES\n"..(bag.Crates or 1).." CRATE(S)") or string.upper(recipe and recipe.Name or "Ingredients").."\n"..bag.Quantity;t.TextColor3=Color3.fromRGB(26,37,42);t.TextScaled=true;t.Font=Enum.Font.GothamBold;t.Parent=g
 end
 function Inventory.Return(player,shop)
  if not Inventory.Bag(player,shop) or not shop.Owner then return end
@@ -143,18 +184,18 @@ function Inventory.Take(player,shop,food)
  if pd.Held~="" or pd.Cooking~="" then return false,"Empty your hands first" end
  local orderRecipe=Recipes.Get(shop.Order)
  if require(script.Parent.Experience).Training(shop) and orderRecipe and orderRecipe.StockId~=food then
-  local station=string.char(64+(orderRecipe.CookingSlot or orderRecipe.Slot))
-  return false,"Wrong ingredients for "..orderRecipe.Name..". Follow the order icon to STATION "..station.."."
+  return false,"Wrong ingredients. Follow the order icon to the "..orderRecipe.Name.." shelf."
  end
  local recipeId=Inventory.RecipeForStock(shop,food)
  local ok,msg=Profiles.Mutate(shop.Owner,function(d)
   local stock=ensure(d);local key=tostring(player.UserId)
   if stock.Transit[key] then return false,"Already carrying a crate" end
   local reserved=0;for _,b in pairs(stock.Transit) do if b.Food==food and b.Mode=="Backroom" then reserved+=b.Quantity end end
-  local room=math.max(0,math.max(1,amount("FrontStockCapacity",6))-stock.Front[food]-reserved)
+  local room=math.max(0,capacityFor(d)-stock.Front[food]-reserved)
   local quantity=math.min(math.max(1,amount("StockCarryQuantity",3)),stock.Back[food],room)
   if quantity<=0 then return false,stock.Back[food]<=0 and "Backroom empty. Buy a crate at the mall." or "Front stock is full or already being refilled" end
-  stock.Back[food]-=quantity;stock.Transit[key]={Food=food,RecipeId=recipeId,Quantity=quantity,Mode="Backroom"};return true,"Take "..Recipes.Get(recipeId).Name.." ingredients ("..f.Name..") to STATION "..string.char(64+Recipes.CookingSlot(recipeId))
+  local recipe=Recipes.Get(recipeId)
+  stock.Back[food]-=quantity;stock.Transit[key]={Food=food,RecipeId=recipeId,Quantity=quantity,Mode="Backroom"};return true,"Take "..recipe.Name.." ingredients to its cooking station"
  end)
  Inventory.Service.Sync(shop);if ok then RS.MidnightFeedback:FireClient(player,"Ready") end;return ok,msg
 end
@@ -162,7 +203,7 @@ function Inventory.Restock(player,shop,food)
  food=Recipes.StockId(food)
  local bag=Inventory.Bag(player,shop);local f=Inventory.Find(food)
  if not bag then return false,"No crate" end
- if bag.Food~=food then return false,"Use the "..Inventory.Find(bag.Food).Name.." station" end
+ if bag.Food~=food then return false,"These ingredients belong to a different dish" end
  if bag.Mode=="Delivery" then return false,"Deliver purchases to the backroom first" end
  local matching=false
  for _,name in Recipes.Stations do
@@ -174,9 +215,10 @@ function Inventory.Restock(player,shop,food)
  local ok,msg=Profiles.Mutate(shop.Owner,function(d)
   local stock=ensure(d);local key=tostring(player.UserId);local b=stock.Transit[key]
   if not b or b.Food~=food or b.Mode~="Backroom" then return false,"Crate unavailable" end
-  local quantity=math.min(b.Quantity,math.max(0,math.max(1,amount("FrontStockCapacity",6))-stock.Front[food]))
+  local quantity=math.min(b.Quantity,math.max(0,capacityFor(d)-stock.Front[food]))
   stock.Front[food]+=quantity;stock.Back[food]+=b.Quantity-quantity;stock.Transit[key]=nil
-  return true,"Front stock refilled +"..quantity
+  local recipe=Recipes.Get(Inventory.RecipeForStock(shop,food))
+  return true,(recipe and recipe.Name or "Dish").." stock +"..quantity
  end)
  if ok then
   require(script.Parent.Experience).Goal(shop,"Refills",player);task.spawn(require(script.Parent.Quests).Track,player,{Refills=1})
@@ -204,14 +246,17 @@ function Inventory.Buy(player,shop,id)
  local food,count=tostring(id or ""):match("^(.-):(%d+)$")
  food=food or id;count=math.floor(tonumber(count) or 1)
  local f=Inventory.Find(food);if not f then return false,"Unknown ingredient" end
+ local recipe=Recipes.Get(Inventory.RecipeForStock(shop,food))
+ if recipe and (recipe.UnlockLevel or 1)>(shop.Model:GetAttribute("MenuLevel") or 1) then return false,"Unlock "..recipe.Name.." before buying its ingredients" end
  local limit=Inventory.TripLimit()
  if count<1 or count>limit then return false,"Choose 1 to "..limit.." crates" end
  local checkout=workspace.MidnightCity:FindFirstChild("SuppliesCheckout",true)
  if not near(player,checkout,16) then return false,"Visit the supply counter inside the mall" end
  local pd=Inventory.Service.PlayerData[player]
  if pd.Held~="" or pd.Cooking~="" then return false,"Empty your hands first" end
- local price=amount("SupplyCratePrice",45);local quantity=math.max(1,amount("SupplyCrateQuantity",6))
+ local price=amount("SupplyCratePrice",45)
  local ok,msg=Profiles.Mutate(player,function(d)
+  local quantity=crateQuantityFor(d)
   local stock=ensure(d);local key=tostring(player.UserId);local bag=stock.Transit[key]
   if bag and bag.Mode~="Delivery" then return false,"Refill the station crate you are carrying first" end
   local carried=bag and (bag.Crates or 1) or 0
@@ -222,29 +267,56 @@ function Inventory.Buy(player,shop,id)
   if not bag then bag={Food=food,Quantity=0,Mode="Delivery",Crates=0,Items={}};stock.Transit[key]=bag end
   bag.Items=table.clone(bagItems(bag));bag.Items[food]=(bag.Items[food] or 0)+quantity*count
   bag.Crates=carried+count;bag.Quantity+=quantity*count
-  return true,"Purchased "..count.." "..f.Name.." crate(s). Carrying "..bag.Crates.."/"..limit.."."
+  return true,"Purchased "..count.." "..(recipe and recipe.Name or f.Name).." crate(s). Carrying "..bag.Crates.."/"..limit.."."
  end)
  Inventory.Service.Sync(shop);if ok then RS.MidnightFeedback:FireClient(player,"Ready") end;return ok,msg
 end
--- Dishes that use each shared kit pool, so players can see which crate feeds stations D-F.
 local function kitDishes(shop)
  local out={};for _,f in Inventory.Foods do out[f.Id]={} end
  if not shop then return out end
  local level=shop.Model:GetAttribute("MenuLevel") or 1
  for index,id in Recipes.FullMenuForModel(shop.Model,shop.Model:GetAttribute("AppliedStyleTheme") or "") do
   local recipe=Recipes.Get(id)
-  if recipe and out[recipe.StockId] then table.insert(out[recipe.StockId],{Name=recipe.Name,Station=string.char(64+index),Level=recipe.UnlockLevel or 1,Unlocked=(recipe.UnlockLevel or 1)<=level}) end
+  if recipe and out[recipe.StockId] then table.insert(out[recipe.StockId],{Name=recipe.Name,Level=recipe.UnlockLevel or 1,Unlocked=(recipe.UnlockLevel or 1)<=level}) end
  end
  return out
 end
 function Inventory.Snapshot(player,shop)
  local stock=Inventory.Data(shop)
+ local profile=shop and shop.Owner and Profiles.Get(shop.Owner) or Profiles.Get(player)
  local checkout=workspace.MidnightCity:FindFirstChild("SuppliesCheckout",true)
- return {Foods=Inventory.Foods,Front=stock and stock.Front or {},Back=stock and stock.Back or {},
- Carry=Inventory.Bag(player,shop),Capacity=math.max(1,amount("FrontStockCapacity",6)),Price=amount("SupplyCratePrice",45),
- Quantity=math.max(1,amount("SupplyCrateQuantity",6)),NearMall=near(player,checkout,16) or false,
+ local foods={}
+ for _,f in Inventory.Foods do
+  local copy=table.clone(f);local recipe=Recipes.Get(Inventory.RecipeForStock(shop,f.Id))
+  copy.Name=recipe and recipe.Name or f.Name;copy.UnlockLevel=recipe and (recipe.UnlockLevel or 1) or 1
+  copy.Unlocked=not shop or copy.UnlockLevel<=(shop.Model:GetAttribute("MenuLevel") or 1)
+  table.insert(foods,copy)
+ end
+ return {Foods=foods,Front=stock and stock.Front or {},Back=stock and stock.Back or {},
+ Carry=Inventory.Bag(player,shop),Capacity=capacityFor(profile),Price=amount("SupplyCratePrice",45),
+ Quantity=crateQuantityFor(profile),NearMall=near(player,checkout,16) or false,
  TripLimit=Inventory.TripLimit(),Dishes=kitDishes(shop),
  IsOpen=shop and shop.Phase=="Playing" or false,CloseReason=shop and shop.CloseReason or ""}
+end
+function Inventory.AutoRefill(shop,maxQuantity)
+ if not shop or not shop.Owner then return false end
+ local movedFood,movedQuantity
+ local ok=Profiles.Mutate(shop.Owner,function(d)
+  local stock=ensure(d);local cap=capacityFor(d);local best,bestRatio
+  for _,f in ipairs(Inventory.ActiveFoods(shop)) do
+   local front=stock.Front[f.Id] or 0;local back=stock.Back[f.Id] or 0
+   if front<cap and back>0 then
+    local ratio=front/cap
+    if not bestRatio or ratio<bestRatio then best=f;bestRatio=ratio end
+   end
+  end
+  if not best then return false,"No stock to move" end
+  local quantity=math.min(math.max(1,maxQuantity or 3),cap-stock.Front[best.Id],stock.Back[best.Id])
+  stock.Front[best.Id]+=quantity;stock.Back[best.Id]-=quantity
+  movedFood=best.Id;movedQuantity=quantity
+  return true
+ end)
+ return ok,movedFood,movedQuantity
 end
 function Inventory.Sync(shop,state,player)
  local stock=Inventory.Data(shop);local bag=Inventory.Bag(player,shop)
@@ -254,7 +326,9 @@ function Inventory.Sync(shop,state,player)
   local bin=shop.Model:FindFirstChild(f.Bin)
   local recipe=Recipes.Get(Inventory.RecipeForStock(shop,f.Id))
   local prompt=bin and bin:FindFirstChild("TakeStock")
-  if prompt and recipe then prompt.ObjectText="STATION "..string.char(64+(recipe.CookingSlot or recipe.Slot)).." / "..recipe.Name.." ingredients" end
+  if prompt and recipe then
+   prompt.ObjectText=recipe.Name.." ingredients"
+  end
   local label=bin and bin:FindFirstChild("Count",true)
   if label then label.Text=tostring(stock and stock.Back[f.Id] or 0) end
  end
@@ -268,7 +342,7 @@ end
 function Inventory.Bind(shop)
  for _,f in ipairs(Inventory.Foods) do
   local bin=shop.Model:WaitForChild(f.Bin)
-  for _,label in bin:GetDescendants() do if label:IsA("TextLabel") and label.Name~="Count" and (label.Text=="NOODLES" or label.Text=="FRIED RICE" or label.Text=="THAI TEA") then label.Text=f.Name:upper() end end
+  for _,label in bin:GetDescendants() do if label:IsA("TextLabel") and label.Name~="Count" and (label.Text=="NOODLES" or label.Text=="FRIED RICE" or label.Text=="THAI TEA") then label.Text="MENU "..f.Index end end
   bin:WaitForChild("TakeStock").Triggered:Connect(function(player)
    local pd=Inventory.Service.PlayerData[player]
    if pd and pd.ShopId==shop.Id and near(player,bin) then
