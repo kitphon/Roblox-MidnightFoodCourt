@@ -1,5 +1,40 @@
 # Change history
 
+## 2026-11-06 — Tutorial Upgrade step no longer freezes later shifts
+- Customer patience and interruptions stay paused for the Upgrade Desk guide step only during the shift in which training began. A player who skips the desk now gets normal patience, strikes and BLACKOUT/WHISPER/SHADOW events from the next shift onward.
+- Guide step 5 now says "Buy an upgrade at the backroom Upgrade Desk to finish training." instead of promising the next guest will wait.
+
+## 2026-11-06 — Youth-perspective playtest recorded (no game change)
+- Recorded a single-client sandbox role-play playtest from a 10–18 player perspective (two shifts, phone emulator) with findings in TESTING, HANDOFF and YOUTH_FEEDBACK. No source, scene, Save or Publish change.
+
+## 2026-11-05 — Mobile HUD restored to the desktop visual hierarchy
+- Replaced the landscape-touch-only two-column Stock layout with the same one-column READY / STORED card used on desktop. Order and Stock now share the upper-left lane, keep their desktop shapes and scale together for phone readability instead of mixing a tiny Order card with an oversized horizontal Stock card.
+- Corrected the desktop active-shift stack: Stock now begins 14.4 screen pixels below Order at the tested 1365×768 viewport instead of overlapping its bottom edge by 8 canvas units.
+- Stock remains visible during the first-shift guide so the information hierarchy no longer changes between desktop and phone. The touch layout still reserves the bottom-left and bottom-right zones for Roblox movement controls; Guide and Task keep separate bottom lanes.
+- The Carrying card uses the same readable landscape-touch scale as Order. While Carrying is visible, the touch KITCHEN button yields its reserved upper-right lane instead of stacking into the jump-control area.
+- Source/runtime UI only; no Edit scene/model change, paid purchase, Save or Publish.
+
+## 2026-11-05 — P3 Passport, strategic kitchen plans and shift music
+- Added a persistent Night Market Passport with five icon-led stamps: First Bowl, Perfect Timing, Hot Streak, VIP Night and Night Complete. Each is server-awarded once through `Profiles.Mutate`, grants 20–40 Style Coins and appears in Journey with collected/locked state plus immediate audio/toast feedback.
+- Added owner-only Kitchen Plans chosen at the Upgrade Desk between shifts: Balanced; Rush Line (18% faster cooking, 22% faster patience loss); Premium Plates (+15% meal value, 18% slower cooking). The server rejects changes during active or paused shifts and applies all multipliers authoritatively.
+- Music now progresses between city idle, active shift, combo streak, final 45 seconds and disturbances while retaining permanent nighttime ambience and the existing mute control.
+- Source/profile/runtime UI only; no Edit scene/model change, paid purchase, Save or Publish.
+- QA follow-up completed the sandbox Passport through real cook/timing/Serve and the normal successful finish path: 5/5 stamps, duplicate-award guard, Journey/Upgrade mobile layout and all adaptive music states passed. No source behavior changed. One UI follow-up remains: plan buttons look enabled during a shift although server validation rejects switching correctly.
+
+## 2026-11-04 — P1 mobile clarity, rewards and next-shift flow
+- Landscape-touch Stock is now a compact two-column, three-row card for all six unlocked dishes. It shifts clear of the bottom-left thumbstick, hides during tutorial steps 1–4 unless a refill is needed, and the empty Carrying card no longer occupies the right side.
+- If the player stays more than 10 studs from the current target for eight seconds, a local lightweight `GO HERE` billboard appears above the server-validated target. Existing highlight/task guidance remains; no path parts or persistent scene objects are created.
+- Cooking/serve feedback now carries quality score, food/guest value, total reward and combo in one sequence. Customers react with a short quality-based line. The first-order banner returns after the sale breakdown so its +50 Coins and `Friendly Wave` unlock are readable.
+- First-order progression now permanently grants the Friendly Wave in addition to 50 Style Coins. Existing/older profiles that reach the pending Upgrade step without the reward receive both through the existing migration-safe tutorial flag.
+- The shift result keeps `PLAY ANOTHER SHIFT` as its primary action, debounces repeated presses and starts the next shift directly; the panel names the next level/dish goal or the newly unlocked Friendly Wave/Upgrade step.
+- Source/runtime/profile-data only; no Edit scene/model, paid purchase, Save or Publish action.
+
+## 2026-11-04 — P0 first-session recovery and reliable Cook action
+- Cook interaction now has a server-validated `InteractCook` route shared by the HUD action and a high-priority E / gamepad binding whenever the current cooking station is actionable. The server still checks kitchen membership, distance, the counter/wall raycast and the unlocked station before calling the existing cooking logic; native proximity prompts remain enabled for touch and normal world interaction.
+- A timed-out shift with zero orders now records `ShiftOutcome=NoService`, skips shift-quest and personal-record credit, and shows `SHIFT ENDED • LET'S TRY AGAIN`, retry guidance and a working retry action instead of success celebration. Ordinary wins and five-strike losses keep their distinct results.
+- Training's first order is deterministic (the first unlocked dish), customer patience and disturbances remain paused through the guide, and a missed practice timing still becomes Good 70/100. The one-time 50 Style Coin reward now arrives immediately after the first successful serve; older profiles already at the Upgrade step still receive it when finishing training.
+- Source/runtime only; no scene/model, paid purchase, Save or Publish change.
+
 ## 2026-11-03 — Seated diners no longer face backwards
 - Player feedback: a guest sitting down to eat had their body/legs toward the table but their face on the back of the head.
 - Cause: `City.move` tweens a `CFrameValue` whose `Changed` handler moves only the invisible root. `Changed` is deferred, so a step queued just before `City.Recruit` cancelled the street walk ran after CustomerFlow had already turned the whole model toward the shop, turning the root back alone. From then on every `PivotTo` kept head, face and torso at that angle (up to 180°) while legs/arms are posed absolutely from the root. The client stops posing the citizen once it leaves `Citizens`, so the server pose became visible; it was most noticeable at the table.
@@ -607,3 +642,8 @@ Updated 2026-10-24. Earlier entries summarize the user's handoff and dated QA re
 - Upgraded the four existing Front decorations into food mascots while preserving their IDs and ownership: Noodle Bowl and Fried Rice cost 600 Coins; Sakura Dumpling costs 75 Gems; Cosmic Thai Tea costs 85 Gems.
 - Added large rooftop silhouettes, mascot faces, English food signs and themed accents. Purchase currency/price remains catalog-controlled on the server through Profiles.Mutate; Front placement and free removal/re-equip are unchanged.
 - Studio sandbox purchase, insufficient-funds, placement and visual checks passed. Repository build/source round-trip and final sync checkpoint passed. No persistent scene asset, Save or Publish.
+
+## 2026-11-03 — Youth-perspective first-session playtest
+- Ran two heuristic perspectives (ages 10–15 and 15–20) in the connected TEST place at a 750x381 touch-enabled Studio viewport. This was one adult evaluator role-playing the audiences, not research with minors.
+- Completed one full five-minute shift timer with zero served orders and reviewed the spawn/onboarding, night kitchen, Overview, Journey, Quests, Store and Gem Shop screens in a fresh second session.
+- Recorded a candidate cooking-interaction blocker and the misleading `SHIFT COMPLETE` result for a zero-order shift; both require a normal human-input retest before code changes. No game source, persistent scene, Save or Publish change was made.

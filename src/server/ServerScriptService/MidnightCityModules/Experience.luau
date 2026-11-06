@@ -3,6 +3,47 @@ local Profiles=require(script.Parent.Profiles)
 local Recipes=require(RS.MidnightStyle.RecipeCatalog)
 local E={Service=nil,Pings={},PingAt={}}
 E.Tiers={{Name="Corner Kitchen",Need=0},{Name="Neighborhood Favorite",Need=8},{Name="City Hotspot",Need=25},{Name="Midnight Landmark",Need=60},{Name="Kitchen Legend",Need=125}}
+E.Stamps={
+ {Id="FIRST_SALE",Icon="🍜",Name="First Bowl",Description="Serve your first order",Coins=20},
+ {Id="PERFECT",Icon="⭐",Name="Perfect Timing",Description="Cook a Perfect meal",Coins=30},
+ {Id="COMBO_3",Icon="🔥",Name="Hot Streak",Description="Reach a 3-order combo",Coins=35},
+ {Id="SPECIAL_GUEST",Icon="🎉",Name="VIP Night",Description="Serve a regular, party or reviewer",Coins=40},
+ {Id="SHIFT_WIN",Icon="🌙",Name="Night Complete",Description="Finish a shift with at least one sale",Coins=25},
+}
+E.Plans={
+ {Id="BALANCED",Icon="⚖",Name="Balanced",Description="Standard cooking, patience and meal value",Cook=1,Patience=1,Value=1},
+ {Id="RUSH",Icon="⚡",Name="Rush Line",Description="Cook 18% faster • customers lose patience 22% faster",Cook=.82,Patience=.78,Value=1},
+ {Id="PREMIUM",Icon="✦",Name="Premium Plates",Description="Meals earn +15% • cooking takes 18% longer",Cook=1.18,Patience=1,Value=1.15},
+}
+local function plan(d)
+ local id=d and d.Shop and d.Shop.KitchenPlan or "BALANCED"
+ for _,entry in E.Plans do if entry.Id==id then return entry end end
+ return E.Plans[1]
+end
+function E.Plan(shop) return plan(shop and shop.Owner and Profiles.Get(shop.Owner)) end
+function E.AwardStamp(player,id)
+ local stamp;for _,entry in E.Stamps do if entry.Id==id then stamp=entry;break end end
+ if not stamp or not player then return false end
+ local awarded=false
+ Profiles.Mutate(player,function(d)
+  d.Collections=d.Collections or {}
+  if d.Collections[id] then return true end
+  d.Collections[id]=os.time();d.Coins+=stamp.Coins;awarded=true
+  return true
+ end)
+ if awarded then
+  RS.MidnightFeedback:FireClient(player,"PassportStamp",stamp)
+  RS.MidnightNetwork.Notice:FireClient(player,stamp.Icon.." Passport stamp: "..stamp.Name.." • +"..stamp.Coins.." Style Coins")
+ end
+ return awarded
+end
+function E.Passport(d)
+ local owned=d and d.Collections or {};local rows={};local count=0
+ for _,stamp in E.Stamps do
+  local row=table.clone(stamp);row.Owned=owned[stamp.Id]~=nil;if row.Owned then count+=1 end;table.insert(rows,row)
+ end
+ return {Count=count,Total=#E.Stamps,Stamps=rows}
+end
 local function career(d)
  d.Shop.Career=d.Shop.Career or {Served=0,Perfect=0,Reviews=0,ReviewTotal=0,Visits=0}
  return d.Shop.Career
@@ -44,21 +85,34 @@ function E.Tutorial(player,event)
  local step=d.TutorialStep or 1
  local events={"Open","Cook","Skill","Serve","Upgrade"}
  if events[step]~=event then return end
+ local firstOrderReward=false
  Profiles.Mutate(player,function(data)
   data.TutorialStep=step+1
-  if data.TutorialStep==6 and not data.TutorialRewarded then data.TutorialRewarded=true;data.Coins+=50 end
+  -- Pay the first meaningful reward as soon as the first meal is served. Older
+  -- profiles already waiting at the Upgrade step still receive it on completion.
+  if data.TutorialStep>=5 and not data.TutorialRewarded then
+   data.TutorialRewarded=true;data.Coins+=50;data.Owned["emote_wave"]=true;firstOrderReward=true
+  end
   return true
  end)
- if step==5 then RS.MidnightNetwork.Notice:FireClient(player,"Training complete! +50 Style Coins on your first completion.") end
+ if firstOrderReward then RS.MidnightFeedback:FireClient(player,"FirstOrderReward",{Coins=50,Item="Friendly Wave"}) end
+ if step==4 then RS.MidnightNetwork.Notice:FireClient(player,"First order complete! +50 Style Coins + Friendly Wave unlocked. Visit the Upgrade Desk next.")
+ elseif step==5 then RS.MidnightNetwork.Notice:FireClient(player,"Training complete! You are ready for another shift.") end
 end
 function E.Training(shop)
  local d=shop.Owner and Profiles.Get(shop.Owner);return d and (d.TutorialStep or 1)<=4
 end
--- The whole five-step guide (including the Upgrade Desk step) pauses customer patience.
+-- Steps 1-4 pause customer patience and interruptions. The Upgrade Desk step (5) keeps that grace only
+-- for the shift in which training began, so an owner who never buys an upgrade still gets real
+-- patience/interruptions from the next shift on.
 function E.TutorialActive(shop)
- local d=shop.Owner and Profiles.Get(shop.Owner);return d~=nil and (d.TutorialStep or 1)<=5
+ local d=shop.Owner and Profiles.Get(shop.Owner);if not d then return false end
+ local step=d.TutorialStep or 1
+ return step<=4 or (step==5 and shop.UpgradeStepGrace==true)
 end
 function E.BeginShift(shop)
+ local owner=shop.Owner and Profiles.Get(shop.Owner)
+ shop.UpgradeStepGrace=owner~=nil and (owner.TutorialStep or 1)<=4
  shop.ShiftGoals={Manual=0,Perfect=0,Refills=0,Paid={}}
  shop.PartyRemaining=0;shop.PartySize=0;shop.PartyIndex=0
 end
@@ -105,7 +159,7 @@ function E.Review(shop,quality,score,missed)
 end
 function E.Customer(shop,available)
  local owner=shop.Owner;local d=owner and Profiles.Get(owner)
- local kind="Guest";local food=available[math.random(1,#available)]
+ local kind="Guest";local food=E.Training(shop) and available[1] or available[math.random(1,#available)]
  if not d then return food end
  local visits=career(d).Visits+1
  Profiles.Mutate(owner,function(data) career(data).Visits=visits;return true end)
@@ -188,9 +242,10 @@ function E.Reward(shop,actor,quality,base,score)
  if not timingMultiplier then timingMultiplier=.75+.5*math.clamp((score or (quality=="Perfect" and 100 or quality=="Good" and 70 or 0))/100,0,1) end
  local popularity=E.Popularity(d)
  local oldStars=E.Stars(d)
- local foodValue=math.floor(base*(1+.03*(rank-1))*timingMultiplier*(featured and 1.15 or 1)*(1+popularity/1000)*(1+.02*oldStars))
+ local activePlan=plan(d)
+ local foodValue=math.floor(base*(1+.03*(rank-1))*timingMultiplier*(featured and 1.15 or 1)*(1+popularity/1000)*(1+.02*oldStars)*activePlan.Value)
  local amount=math.floor(foodValue*(shop.CustomerBonus or 1))
- shop.LastSale={FoodValue=foodValue,Bonus=amount-foodValue,Total=amount,Kind=shop.CustomerKind or "Guest"}
+ shop.LastSale={FoodValue=foodValue,Bonus=amount-foodValue,Total=amount,Kind=shop.CustomerKind or "Guest",Quality=quality or "Normal",Score=score or 0,Combo=shop.Combo}
  local oldTier=E.Tier(d)
  local review=shop.CustomerKind=="Reviewer"
  Profiles.Mutate(shop.Owner,function(data)
@@ -273,7 +328,7 @@ function E.Sync(shop,state,player,pd)
  ReviewScore=c.Reviews>0 and c.ReviewTotal/c.Reviews or 0,CustomerKind=shop.CustomerKind or "Guest",CustomerTitle=shop.CustomerTitle or "",CustomerBonusPct=math.floor(((shop.CustomerBonus or 1)-1)*100+.5),PartyIndex=shop.CustomerKind=="Party" and (shop.PartyIndex or 0) or 0,PartySize=shop.CustomerKind=="Party" and (shop.PartySize or 0) or 0,Popularity=d and E.Popularity(d) or 0,RushUntil=shop.RushUntil or 0,RushSeconds=math.max(0,math.ceil((shop.RushUntil or 0)-workspace:GetServerTimeNow())),RegularLevel=shop.CustomerRegularLevel or 0,
  SkillTarget=pd.SkillTarget or .65,SkillHit=pd.SkillHit==true,CookQuality=pd.CookQuality or "",HeldQuality=pd.HeldQuality or "Normal",CookScore=pd.CookScore or 0,HeldScore=pd.HeldScore or 0,
  TutorialStep=personal and (personal.TutorialStep or 1) or 1,RefillTaught=personal and personal.RefillTaught==true or false,RestockTaught=personal and personal.RestockTaught==true or false,TeamPing=ping and ping.Message or "",PingStation=ping and ping.Station or "",
- GoalManual=g.Manual or 0,GoalPerfect=g.Perfect or 0,GoalRefills=g.Refills or 0,FeatureSlot=d and d.Shop.FeatureSlot or 0}
+ GoalManual=g.Manual or 0,GoalPerfect=g.Perfect or 0,GoalRefills=g.Refills or 0,FeatureSlot=d and d.Shop.FeatureSlot or 0,KitchenPlan=plan(d).Id,KitchenPlanName=plan(d).Name}
  for k,v in attrs do state:SetAttribute(k,v) end
 end
 function E.Snapshot(player)
@@ -283,7 +338,7 @@ function E.Snapshot(player)
  return {Level=level,Rank=tier.Name,Next=nextTier and nextTier.Need or c.Served,Served=c.Served,Perfect=c.Perfect,Reviews=c.Reviews,Rating=c.Reviews>0 and c.ReviewTotal/c.Reviews or 0,
  Goals=shop and shop.ShiftGoals or {},Popularity=d and E.Popularity(d) or 0,LastReview=d and d.Shop.LastFoodReview or nil,RegularServed=d and (d.Shop.RileyServed or 0) or 0,RegularLevel=d and E.RegularLevel(d) or 1,TutorialStep=own and (own.TutorialStep or 1) or 1,FeatureSlot=d and d.Shop.FeatureSlot or 0,
  Menu=table.clone(Recipes.Theme(d and d.Equipped.Theme or "")),SignatureEnabled=d and d.Shop.SignatureEnabled==true or false,Foods=shop and E.Foods(shop) or Recipes.Theme(""),
- Stars=d and E.Stars(d) or 0,NextStar=d and E.NextStarAt(d) or 0,MaxStars=E.MaxStars}
+ Stars=d and E.Stars(d) or 0,NextStar=d and E.NextStarAt(d) or 0,MaxStars=E.MaxStars,KitchenPlan=plan(d).Id,Plans=E.Plans,Passport=E.Passport(own)}
 end
 function E.Command(player,action,id)
  local pd=E.Service.PlayerData[player];local shop=pd and E.Service.Shops[pd.ShopId]
@@ -292,6 +347,13 @@ function E.Command(player,action,id)
  end
  if not shop or not shop.Members[player] then return false,"Join a kitchen first" end
  if action=="CookSkill" then return E.Skill(player,id) end
+ if action=="KitchenPlan" then
+  if shop.Owner~=player then return false,"Owner only" end
+  if shop.Phase=="Playing" or shop.Phase=="Closed" then return false,"Choose a kitchen plan between shifts" end
+  local selected;for _,entry in E.Plans do if entry.Id==id then selected=entry;break end end
+  if not selected then return false,"Unknown kitchen plan" end
+  return Profiles.Mutate(player,function(d) d.Shop.KitchenPlan=selected.Id;return true,selected.Name.." plan selected for the next shift" end)
+ end
  if action=="SignatureMenu" then
   if shop.Owner~=player then return false,"Owner only" end
   if E.Tier(Profiles.Get(player))<3 then return false,"Reach City Hotspot to unlock Signature Chicken Rice" end

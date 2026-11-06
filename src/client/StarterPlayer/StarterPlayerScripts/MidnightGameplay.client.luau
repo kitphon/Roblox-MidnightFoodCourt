@@ -89,7 +89,7 @@ local steps={
  {"STEP 2 OF 5 • COOK AN ORDER","Follow the dish icon to its cooking station and interact.",""},
  {"STEP 3 OF 5 • PRESS F IN GOLD","Press F or tap the action button when the white marker is in the gold zone. Practice only: you cannot fail.",""},
  {"STEP 4 OF 5 • SERVE YOUR GUEST","Carry your finished dish to the serving counter.","Serve"},
- {"STEP 5 OF 5 • FIRST UPGRADE","Buy an upgrade at the backroom Upgrade Desk. Your next guest waits for you.",""}
+ {"STEP 5 OF 5 • FIRST UPGRADE","Buy an upgrade at the backroom Upgrade Desk to finish training.",""}
 }
 -- Local prompts target a specific teammate; the server validates every transfer.
 local dishPrompts={}
@@ -165,10 +165,14 @@ RS.MidnightFeedback.OnClientEvent:Connect(function(cue,score)
  elseif cue=="TrainingGrace" then
   feedbackText.Text="PRACTICE COMPLETE • GOOD 70/100";feedbackUntil=workspace:GetServerTimeNow()+3
   feedback.BackgroundColor3=Color3.fromRGB(31,82,70);sound("Good")
+ elseif cue=="FirstOrderReward" and type(score)=="table" then
+  feedbackText.Text="FIRST ORDER!  +"..tostring(score.Coins or 0).." COINS  •  "..string.upper(score.Item or "REWARD").." UNLOCKED"
+  feedbackUntil=workspace:GetServerTimeNow()+7;feedback.BackgroundColor3=Color3.fromRGB(83,62,29);sound("Perfect")
  elseif cue=="SaleBreakdown" and type(score)=="table" then
   local label=score.Kind=="Reviewer" and "Reviewer" or score.Kind=="Regular" and "Regular" or score.Kind=="Party" and "Party" or "Customer"
-  saleParts.Text="Food $"..score.FoodValue.." + "..label.." bonus $"..score.Bonus
-  saleTotal.Text="TOTAL +$"..score.Total..(score.FriendLevel and (" • RILEY Lv."..score.FriendLevel) or "");saleUntil=workspace:GetServerTimeNow()+4
+  local grade=string.upper(score.Quality or "Normal")..(tonumber(score.Score) and (" "..tostring(score.Score).."/100") or "")
+  saleParts.Text=grade.."  •  Food $"..score.FoodValue.." + "..label.." bonus $"..score.Bonus
+  saleTotal.Text="TOTAL +$"..score.Total..((score.Combo or 0)>=2 and (" • COMBO ×"..score.Combo) or "")..(score.FriendLevel and (" • RILEY Lv."..score.FriendLevel) or "");saleUntil=workspace:GetServerTimeNow()+4
  elseif cue=="ReviewResult" and type(score)=="table" then
   reviewTitle.Text=string.rep("★",score.Stars)..string.rep("☆",5-score.Stars).."  "..score.Stars.."/5"
   reviewReason.Text=score.Reason
@@ -244,7 +248,11 @@ Run.RenderStepped:Connect(function()
      carryingHeight=(carrying and carrying.Size.Y.Offset or 190)*f*sideScale
     end
     kitchenButton.AnchorPoint=Vector2.zero
-    kitchenButton.Position=UDim2.fromOffset(carryingX,carryingY+carryingHeight+8)
+    -- Reserve the same upper-right lane as the desktop Carrying card. On touch the
+    -- management button occupies that lane only while the card is empty, avoiding a
+    -- second stack beside the jump control when the larger readable card is visible.
+    kitchenButton.Visible=not (carrying and carrying.Visible)
+    kitchenButton.Position=UDim2.fromOffset(carryingX,carryingY+math.min(64,math.max(0,(carryingHeight-40)/2)))
     kitchenButton.Size=UDim2.fromOffset(carryingWidth,40)
   end
  end

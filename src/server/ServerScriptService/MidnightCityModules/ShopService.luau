@@ -79,7 +79,7 @@ function Service.Sync(shop)
  for p in pairs(shop.Members) do
   local state=p:FindFirstChild("MidnightState");local pd=personal(p);local profile=Profiles.Get(p)
   if state and pd then
-   local attrs={Phase=shop.Phase,Time=shop.Time,Cash=shop.Cash,Served=shop.Served,Strikes=shop.Strikes,
+   local attrs={Phase=shop.Phase,ShiftOutcome=shop.ShiftOutcome or "",Time=shop.Time,Cash=shop.Cash,Served=shop.Served,Strikes=shop.Strikes,
     BundleItems=shop.Bundle and table.concat(shop.Bundle.Items,"|") or "",BundleDelivered=shop.Bundle and table.concat((function() local done={};for _,id in shop.Bundle.Items do if shop.Bundle.Done[id] then table.insert(done,id) end end;return done end)(),"|") or "",BundleDone=shop.Bundle and shop.Bundle.Count or 0,OrderExtra=Bundles.Pending(shop)[2] or "",
     Order=shop.Order,Held=pd.Held,Cooking=pd.Cooking,CookEnd=pd.CookEnd,Combo=shop.Combo,
     Reward=shop.Reward,Patience=shop.Patience,Event=shop.Event,EventLeft=shop.EventLeft,EventLevel=shop.EventLevel or eventLevel(shop),
@@ -97,7 +97,7 @@ function Service.SyncLobby(player)
  Style.ClearTeam(player)
  local state=player:FindFirstChild("MidnightState");local d=Profiles.Get(player)
  if not state or not d then return end
- for k,v in pairs({Phase="Lobby",Time=0,Cash=0,Served=0,Strikes=0,Order="",Held="",Cooking="",CookEnd=0,Combo=0,
+ for k,v in pairs({Phase="Lobby",ShiftOutcome="",Time=0,Cash=0,Served=0,Strikes=0,Order="",Held="",Cooking="",CookEnd=0,Combo=0,
  BundleItems="",BundleDone=0,OrderExtra="",Reward=0,Patience=1,Event="",EventLeft=1,EventLevel=1,Coins=d.Coins,Gems=d.Gems,Bank=0,BestShift=d.Stats and d.Stats.BestShift or 0,FastestFive=d.Stats and d.Stats.FastestFive or 0,Members=0,Owner="",ShopId=0,Message="",Prepared="",CustomerStage="Idle",CustomerName="",OrderUnavailable=false,SupplyFood="",SupplyQuantity=0,SupplyMode="",CloseReason="",ShopOpen=false,FrontStation1=0,BackStation1=0,FrontStation2=0,BackStation2=0,FrontStation3=0,BackStation3=0,FrontStation4=0,BackStation4=0,FrontStation5=0,BackStation5=0,FrontStation6=0,BackStation6=0}) do state:SetAttribute(k,v) end
 end
 function Service.SyncPlayer(player)
@@ -204,7 +204,7 @@ end
 local function removeCustomer(shop) CustomerFlow.Clear(shop) end
 local function customer(shop,shadow) CustomerFlow.Shadow(shop,shadow) end
 local function orderSeconds(shop)
- local d=shopData(shop);return math.max(8,(Catalog.Get("OrderSeconds")+(d and d.Upgrades.Service or 0)*8)*(shop.CustomerPatienceFactor or 1))
+ local d=shopData(shop);return math.max(8,(Catalog.Get("OrderSeconds")+(d and d.Upgrades.Service or 0)*8)*(shop.CustomerPatienceFactor or 1)*Experience.Plan(shop).Patience)
 end
 
 
@@ -286,18 +286,23 @@ local function finish(shop,win)
  if shop.Prepared~="" then Inventory.Refund(shop,shop.Prepared) end
  Bundles.Clear(shop)
  shop.PartyRemaining=0
- shop.Phase=win and "Won" or "Lost";shop.Event="";shop.Order="";shop.Prepared="";shop.Token+=1
+ local noService=win and shop.Served==0
+ local successful=win and shop.Served>0
+ shop.Phase=win and "Won" or "Lost";shop.ShiftOutcome=noService and "NoService" or successful and "Won" or "Lost";shop.Event="";shop.Order="";shop.Prepared="";shop.Token+=1
  for p in pairs(shop.Members) do
-  if win then task.spawn(Quests.Track,p,{Shifts=1}) end
-  Profiles.Mutate(p,function(data)
-   data.Stats=data.Stats or {Served=0,BestShift=0,FastestFive=0}
-   data.Stats.BestShift=math.max(data.Stats.BestShift or 0,shop.Served)
-   if (shop.FiveOrderSeconds or 0)>0 and ((data.Stats.FastestFive or 0)==0 or shop.FiveOrderSeconds<data.Stats.FastestFive) then data.Stats.FastestFive=shop.FiveOrderSeconds end
-   return true
-  end)
+  if successful then
+   Experience.AwardStamp(p,"SHIFT_WIN")
+   task.spawn(Quests.Track,p,{Shifts=1})
+   Profiles.Mutate(p,function(data)
+    data.Stats=data.Stats or {Served=0,BestShift=0,FastestFive=0}
+    data.Stats.BestShift=math.max(data.Stats.BestShift or 0,shop.Served)
+    if (shop.FiveOrderSeconds or 0)>0 and ((data.Stats.FastestFive or 0)==0 or shop.FiveOrderSeconds<data.Stats.FastestFive) then data.Stats.FastestFive=shop.FiveOrderSeconds end
+    return true
+   end)
+  end
  end
  for p in pairs(shop.Members) do local pd=personal(p);if pd then Inventory.CancelCooking(p,shop);if pd.Held~="" then Inventory.Refund(shop,pd.Held) end;pd.Held="";pd.Cooking="";pd.CookEnd=0 end end
- lights(shop,true);removeCustomer(shop);cue(shop,win and "Win" or "Lose");Service.Sync(shop)
+ lights(shop,true);removeCustomer(shop);cue(shop,noService and "NoService" or successful and "Win" or "Lose");Service.Sync(shop)
 end
 local function strike(shop)
  shop.Strikes+=1;shop.Combo=0;cue(shop,"Mistake")
@@ -324,6 +329,14 @@ local function reward(shop,actor,quality,score)
  end
  local amount=math.floor((menuValue+math.min(shop.Combo-1,5)*5+decor*5)*multiplier)
  amount=Experience.Reward(shop,actor,quality,amount,score)
+ local special=shop.CustomerKind=="Reviewer" or shop.CustomerKind=="Regular" or shop.CustomerKind=="Party"
+ for p in pairs(shop.Members) do
+  Experience.AwardStamp(p,"FIRST_SALE")
+  if quality=="Perfect" then Experience.AwardStamp(p,"PERFECT") end
+  if shop.Combo>=3 then Experience.AwardStamp(p,"COMBO_3") end
+  if special then Experience.AwardStamp(p,"SPECIAL_GUEST") end
+ end
+ CustomerFlow.Say(shop,quality=="Perfect" and "Amazing!" or quality=="Good" and "Delicious!" or quality=="Fair" and "Thanks!" or "Got it!")
  if actor and actor:GetAttribute("Role")=="Waiter" then -- Waiter role: +10% on meals they serve
   local extra=math.floor(amount*.1);amount+=extra
   if shop.LastSale then shop.LastSale.Bonus+=extra;shop.LastSale.Total=amount end
@@ -333,7 +346,6 @@ local function reward(shop,actor,quality,score)
  local tip=math.max(5,math.floor(amount*.3))
  for p in pairs(shop.Members) do Profiles.Mutate(p,function(profile) profile.Coins+=tip;return true end) end
  -- Quest progress is shared by the whole crew; Perfect counts for the player who cooked/served it.
- local special=shop.CustomerKind=="Reviewer" or shop.CustomerKind=="Regular" or shop.CustomerKind=="Party"
  for p in pairs(shop.Members) do task.spawn(Quests.Track,p,{Served=1,Earned=amount,Special=special and 1 or nil,Perfect=(p==actor and quality=="Perfect") and 1 or nil}) end
  Service.Sync(shop);Experience.SaleNotice(shop);cue(shop,"Serve");nextOrder(shop,true);Service.Sync(shop)
 end
@@ -395,7 +407,7 @@ function Service.StartShift(player)
  if not Inventory.HasStock(shop) then return false,"No ingredients. Buy supplies at the mall and deliver them to the backroom." end
  local resume=shop.Phase=="Closed" and shop.Time>0
  shop.Phase="Playing";shop.CloseReason="";shop.Token+=1
- if not resume then Experience.BeginShift(shop);shop.Time=Catalog.Get("ShiftSeconds");shop.ShiftDuration=shop.Time;shop.Cash=0;shop.Served=0;shop.Strikes=0;shop.Combo=0;shop.Reward=0;shop.FiveOrderSeconds=nil;shop.EventBag={};shop.LastEvent=nil end
+ if not resume then Experience.BeginShift(shop);shop.Time=Catalog.Get("ShiftSeconds");shop.ShiftDuration=shop.Time;shop.Cash=0;shop.Served=0;shop.Strikes=0;shop.Combo=0;shop.Reward=0;shop.ShiftOutcome="";shop.FiveOrderSeconds=nil;shop.EventBag={};shop.LastEvent=nil end
  shop.Ends=os.clock()+shop.Time;shop.Event="";shop.Prepared=""
  for member in pairs(shop.Members) do
   local data=personal(member);Inventory.CancelCooking(member,shop)
@@ -450,7 +462,7 @@ local function cook(player,shop,food)
   Service.Sync(shop);return
  end
  pd.CookingConsumed=food
- local d=shopData(shop);local duration=Catalog.Get("CookSeconds")-(d and d.Upgrades.Kitchen or 0)*.55
+ local d=shopData(shop);local duration=(Catalog.Get("CookSeconds")-(d and d.Upgrades.Kitchen or 0)*.55)*Experience.Plan(shop).Cook
  if player:GetAttribute("Role")=="Chef" then duration*=.8 end -- Chef role: 20% faster cooking
  duration=math.max(.7,duration)
  pd.Cooking=food;pd.CookEnd=workspace:GetServerTimeNow()+duration;pd.CookDuration=duration
@@ -467,6 +479,18 @@ local function cook(player,shop,food)
    Experience.Tutorial(player,"Skill");pd.CookingConsumed="";pd.Held=food;pd.HeldQuality=pd.CookQuality or "Poor";pd.HeldScore=pd.CookScore or 0;pd.Cooking="";pd.CookEnd=0;feedback:FireClient(player,"Ready");Service.Sync(shop)
   end
  end)
+end
+local function interactCook(player,shop,slot)
+ slot=tonumber(slot)
+ local name=slot and Recipes.Stations[slot]
+ local part=name and shop.Model:FindFirstChild(name)
+ local food=slot and shopFoods(shop)[slot]
+ if not part or not food then return false,"This cooking station is locked" end
+ if not shop.Members[player] then return false,"Join this kitchen first" end
+ if not near(player,part) then return false,"Move closer to the cooking station" end
+ if not hasClearInteractionPath(player,part) then return false,"Walk around the counter to use this station" end
+ cook(player,shop,food)
+ return true,"Cooking station activated"
 end
 local function bind(shop,name,promptName,fn,requireClearPath)
  local part=shop.Model:WaitForChild(name);local prompt=part:WaitForChild(promptName)
@@ -981,10 +1005,14 @@ function Service.Command(player,action,id)
  local shop=Service.Shops[pd.ShopId];local d=Profiles.Get(player)
  local handler=Service.CommandHandlers[action]
  if handler then local ok,msg=handler(player,id);Service.SyncPlayer(player);return ok,msg end
- if ({CookSkill=true,CrewPing=true,PassMeal=true,FeatureDish=true,SignatureMenu=true,TutorialSkip=true,TutorialReplay=true})[action] then local ok,msg=Experience.Command(player,action,id);Service.SyncPlayer(player);return ok,msg end
+ if ({CookSkill=true,CrewPing=true,PassMeal=true,FeatureDish=true,SignatureMenu=true,KitchenPlan=true,TutorialSkip=true,TutorialReplay=true})[action] then local ok,msg=Experience.Command(player,action,id);Service.SyncPlayer(player);return ok,msg end
  if action:sub(1,4)=="Save" or action=="LoadDesign" then return Saves.Command(player,action) end
  if action:sub(1,5)=="Style" then local ok,msg=Style.Command(player,action,id);Service.SyncPlayer(player);return ok,msg end
  if action=="Travel" then return Transit.Travel(player,id) end
+ if action=="InteractCook" then
+  if not shop then return false,"Join a kitchen first" end
+  return interactCook(player,shop,id)
+ end
  if action=="ToggleShop" then return Service.ToggleShop(player) end
  if action=="BuySupplies" then return Inventory.Buy(player,shop,id) end
  if action=="TakeStock" then return Inventory.Take(player,shop,id) end
@@ -1320,9 +1348,8 @@ function Service.Start()
    local wardPrompt=ward:FindFirstChildWhichIsA("ProximityPrompt");if wardPrompt then wardPrompt.ObjectText="Shadow behind radio";wardPrompt.ActionText="Banish Shadow" end
    bind(s,"StartShift","Start",function(p) Service.StartShift(p) end)
    for n,name in ipairs(Recipes.Stations) do bind(s,name,"Cook",function(p)
-    local food=shopFoods(s)[n]
-    if not food or not table.find(shopFoods(s),food) then tell(p,"This cooking station is locked");return end
-    cook(p,s,food)
+    local ok,message=interactCook(p,s,n)
+    if not ok then tell(p,message) end
    end,true) end
    bind(s,"Serve","Serve",function(p)
     if s.Phase~="Playing" or s.CustomerStage~="Ordering" then tell(p,"Wait for the next customer");return end

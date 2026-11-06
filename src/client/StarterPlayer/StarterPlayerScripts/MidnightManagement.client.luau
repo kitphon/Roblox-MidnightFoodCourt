@@ -205,6 +205,14 @@ renderUpgrade=function()
   local reason=level>=item.Max and "Fully upgraded" or not snapshot.Owner and "Owner only" or snapshot.Bank<cost and ("Need $"..cost) or nil
   card(item.Name.."  •  Level "..level.." of "..item.Max,item.Description,"$"..cost.." • Upgrade",function() command("Upgrade",item.Id) end,reason)
  end
+ local journey=snapshot.Journey
+ if journey then
+  for _,plan in ipairs(journey.Plans or {}) do
+   local selected=journey.KitchenPlan==plan.Id
+   local reason=selected and "SELECTED" or not snapshot.Owner and "Owner only" or nil
+   card(plan.Icon.."  "..plan.Name,plan.Description,selected and "Selected" or "Choose for next shift",function() command("KitchenPlan",plan.Id) end,reason)
+  end
+ end
  upgradeContent.CanvasPosition=scroll
 end
 -- Icons are centered emoji on a soft tinted badge: symmetric at every size and easy to read.
@@ -545,6 +553,15 @@ render=function()
   local j=snapshot.Journey
   if j then
    tile("★ "..j.Rank,tostring(j.Served).." lifetime orders • "..j.Perfect.." Perfect meals\nNext rank: "..j.Next.." orders. Higher ranks increase meal earnings.","↑",C.gold)
+   local activePlan="Balanced";for _,plan in ipairs(j.Plans or {}) do if plan.Id==j.KitchenPlan then activePlan=plan.Name end end
+   tile("Kitchen plan • "..activePlan,"Change between shifts at the backroom Upgrade Desk. Every plan has a real benefit and trade-off.","Chef",C.mint)
+   local passport=j.Passport
+   if passport then
+    tile("Night Market Passport • "..passport.Count.." / "..passport.Total,"Collect stamps from skill, streaks, special guests and completed shifts. Every new stamp awards Style Coins.","✦",C.gold)
+    for _,stamp in ipairs(passport.Stamps or {}) do
+     tile((stamp.Owned and "✓ " or "🔒 ")..stamp.Icon.."  "..stamp.Name,stamp.Description.." • "..(stamp.Owned and "COLLECTED" or ("Reward: "..stamp.Coins.." Style Coins")),stamp.Owned and "✓" or "✦",stamp.Owned and C.mint or C.muted)
+    end
+   end
    tile("Menu • "..#j.Foods.." / 6 recipes","Start with 3 dishes. Unlock another at Lv. 2, 3 and 4. Set meals unlock at Lv. 2 after training: deliver food + a drink before the customer pays.","FoodNoodles",C.mint)
    local tierNames={"Corner Kitchen","Neighborhood Favorite","City Hotspot","Midnight Landmark","Kitchen Legend"}
    local needs={0,8,25,60,125}

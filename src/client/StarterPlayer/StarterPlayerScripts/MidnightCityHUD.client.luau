@@ -3,6 +3,7 @@ local Players=game:GetService("Players")
 local Tween=game:GetService("TweenService")
 local Run=game:GetService("RunService")
 local SoundService=game:GetService("SoundService")
+local CAS=game:GetService("ContextActionService")
 local player=Players.LocalPlayer
 local thai=game:GetService("LocalizationService").RobloxLocaleId:lower():sub(1,2)=="th"
 local state=player:WaitForChild("MidnightState")
@@ -104,7 +105,9 @@ local cashLayout=Instance.new("UIListLayout");cashLayout.FillDirection=Enum.Fill
 icon(cashRow,"COIN",0,0,28,28)
 local cash=text(cashRow,"0",0,0,0,32,26,C.gold);cash.AutomaticSize=Enum.AutomaticSize.X
 local hearts=text(statColumn(3,"LIVES"),"♥ ♥ ♥ ♥ ♥",0,0,150,32,22,C.red)
-local orderCard=card(18,118,148,190);orderCard.Name="OrderCard";local orderTitle=text(orderCard,"ORDER",8,8,132,23,16,C.mint)
+local orderCard=card(18,118,148,190);orderCard.Name="OrderCard"
+local orderScale=Instance.new("UIScale");orderScale.Name="SideCardScale";orderScale.Parent=orderCard
+local orderTitle=text(orderCard,"ORDER",8,8,132,23,16,C.mint)
 local changeOrder,orderIconHolder=icon(orderCard,"",2,33,144,104,1.1)
 local changeSetFood,setFoodHolder=icon(orderCard,"",4,38,68,82,1.1)
 local changeSetDrink,setDrinkHolder=icon(orderCard,"",76,38,68,82,1.1)
@@ -113,7 +116,9 @@ setFoodHolder.Visible=false;setDrinkHolder.Visible=false
 local orderDish=text(orderCard,"",6,140,136,19,12,C.white);orderDish.Name="DishName"
 local patience=bar(orderCard,15,163,118,C.mint)
 local customerBadge=text(orderCard,"",6,175,136,13,10,C.gold);customerBadge.Name="CustomerBadge"
-local heldCard=card(794,118,148,190);heldCard.Name="CarryingCard";local carryingTitle=text(heldCard,"CARRYING",8,8,132,23,16,C.gold)
+local heldCard=card(794,118,148,190);heldCard.Name="CarryingCard"
+local heldScale=Instance.new("UIScale");heldScale.Name="SideCardScale";heldScale.Parent=heldCard
+local carryingTitle=text(heldCard,"CARRYING",8,8,132,23,16,C.gold)
 local changeHeld,heldIconHolder=icon(heldCard,"",2,33,144,104)
 local heldDish=text(heldCard,"",6,140,136,19,12,C.white);heldDish.Name="DishName"
 local heldLabel=text(heldCard,"—",10,158,128,22,14,C.gold)
@@ -152,9 +157,19 @@ local resultTitle=text(result,"",20,10,400,50,32,C.gold)
 local resultCash=text(result,"",20,62,400,40,26,C.mint)
 local resultRecord=text(result,"",20,101,400,20,14,C.white);resultRecord.Name="ShiftRecord"
 local resultGoal=text(result,"",20,124,400,24,16,C.gold);resultGoal.Name="NextGoal"
-text(result,"Ring the bell to start a new shift",20,150,400,22,15,C.white)
-local acknowledge=Instance.new("TextButton");acknowledge.Name="Acknowledge";acknowledge.Position=UDim2.fromOffset(130,180);acknowledge.Size=UDim2.fromOffset(180,42);acknowledge.BackgroundColor3=C.mint;acknowledge.TextColor3=C.bg;acknowledge.Text="OK";acknowledge.TextSize=20;acknowledge.Font=Enum.Font.BuilderSansBold;acknowledge.BorderSizePixel=0;acknowledge.Parent=result;rounded(acknowledge,10)
-acknowledge.Activated:Connect(function() resultDismissed=true;result.Visible=false end)
+local resultNext=text(result,"Ring the bell to start a new shift",20,150,400,22,15,C.white);resultNext.Name="NextAction"
+local acknowledge=Instance.new("TextButton");acknowledge.Name="Acknowledge";acknowledge.Position=UDim2.fromOffset(120,180);acknowledge.Size=UDim2.fromOffset(200,42);acknowledge.BackgroundColor3=C.mint;acknowledge.TextColor3=C.bg;acknowledge.Text="PLAY ANOTHER SHIFT";acknowledge.TextSize=16;acknowledge.Font=Enum.Font.BuilderSansBold;acknowledge.BorderSizePixel=0;acknowledge.Parent=result;rounded(acknowledge,10)
+local startingNext=false
+acknowledge.Activated:Connect(function()
+ if startingNext then return end;startingNext=true;acknowledge.Active=false;acknowledge.Text="STARTING…"
+ task.spawn(function()
+  local ok,response=pcall(function() return game.ReplicatedStorage.MidnightNetwork.Command:InvokeServer("ToggleShop") end)
+  if not ok or not response or not response.Ok then
+   resultNext.Text=ok and response and response.Message or "Could not start. Please try again."
+   startingNext=false;acknowledge.Active=true
+  end
+ end)
+end)
 local toast=text(canvas,"",300,330,360,65,38,C.gold);toast.TextTransparency=1
 local muted=false
 local mute=Instance.new("TextButton");mute.Position=UDim2.fromOffset(840,20);mute.Size=UDim2.fromOffset(100,42);mute.BackgroundColor3=C.bg;mute.Text="♫ ON";mute.TextColor3=C.gold;mute.TextSize=17;mute.Font=Enum.Font.BuilderSansBold;mute.Parent=canvas;rounded(mute,12)
@@ -169,16 +184,29 @@ sounds.Music.Looped=true;sounds.Music:Play()
 sounds.Sizzle.Looped=true
 if sounds.Rain then sounds.Rain.Looped=true end
 if sounds.CityNight then sounds.CityNight.Looped=true;sounds.CityNight:Play() end
-local function volumeFor(name) if name=="Music" and state:GetAttribute("Event")~="" then return .04 end;return baseVolume[name] end
+local musicVolume,cityVolume=.13,.18
+local function volumeFor(name) if name=="Music" then return musicVolume elseif name=="CityNight" then return cityVolume end;return baseVolume[name] end
 mute.Activated:Connect(function() muted=not muted;mute.Text=muted and "♫ OFF" or "♫ ON";for name,s in pairs(sounds) do s.Volume=muted and 0 or volumeFor(name) end end)
 local function play(name,speed) local s=sounds[name];if s then s.PlaybackSpeed=speed or 1;s.TimePosition=0;s:Play() end end
+local lastMusicMood
+local function soundscape(phase,event,timeLeft,comboCount)
+ local mood=event~="" and "EVENT" or phase=="Playing" and timeLeft<=45 and "FINALE" or phase=="Playing" and comboCount>=3 and "STREAK" or phase=="Playing" and "SHIFT" or "CITY"
+ if mood==lastMusicMood then return end;lastMusicMood=mood
+ local speed=({EVENT=.96,FINALE=1.1,STREAK=1.05,SHIFT=1,CITY=.92})[mood]
+ musicVolume=({EVENT=.04,FINALE=.22,STREAK=.2,SHIFT=.17,CITY=.13})[mood]
+ cityVolume=phase=="Playing" and .1 or .18
+ if not muted then
+  Tween:Create(sounds.Music,TweenInfo.new(.7),{Volume=musicVolume,PlaybackSpeed=speed}):Play()
+  if sounds.CityNight then Tween:Create(sounds.CityNight,TweenInfo.new(.7),{Volume=cityVolume}):Play() end
+ end
+end
 local toastGeneration=0
 local function pop(str,color)
  toastGeneration+=1;local token=toastGeneration;toast.Text=str;toast.TextColor3=color or C.gold;toast.TextTransparency=0;toast.Position=UDim2.fromOffset(300,345)
  Tween:Create(toast,TweenInfo.new(.7,Enum.EasingStyle.Back,Enum.EasingDirection.Out),{Position=UDim2.fromOffset(300,305)}):Play()
  task.delay(1,function() if toastGeneration==token then Tween:Create(toast,TweenInfo.new(.5),{TextTransparency=1}):Play() end end)
 end
-game.ReplicatedStorage:WaitForChild("MidnightFeedback").OnClientEvent:Connect(function(cue)
+game.ReplicatedStorage:WaitForChild("MidnightFeedback").OnClientEvent:Connect(function(cue,details)
  if cue=="Order" then play("DoorBell")
  elseif cue=="LevelUp" then play("LevelUp")
  elseif cue=="Start" then play("Ding",.85)
@@ -188,9 +216,11 @@ game.ReplicatedStorage:WaitForChild("MidnightFeedback").OnClientEvent:Connect(fu
  elseif cue=="Mistake" then play("Ding",.5);pop("✕",C.red)
  elseif cue=="Danger" then play("Ding",.35)
  elseif cue=="Win" then play("Cash");sounds.Sizzle:Stop()
- elseif cue=="Lose" then play("Ding",.45);sounds.Sizzle:Stop() end
+ elseif cue=="NoService" then play("Ding",.65);sounds.Sizzle:Stop()
+ elseif cue=="Lose" then play("Ding",.45);sounds.Sizzle:Stop()
+ elseif cue=="PassportStamp" then play("LevelUp",1.15);pop((details and details.Icon or "⭐").." STAMP COLLECTED",C.gold) end
 end)
-local stockCard=card(18,315,238,232);stockCard.Name="StockCard"
+local stockCard=card(18,320,238,232);stockCard.Name="StockCard"
 local sideCardFactor=.9
 for _,panel in {orderCard,stockCard,heldCard} do
  local cardScale=Instance.new("UIScale");cardScale.Name="SideCardScale";cardScale.Scale=sideCardFactor;cardScale.Parent=panel
@@ -201,6 +231,8 @@ local stockWidth=200
 local stockTitle=text(stockCard,"STOCK",8,4,100,24,18,C.mint);stockTitle.TextXAlignment=Enum.TextXAlignment.Left
 local stockReadyHead=text(stockCard,"READY",112,8,44,20,13,C.mint);stockReadyHead.Name="StockReadyHeader"
 local stockBackHead=text(stockCard,"STORED",153,8,44,20,13,C.muted);stockBackHead.Name="StockStoredHeader"
+local stockReadyHead2=text(stockCard,"READY",302,8,44,20,13,C.mint);stockReadyHead2.Name="StockReadyHeader2";stockReadyHead2.Visible=false
+local stockBackHead2=text(stockCard,"STORED",343,8,44,20,13,C.muted);stockBackHead2.Name="StockStoredHeader2";stockBackHead2.Visible=false
 local stockRows={}
 local stockRowHeight=34
 for i=1,6 do
@@ -216,7 +248,27 @@ local currentOrder,currentHeld,currentEvent,currentCooking="","","",""
 local lastTier
 local highlight=Instance.new("Highlight");highlight.Name="NextAction";highlight.Enabled=false;highlight.FillColor=C.mint;highlight.FillTransparency=.78;highlight.OutlineColor=C.white;highlight.DepthMode=Enum.HighlightDepthMode.AlwaysOnTop;highlight.Parent=workspace
 local nearbyCookHighlight=Instance.new("Highlight");nearbyCookHighlight.Name="NearbyCookingStation";nearbyCookHighlight.Enabled=false;nearbyCookHighlight.FillColor=C.mint;nearbyCookHighlight.FillTransparency=.72;nearbyCookHighlight.OutlineColor=C.white;nearbyCookHighlight.OutlineTransparency=.05;nearbyCookHighlight.DepthMode=Enum.HighlightDepthMode.AlwaysOnTop;nearbyCookHighlight.Parent=workspace
-local target,nearPrompt
+local guideBillboard=Instance.new("BillboardGui");guideBillboard.Name="DelayedTargetGuide";guideBillboard.Size=UDim2.fromOffset(210,64);guideBillboard.StudsOffset=Vector3.new(0,4.5,0);guideBillboard.AlwaysOnTop=true;guideBillboard.Enabled=false;guideBillboard.Parent=workspace
+local guideBillboardText=Instance.new("TextLabel");guideBillboardText.Size=UDim2.fromScale(1,1);guideBillboardText.BackgroundColor3=C.bg;guideBillboardText.BackgroundTransparency=.15;guideBillboardText.TextColor3=C.gold;guideBillboardText.TextStrokeTransparency=.55;guideBillboardText.TextWrapped=true;guideBillboardText.Font=Enum.Font.BuilderSansBold;guideBillboardText.TextSize=17;guideBillboardText.Parent=guideBillboard;rounded(guideBillboardText,12)
+local lastGuideTarget,guideTargetSince=nil,0
+local target,nearPrompt,nearCookSlot
+local cookActionBound=false
+local function invokeCook(slot)
+ if not slot then return end
+ task.spawn(function() pcall(function() game.ReplicatedStorage.MidnightNetwork.Command:InvokeServer("InteractCook",slot) end) end)
+end
+local function setCookKey(slot)
+ nearCookSlot=slot
+ if slot and not cookActionBound then
+  cookActionBound=true
+  CAS:BindActionAtPriority("MidnightCookInteract",function(_,inputState)
+   if inputState==Enum.UserInputState.Begin and nearCookSlot then invokeCook(nearCookSlot) end
+   return Enum.ContextActionResult.Sink
+  end,false,3000,Enum.KeyCode.E,Enum.KeyCode.ButtonY)
+ elseif not slot and cookActionBound then
+  cookActionBound=false;CAS:UnbindAction("MidnightCookInteract")
+ end
+end
 local function promptPosition(prompt)
  local parent=prompt and prompt.Parent
  if parent and parent:IsA("Attachment") then return parent.WorldPosition end
@@ -234,9 +286,9 @@ local function hasClearCookingPath(root,station)
 end
 local function refreshNearbyCookHighlight()
  local root=player.Character and player.Character:FindFirstChild("HumanoidRootPart")
- local best,bestDistance
+ local best,bestDistance,bestSlot
  if root and shop then
-  for _,name in ipairs(Recipes.Stations) do
+  for slot,name in ipairs(Recipes.Stations) do
    local station=shop:FindFirstChild(name)
    local prompt=station and station:FindFirstChild("Cook")
    local position=prompt and promptPosition(prompt)
@@ -254,13 +306,14 @@ local function refreshNearbyCookHighlight()
    if prompt and prompt:IsA("ProximityPrompt") and prompt.Enabled and position then
     local distance=(root.Position-position).Magnitude
     if distance<=prompt.MaxActivationDistance and (not bestDistance or distance<bestDistance) then
-     best,bestDistance=station,distance
+     best,bestDistance,bestSlot=station,distance,slot
     end
    end
   end
  end
  nearbyCookHighlight.Adornee=best
  nearbyCookHighlight.Enabled=best~=nil
+ setCookKey(bestSlot)
 end
 local targets={BLACKOUT="FuseBox",WHISPER="Radio",SHADOW="Ward"};for _,recipe in Recipes.All do targets[recipe.Id]=recipe.Station end
 local eventIcons={BLACKOUT="FUSE",WHISPER="RADIO",SHADOW="WARD"}
@@ -306,14 +359,18 @@ end
 local function update()
  applyFoodMenuStyle()
  local phase=state:GetAttribute("Phase")
- if phase~="Won" and phase~="Lost" then resultDismissed=false end
+ if phase~="Won" and phase~="Lost" then resultDismissed=false;startingNext=false;acknowledge.Active=true end
  local supply=state:GetAttribute("SupplyFood") or ""
  local supplyRecipe=state:GetAttribute("SupplyRecipe") or ""
  local supplyMode=state:GetAttribute("SupplyMode") or ""
+ local o,h,e,c=state:GetAttribute("Order") or "",state:GetAttribute("Held") or "",state:GetAttribute("Event") or "",state:GetAttribute("Cooking") or ""
+ local tutorialStep=state:GetAttribute("TutorialStep") or 1
+ -- Keep the same information hierarchy on desktop and mobile. The layout pass scales and
+ -- repositions this card around touch controls instead of changing it into a different grid.
  stockCard.Visible=shop~=nil
  local fullMenu=shop and Recipes.FullMenuForModel(shop,shop:GetAttribute("AppliedStyleTheme") or "") or {}
  local menuLevel=shop and (shop:GetAttribute("MenuLevel") or 1) or 1
- local stockY,shownLocked=36,false
+ local stockY,shownLocked,visibleRows=36,false,0
  for i,row in stockRows do
   local id=fullMenu[i];local recipe=Recipes.Get(id);local unlocked=recipe and (recipe.UnlockLevel or 1)<=menuLevel
   local front=state:GetAttribute("FrontStation"..i) or 0;local back=state:GetAttribute("BackStation"..i) or 0
@@ -334,11 +391,17 @@ local function update()
   end
   row.Holder.Visible=unlocked or false
   row.Dish.Position=UDim2.fromOffset(unlocked and 28 or 6,0)
-  if row.Frame.Visible then row.Frame.Position=UDim2.fromOffset(4,stockY);stockY+=stockRowHeight end
+  if row.Frame.Visible then
+   visibleRows+=1
+   row.Frame.Position=UDim2.fromOffset(4,stockY);row.Frame.Size=UDim2.fromOffset(stockWidth-8,stockRowHeight-4)
+   row.Count.Position=UDim2.fromOffset(108,0);row.Count.Size=UDim2.fromOffset(40,30)
+   row.Back.Position=UDim2.fromOffset(149,0);row.Back.Size=UDim2.fromOffset(40,30)
+   stockY+=stockRowHeight
+  end
  end
+ stockReadyHead2.Visible=false;stockBackHead2.Visible=false
  stockCard.Size=UDim2.fromOffset(stockWidth,stockY+4)
 
- local o,h,e,c=state:GetAttribute("Order") or "",state:GetAttribute("Held") or "",state:GetAttribute("Event") or "",state:GetAttribute("Cooking") or ""
  local kind=state:GetAttribute("CustomerKind") or "Guest"
  local bonus=state:GetAttribute("CustomerBonusPct") or 0
  local customerType=kind=="Reviewer" and "REVIEWER" or kind=="Party" and ("PARTY "..tostring(state:GetAttribute("PartyIndex") or 1).." OF "..tostring(state:GetAttribute("PartySize") or 1)) or kind=="Regular" and ("RILEY Lv."..tostring(state:GetAttribute("RegularLevel") or 1)) or "GUEST"
@@ -385,7 +448,7 @@ local function update()
  discard.Visible=h~="" and supply==""
  if not discard.Visible then resetDiscard() end
  stats.Visible=shop~=nil
- orderCard.Visible=phase=="Playing";heldCard.Visible=phase=="Playing" or supply~=""
+ orderCard.Visible=phase=="Playing";heldCard.Visible=h~="" or supply~=""
  cookingCard.Visible=c~=""
  taskCard.Visible=c=="" or e~=""
  eventCard.Visible=e~=""
@@ -395,21 +458,30 @@ local function update()
   local danger=state:GetAttribute("EventLevel") or 1
   eventText.Text=(eventLabels[e] or "")..(e~="" and ("\nTHREAT Lv."..danger) or "")
   if e=="BLACKOUT" then play("Blackout",.92+danger*.035) elseif e=="WHISPER" then play("Static",.9+danger*.045) elseif e=="SHADOW" then play("Shadow",.88+danger*.05) end
-  if not muted then Tween:Create(sounds.Music,TweenInfo.new(.6),{Volume=e~="" and .04 or .17}):Play() end
  end
  local t=state:GetAttribute("Time") or 0
  clock.Text=string.format("%02d:%02d",math.floor(t/60),t%60);cash.Text=tostring(state:GetAttribute("Bank") or 0)
  local strikes=math.clamp(state:GetAttribute("Strikes") or 0,0,5);local lives={};for i=1,5 do lives[i]=i<=5-strikes and "♥" or "♡" end;hearts.Text=table.concat(lives," ")
  local n=state:GetAttribute("Combo") or 0;combo.Text=n>=2 and ("COMBO ×"..n) or ""
+ soundscape(phase,e,t,n)
  local patienceValue=state:GetAttribute("Patience") or 1;patience.Size=UDim2.fromScale(patienceValue,1);patience.BackgroundColor3=patienceValue<.3 and C.red or menuColor(menuPalette.Accent)
  eventbar.Size=UDim2.fromScale(state:GetAttribute("EventLeft") or 1,1)
- result.Visible=(phase=="Won" or phase=="Lost") and not resultDismissed;resultTitle.Text=phase=="Won" and "SHIFT COMPLETE ☀" or "SHIFT FAILED"
- resultCash.Text="$"..tostring(state:GetAttribute("Cash") or 0).."  •  "..tostring(state:GetAttribute("Served") or 0).." served"
+ local served=state:GetAttribute("Served") or 0
+ local noService=state:GetAttribute("ShiftOutcome")=="NoService"
+ result.Visible=(phase=="Won" or phase=="Lost") and not resultDismissed
+ resultTitle.Text=noService and "SHIFT ENDED • LET'S TRY AGAIN" or phase=="Won" and "SHIFT COMPLETE ☀" or "SHIFT FAILED"
+ resultCash.Text=noService and "No orders served" or ("$"..tostring(state:GetAttribute("Cash") or 0).."  •  "..tostring(served).." served")
+ acknowledge.Text=noService and ((state:GetAttribute("TutorialStep") or 1)<=5 and "RETRY TRAINING" or "TRY ANOTHER SHIFT") or "PLAY ANOTHER SHIFT"
+ resultNext.Text=noService and "Follow the highlighted steps: Cook, pick up, then Serve."
+  or tutorialStep==5 and "Friendly Wave unlocked • Visit Upgrade, then play again."
+  or "Start the next shift and work toward your next unlock."
  local fastest=state:GetAttribute("FastestFive") or 0
- resultRecord.Text="BEST SHIFT  "..tostring(state:GetAttribute("BestShift") or 0).."  •  FASTEST 5  "..(fastest>0 and string.format("%d:%02d",math.floor(fastest/60),fastest%60) or "—")
+ resultRecord.Text=noService and "This attempt was not recorded as a completed shift." or ("BEST SHIFT  "..tostring(state:GetAttribute("BestShift") or 0).."  •  FASTEST 5  "..(fastest>0 and string.format("%d:%02d",math.floor(fastest/60),fastest%60) or "—"))
  local level=state:GetAttribute("RestaurantTier") or 1
  local left=math.max(0,(state:GetAttribute("NextRankAt") or 0)-(state:GetAttribute("CareerServed") or 0))
- if left>0 then
+ if noService then
+  resultGoal.Text="NEXT • Start with the highlighted cooking station"
+ elseif left>0 then
   local unlock
   if level<5 then for _,id in Recipes.Theme(shop and shop:GetAttribute("AppliedStyleTheme") or "") do local r=Recipes.Get(id);if r and r.UnlockLevel==level+1 then unlock=r.Name;break end end end
   resultGoal.Text=left.." more order"..(left==1 and "" or "s").." to "..(level<5 and ("Lv."..(level+1)) or "the next ★")..(unlock and (" • unlocks "..unlock) or "")
@@ -478,7 +550,8 @@ Run.RenderStepped:Connect(function(dt)
  local sideScale=math.max(scale.Scale,.01)
  -- The desktop canvas becomes too small to read on a landscape phone. Enlarge only
  -- the compact top summary and recenter it; desktop keeps its original geometry.
- if game.UserInputService.TouchEnabled and viewport.X>=viewport.Y then
+ local landscapeTouch=game.UserInputService.TouchEnabled and viewport.X>=viewport.Y
+ if landscapeTouch then
   statsScale.Scale=math.clamp(.78/sideScale,1,1.35)
   stats.Position=UDim2.fromOffset(480-245*statsScale.Scale,16)
  else
@@ -490,9 +563,11 @@ Run.RenderStepped:Connect(function(dt)
  -- On notched phones the left cards use half of the side safe margin, nearer the edge but not touching it.
  local rightEdge=(960-safeSize.X/sideScale)/2+6/sideScale
  local leftEdge=rightEdge-math.max(0,safeOffset.X)*.5/sideScale
+ local sideReadability=landscapeTouch and math.clamp(.76/sideScale,1,1.35) or 1
+ orderScale.Scale=sideReadability;heldScale.Scale=sideReadability
  orderCard.Position=UDim2.fromOffset(leftEdge,118)
- stockCard.Position=UDim2.fromOffset(leftEdge,300)
- heldCard.Position=UDim2.fromOffset(960-rightEdge-148*sideCardFactor,118)
+ stockCard.Position=landscapeTouch and UDim2.fromOffset(leftEdge+148*sideReadability+12/sideScale,118) or UDim2.fromOffset(leftEdge,320)
+ heldCard.Position=UDim2.fromOffset(960-rightEdge-148*sideReadability,118)
  -- Portrait uses readable screen-space cards instead of shrinking the desktop canvas.
  local portrait=game.UserInputService.TouchEnabled and viewport.X<viewport.Y
  local function placeMobile(frame,position,factor)
@@ -510,16 +585,17 @@ Run.RenderStepped:Connect(function(dt)
  placeMobile(stockCard,UDim2.fromOffset(6,278),.9)
  placeMobile(taskCard,UDim2.fromOffset((viewport.X-288)/2,math.max(500,viewport.Y*.62)),.8)
  if not portrait then
-  orderCard.Position=UDim2.fromOffset(leftEdge,118);stockCard.Position=UDim2.fromOffset(leftEdge,300)
-  heldCard.Position=UDim2.fromOffset(960-rightEdge-148*sideCardFactor,118)
+  orderCard.Position=UDim2.fromOffset(leftEdge,118)
+  stockCard.Position=landscapeTouch and UDim2.fromOffset(leftEdge+148*sideReadability+12/sideScale,118) or UDim2.fromOffset(leftEdge,320)
+  heldCard.Position=UDim2.fromOffset(960-rightEdge-148*sideReadability,118)
  end
  -- Landscape phones: enlarge the task card (~.71 effective scale). It moves right only while
  -- the tutorial/refill guide is visible, then returns to the bottom center.
  -- Landscape phones: enlarge the stock card toward ~.85 effective scale, capped so it stays on screen.
  local stockScale=stockCard:FindFirstChild("SideCardScale")
  if stockScale then
-  local fitScale=(632-300)/math.max(stockCard.Size.Y.Offset,1)
-  stockScale.Scale=(game.UserInputService.TouchEnabled and not portrait) and math.clamp(.85/sideScale,sideCardFactor,math.max(sideCardFactor,math.min(1.4,fitScale))) or sideCardFactor
+  local fitScale=(500-118)/math.max(stockCard.Size.Y.Offset,1)
+  stockScale.Scale=landscapeTouch and math.clamp(.72/sideScale,sideCardFactor,math.max(sideCardFactor,math.min(1.3,fitScale))) or sideCardFactor
  end
  if game.UserInputService.TouchEnabled and not portrait then
   local f=math.clamp(.71/sideScale,1,1.35);taskCard.MobileLayoutScale.Scale=f
@@ -541,6 +617,10 @@ Run.RenderStepped:Connect(function(dt)
 
  if target and root then
   local distance=(root.Position-target.Position).Magnitude;nearPrompt=distance<=6 and target:FindFirstChildOfClass("ProximityPrompt") or nil
+  if target~=lastGuideTarget then lastGuideTarget=target;guideTargetSince=workspace:GetServerTimeNow() end
+  local delayed=distance>10 and workspace:GetServerTimeNow()-guideTargetSince>=8
+  guideBillboard.Adornee=target;guideBillboard.Enabled=delayed
+  guideBillboardText.Text="▼  GO HERE\n"..taskLabel.Text
   local destinations={
  StartShift="Go to the golden bell",
  NoodleStation="Go to the highlighted cooking station",
@@ -559,6 +639,7 @@ keyLabel.Text=nearPrompt and (game.UserInputService.TouchEnabled and "Tap here o
 
  else
   nearPrompt=nil
+  lastGuideTarget=nil;guideBillboard.Enabled=false
   if not shop then keyLabel.Text=thai and "แตะเพื่อเปิดร้านของตัวเอง หรือไปที่ป้ายรับสมัครสีเขียว" or "Tap for options, or find a green NOW HIRING sign"
   elseif state:GetAttribute("Phase")=="Playing" then
    keyLabel.Text=state:GetAttribute("CustomerStage")=="Leaving" and "Customer is leaving" or "Customer is walking over"
@@ -578,6 +659,7 @@ action.Activated:Connect(function()
   local event=player.PlayerGui:FindFirstChild("OpenMidnightManagement");if event then event:Fire("Overview") end
   return
  end
+ if nearCookSlot then invokeCook(nearCookSlot);return end
  if activating or not nearPrompt then return end
  activating=true;local p=nearPrompt;p:InputHoldBegin();task.wait(.25);p:InputHoldEnd();activating=false
 end)
