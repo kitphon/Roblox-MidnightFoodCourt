@@ -310,11 +310,16 @@ local function strike(shop)
 end
 local function clearEvent(shop)
  shop.Event="";shop.EventLeft=1;shop.EventLevel=eventLevel(shop);lights(shop,true);shop.Deadline=os.clock()+orderSeconds(shop)
+ -- The calm gap is counted from when an interruption ends, so a slow repair never shortens the next break.
+ shop.NextEvent=os.clock()+eventInterval(shop)
  if shop.Phase=="Playing" then customer(shop,false) end
  cue(shop,"Repair")
 end
 local function reward(shop,actor,quality,score)
- shop.Combo+=1;shop.Served+=1
+ -- A Poor (missed-timing) dish still sells but breaks the streak, so the combo rewards real skill.
+ local lostCombo=quality=="Poor" and shop.Combo or 0
+ if quality=="Poor" then shop.Combo=0 else shop.Combo+=1 end
+ shop.Served+=1
  if shop.Served==5 and not shop.FiveOrderSeconds then
   shop.FiveOrderSeconds=math.max(1,math.floor((shop.ShiftDuration or Catalog.Get("ShiftSeconds"))-math.max(0,shop.Ends-os.clock())+.5))
  end
@@ -327,8 +332,9 @@ local function reward(shop,actor,quality,score)
   menuValue=0
   for _,dish in shop.Bundle.Items do menuValue+=Recipes.Price(dish) end
  end
- local amount=math.floor((menuValue+math.min(shop.Combo-1,5)*5+decor*5)*multiplier)
+ local amount=math.floor((menuValue+math.clamp(shop.Combo-1,0,5)*5+decor*5)*multiplier)
  amount=Experience.Reward(shop,actor,quality,amount,score)
+ if shop.LastSale and lostCombo>=2 then shop.LastSale.ComboLost=lostCombo end
  local special=shop.CustomerKind=="Reviewer" or shop.CustomerKind=="Regular" or shop.CustomerKind=="Party"
  for p in pairs(shop.Members) do
   Experience.AwardStamp(p,"FIRST_SALE")
@@ -1407,7 +1413,7 @@ function Service.Start()
       local closingStretch=s.Ends-now<Catalog.Get("EventSeconds")+10
       if s.Phase=="Playing" and s.CustomerStage=="Ordering" and not Service.OrderUnavailable(s) and not Experience.TutorialActive(s) and not closingStretch and now>=s.NextEvent then
        s.EventLevel=eventLevel(s);s.Event=nextDisturbance(s)
-       s.EventBegan=now;s.EventDeadline=now+Catalog.Get("EventSeconds");s.NextEvent=now+eventInterval(s);cue(s,"Danger")
+       s.EventBegan=now;s.EventDeadline=now+Catalog.Get("EventSeconds");s.NextEvent=math.huge;cue(s,"Danger")
        if s.Event=="BLACKOUT" then lights(s,false) elseif s.Event=="SHADOW" then customer(s,true);shadowLights(s,now) end
       end
      end

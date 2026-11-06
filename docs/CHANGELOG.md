@@ -1,5 +1,14 @@
 # Change history
 
+## 2026-11-06 — Gentler early interruption pacing
+- The break between interruptions now starts when the previous one ends, and the default gap is 60 s at Lv.1, shrinking 6 s per level to a 30 s floor. Previously Lv.1 could chain events with only ~25 s of calm, costing new players several lives in their first post-training shift.
+
+## 2026-11-06 — Poor dishes break the combo
+- A dish cooked with a missed timing press (POOR) still sells but resets the combo, and the sale receipt shows `COMBO ×N LOST` when a streak of 2+ ends. Combo bonus can no longer go negative.
+
+## 2026-11-06 — Phone KITCHEN button hides while carrying
+- Fixed a scoping bug that kept the touch KITCHEN button visible on top of the CARRYING card, hiding the held dish. The button now hides while something is carried and returns afterwards, as the 2026-11-05 entry intended.
+
 ## 2026-11-06 — Tutorial Upgrade step no longer freezes later shifts
 - Customer patience and interruptions stay paused for the Upgrade Desk guide step only during the shift in which training began. A player who skips the desk now gets normal patience, strikes and BLACKOUT/WHISPER/SHADOW events from the next shift onward.
 - Guide step 5 now says "Buy an upgrade at the backroom Upgrade Desk to finish training." instead of promising the next guest will wait.

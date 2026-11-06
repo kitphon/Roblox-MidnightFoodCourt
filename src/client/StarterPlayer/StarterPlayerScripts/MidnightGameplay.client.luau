@@ -172,7 +172,7 @@ RS.MidnightFeedback.OnClientEvent:Connect(function(cue,score)
   local label=score.Kind=="Reviewer" and "Reviewer" or score.Kind=="Regular" and "Regular" or score.Kind=="Party" and "Party" or "Customer"
   local grade=string.upper(score.Quality or "Normal")..(tonumber(score.Score) and (" "..tostring(score.Score).."/100") or "")
   saleParts.Text=grade.."  •  Food $"..score.FoodValue.." + "..label.." bonus $"..score.Bonus
-  saleTotal.Text="TOTAL +$"..score.Total..((score.Combo or 0)>=2 and (" • COMBO ×"..score.Combo) or "")..(score.FriendLevel and (" • RILEY Lv."..score.FriendLevel) or "");saleUntil=workspace:GetServerTimeNow()+4
+  saleTotal.Text="TOTAL +$"..score.Total..((score.Combo or 0)>=2 and (" • COMBO ×"..score.Combo) or (score.ComboLost or 0)>=2 and (" • COMBO ×"..score.ComboLost.." LOST") or "")..(score.FriendLevel and (" • RILEY Lv."..score.FriendLevel) or "");saleUntil=workspace:GetServerTimeNow()+4
  elseif cue=="ReviewResult" and type(score)=="table" then
   reviewTitle.Text=string.rep("★",score.Stars)..string.rep("☆",5-score.Stars).."  "..score.Stars.."/5"
   reviewReason.Text=score.Reason
@@ -230,6 +230,8 @@ Run.RenderStepped:Connect(function()
     -- Match the HUD canvas transform directly. AbsolutePosition across separate ScreenGuis is
     -- inconsistent in Studio's device emulator and previously put this button over the card.
     local carryingX,carryingY,carryingWidth,carryingHeight
+    -- Looked up at this scope: the visibility rule below must see the card in both orientations.
+    local carrying=hud and hud:FindFirstChild("CarryingCard",true)
     if portrait then
      carryingX=size.X-16-148*.9
      carryingY=100
@@ -237,7 +239,6 @@ Run.RenderStepped:Connect(function()
      carryingHeight=190*.9*.9
     else
      -- Read the CarryingCard's own canvas Position/Size so the button follows any HUD margin change.
-     local carrying=hud and hud:FindFirstChild("CarryingCard",true)
      local cardScale=carrying and carrying:FindFirstChild("SideCardScale");local f=cardScale and cardScale.Scale or .9
      local area=management.AbsoluteSize
      local canvasX=(area.X-960*sideScale)/2

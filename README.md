@@ -8,7 +8,8 @@ Current root: D:/Roblox-game/Midnight_Food_court.
 2. [FEATURES.md](docs/FEATURES.md) — รายการระบบที่มีอยู่และวิธีใช้
 3. [CHANGELOG.md](docs/CHANGELOG.md) — สิ่งที่พัฒนาและแก้ไขแล้ว
 4. [TESTING.md](docs/TESTING.md) — หลักฐานการทดสอบ ข้อจำกัด และรายการทดสอบถัดไป
-5. [AGENTS.md](AGENTS.md) — กติกาให้ agent อัปเดตเอกสารต่อ
+5. [YOUTH_FEEDBACK.md](docs/YOUTH_FEEDBACK.md) — backlog ปรับคะแนนความชอบของผู้เล่นวัย 10–20 ปีไปสู่ 8–10/10
+6. [AGENTS.md](AGENTS.md) — กติกาให้ agent อัปเดตเอกสารต่อ
 
 ## ข้อความเริ่มงานสำหรับ agent ถัดไป
 > อ่าน AGENTS.md และ docs/HANDOFF.md ก่อน จากนั้นตรวจเกมใน Roblox Studio ผ่าน MCP ให้ตรง PlaceId 120399989321685 ตรวจสถานะโค้ดจริงและสิ่งที่ยังไม่ได้ Publish ก่อนแก้ไข ทำงานต่อจากรายการงานค้าง และอัปเดต FEATURES, CHANGELOG, TESTING และ HANDOFF เมื่อจบรอบ

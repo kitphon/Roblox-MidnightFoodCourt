@@ -48,7 +48,7 @@ Catalog.Premium={
  {Id="premium_neon",Name="Neon District",Kind="Theme",Gems=100,Color={64,38,118},Description="Violet theme with electric blue lamps"},
  {Id="premium_chef",Name="Executive Chef",Kind="Uniform",Gems=80,Color={42,39,35},Description="Black and gold chef uniform"}
 }
-Catalog.Defaults={StarterCoins=500,StarterBank=100,ShiftSeconds=300,CookSeconds=3,OrderSeconds=40,ServeReward=35,EventInterval=45,EventIntervalMinimum=30,EventIntervalLevelStep=4,EventSeconds=20,EventScareMax=5,FriendLeaderboardLimit=20,WorkerChefSeconds=9,WorkerWaiterSeconds=6,WorkerTechSeconds=8,WorkerStockerSeconds=8,CityEventSeconds=90,CityNightHour=23,CustomerRevisitSeconds=240}
+Catalog.Defaults={StarterCoins=500,StarterBank=100,ShiftSeconds=300,CookSeconds=3,OrderSeconds=40,ServeReward=35,EventInterval=60,EventIntervalMinimum=30,EventIntervalLevelStep=6,EventSeconds=20,EventScareMax=5,FriendLeaderboardLimit=20,WorkerChefSeconds=9,WorkerWaiterSeconds=6,WorkerTechSeconds=8,WorkerStockerSeconds=8,CityEventSeconds=90,CityNightHour=23,CustomerRevisitSeconds=240}
 local snapshot
 local cached={}
 local watched={}

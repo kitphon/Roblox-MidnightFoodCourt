@@ -1,5 +1,24 @@
 # Test evidence and remaining verification
 
+## Early-level interruption pacing — 2026-11-06
+- Change: `ShopService.luau` now schedules the next interruption when the current one is cleared (repair, Technician or timeout) instead of when it starts; `Catalog` defaults EventInterval 45→60 and EventIntervalLevelStep 4→6 (minimum 30 unchanged). Calm gaps: Lv.1 60 s, Lv.2 54, Lv.3 48, Lv.4 42, Lv.5 36. Before: Lv.1 started a new event 45 s after the previous one began, i.e. ~25 s calm after a 20 s timeout.
+- Environment: TEST place (PlaceId 120399989321685 / UniverseId 10772566896), single-client Studio sandbox. Temporary server QA Script (self-destroying) put the sandbox profile past training (step 6), held Strikes at 0 so an idle shift stayed open, and logged event transitions; shift opened with the real `ToggleShop` command and left idle so each event timed out.
+- Result (Lv.1): `WHISPER@60 end@80 BLACKOUT@140 end@161` — first event at 60 s, next exactly 60 s after the previous one ended. 0 game-script errors.
+- Not tested: higher-level pacing, Technician-cleared events, pause/resume mid-gap, live ConfigService overrides (none exist in Studio), real-player difficulty feel. No Edit scene change; no Save/Publish.
+
+## POOR dish breaks the combo — 2026-11-06
+- Change: `ShopService.luau` `reward` resets `shop.Combo` to 0 for a Poor dish (the sale still pays), clamps the combo bonus at ≥0, and adds `LastSale.ComboLost` when a streak of 2+ was broken; the client receipt shows `COMBO ×N LOST`. Training grace still turns first-order misses into Good, so the tutorial is unaffected.
+- Environment: TEST place (PlaceId 120399989321685 / UniverseId 10772566896), single-client Studio sandbox, phone emulator 750×381. A temporary server QA Script (self-destroying) set the sandbox profile past training (step 6) and held `NextEvent` off so interruptions did not interfere, and logged `LastSale`.
+- Result through real Task Card cook, timing input and Serve: #1 Good/73 combo 1 $55; #2 Perfect/92 combo 2 $66; #3 no timing press → Poor/0, combo 0, ComboLost 2, $51. Screenshot receipt: `POOR 0/100 … TOTAL +$51 • COMBO ×2 LOST • RILEY Lv.1`; HUD combo label cleared. 0 game-script errors.
+- Side observation (first attempt, events on, post-training Lv.1 profile): BLACKOUT → WHISPER → BLACKOUT arrived within ~90 s and three strikes were taken before a dish was served. Now that the step-5 grace no longer lasts forever, early post-training difficulty may feel harsh; needs a balance pass/real-player check.
+- Not tested: party/bundle Poor average, Chef/Waiter worker-served dishes (quality Normal keeps combo), multiplayer/live/real phone. No Edit scene change; no Save/Publish.
+
+## Phone KITCHEN button no longer covers the Carrying card — 2026-11-06
+- Cause: in `MidnightGameplay.client.luau` the `carrying` card lookup was a `local` inside the landscape branch, so the later `kitchenButton.Visible=not (carrying and carrying.Visible)` read an undefined global (nil) and the button never hid. The lookup now runs once before the portrait/landscape branch.
+- Environment: TEST place reopened this session (PlaceId 120399989321685 / UniverseId 10772566896), single-client Studio sandbox, phone emulator touch 750×381 landscape. Bridge pushed the edit (Studio source confirmed).
+- Steps: shift opened via the real `ToggleShop` command, Noodles cooked through the Task Card route + timing input, then served. While carrying: screenshot shows the CARRYING card with dish image, discard button and `READY` fully visible, KITCHEN hidden. After serving: `CarryingCard.Visible=false`, `KitchenButton.Visible=true`, button back in the upper-right lane (screenshot).
+- Console: no game-script errors (only known ConfigService fallbacks). Not tested: portrait (out of scope: landscape-only), real phone, desktop (code path is touch-only and unchanged there), multiplayer/live. No Edit scene change; no Save/Publish.
+
 ## Upgrade-step patience grace limited to the training shift — 2026-11-06
 - Environment: connected `Midnight Food Court [TEST]` (PlaceId/UniverseId confirmed this session), single-client Studio sandbox Play, phone emulator HUD. Bridge pushed both edited files (status `synced`, pending `[]`).
 - Logic check through a temporary normal server QA Script (self-destroyed) using the live module instances: A) training shift begun at step 1 → active=true, then reaching step 5 in the same shift → still active=true; B) next `BeginShift` while still at step 5 → active=false, Training=false; C) step 6 → false; D) Replay (step 1) → true.

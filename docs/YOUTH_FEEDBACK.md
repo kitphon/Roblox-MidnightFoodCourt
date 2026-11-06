@@ -270,6 +270,9 @@
 
 | วันที่ | หัวข้อ | สถานะ | หลักฐาน/ข้อจำกัด |
 |---|---|---|---|
+| 2026-11-06 | ปรับความถี่เหตุการณ์ป่วนช่วงต้น | แก้แล้ว + sandbox QA | ช่วงพักนับจากเหตุการณ์จบ, Lv.1 พัก 60 s (เดิม ~25 s); log WHISPER@60 end@80 BLACKOUT@140; ยังต้องให้ผู้เล่นจริงลองว่ายากพอดีไหม |
+| 2026-11-06 | POOR ทำให้คอมโบหาย | แก้แล้ว + sandbox QA | Good→Perfect ×2→Poor = combo 0, ใบเสร็จขึ้น COMBO ×2 LOST; สังเกตว่าหลังจบ training เหตุการณ์ป่วนถี่มาก (3 strikes ใน ~90 s) ควรปรับสมดุล |
+| 2026-11-06 | แก้ปุ่ม KITCHEN ทับ CARRYING บนมือถือ | แก้แล้ว + emulator QA | สาเหตุคือ scope ตัวแปร; ระหว่างถือจานซ่อนปุ่ม, เสิร์ฟแล้วกลับมา; รอ real phone |
 | 2026-11-06 | แก้ patience/event หยุดถาวรที่ step 5 | แก้แล้ว + sandbox QA | grace ของ step อัปเกรดเหลือแค่กะที่เริ่ม training; กะถัดไป patience ลดจริง 0.998→0.852/6 s; ยังไม่เห็น strike/event แบบ organic, checkpoint ผ่านหลังผู้ใช้เปิดเพลสใหม่ |
 | 2026-11-06 | Youth role-play playtest (10–18) | คะแนนรวม ~6.5/10 | กะแรก 7 ออเดอร์/$524; พบ patience/event หยุดถาวรถ้าไม่ทำ step 5 อัปเกรด, KITCHEN ทับ CARRYING บนมือถือ, guide กับ task card สั่งคนละอย่าง, POOR 0/100 ยังได้ combo; ปุ่ม Upgrade/KITCHEN/PLAY ANOTHER SHIFT ยังต้องให้คนกดจริงยืนยัน |
 | 2026-11-05 | P3 full sandbox QA | ระบบหลักผ่าน 5/5 | ตราครบผ่าน cook/serve/finish จริง, duplicate guard, Journey/Upgrade 750×381 และเพลงทุก state ผ่าน; พบปุ่ม plan ระหว่างกะยังดู enabled แม้ server ปฏิเสธ; ยังรอ live/rejoin/multiplayer/real phone/ผู้เล่นจริง |
