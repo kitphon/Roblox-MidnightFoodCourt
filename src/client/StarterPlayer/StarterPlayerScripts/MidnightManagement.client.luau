@@ -185,6 +185,11 @@ local function resizeUpgrade()
  if renderUpgrade and upgradePanel.Visible then renderUpgrade() end
 end
 workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(resizeUpgrade);resizeUpgrade()
+-- Re-render plan buttons when a shift opens or ends while the Upgrade window stays open.
+task.spawn(function()
+ local live=player:WaitForChild("MidnightState")
+ live:GetAttributeChangedSignal("Phase"):Connect(function() if renderUpgrade and upgradePanel.Visible then renderUpgrade() end end)
+end)
 renderUpgrade=function()
  if not snapshot then return end
  local scroll=upgradeContent.CanvasPosition
@@ -207,9 +212,12 @@ renderUpgrade=function()
  end
  local journey=snapshot.Journey
  if journey then
+  -- Mirrors the server rule (no plan change while Playing/Closed) so options look disabled before a click.
+  local live=player:FindFirstChild("MidnightState");local phase=live and live:GetAttribute("Phase")
+  local midShift=phase=="Playing" or phase=="Closed"
   for _,plan in ipairs(journey.Plans or {}) do
    local selected=journey.KitchenPlan==plan.Id
-   local reason=selected and "SELECTED" or not snapshot.Owner and "Owner only" or nil
+   local reason=selected and "SELECTED" or not snapshot.Owner and "Owner only" or midShift and "Change after this shift" or nil
    card(plan.Icon.."  "..plan.Name,plan.Description,selected and "Selected" or "Choose for next shift",function() command("KitchenPlan",plan.Id) end,reason)
   end
  end
@@ -696,7 +704,10 @@ elseif currentTab=="Travel" then
   for _,shop in ipairs(snapshot.Shops) do
    local members={};for _,p in ipairs(shop.Members) do table.insert(members,p.Name.." ("..p.Role..")") end
    local current=shop.Id==snapshot.ShopId
-   local f=tile("Kitchen "..shop.Id.." • "..shop.Count.."/4",shop.Owner~="" and (shop.Owner.."'s kitchen\n"..table.concat(members,", ")) or "Vacant kitchen",current and "✓" or "♙",C.mint)
+   local title=shop.Owner~="" and (shop.Owner.."'s kitchen") or "Vacant kitchen"
+   local details="Kitchen "..shop.Id.." • "..shop.Count.."/4"
+   if #members>0 then details=details.."\n"..table.concat(members,", ") end
+   local f=tile(title,details,current and "✓" or "♙",C.mint)
    local joinButton=button(f,current and "Your crew" or shop.Locked and "Locked" or "Join crew",12,130,234,34,function() if not current then command("Join",shop.Id) end end)
    local half=(tileWidth-36)/2
    local rowY,rowH=isPhone and PHONE_BUTTON_Y or isCompact and 150 or 144,isPhone and PHONE_BUTTON_H or isCompact and 56 or 34

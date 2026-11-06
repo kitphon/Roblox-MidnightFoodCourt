@@ -1,5 +1,30 @@
 # Test evidence and remaining verification
 
+## Youth playtest UX follow-ups (items 1–5) — 2026-11-06
+- Environment: connected TEST Studio, PlaceId 120399989321685 / UniverseId 10772566896 verified, single-client Play with the Studio device emulator already active (touch, 750×381 landscape). Sandbox profile seeded by a self-destroying QA Script (`TutorialStep=5`, Bank $300, then `ShopService.SyncPlayer`). The QA Scripts removed themselves; Play was stopped.
+- Step 5 (Ready, Cash $300): the guide said "Walk to the glowing Upgrade Desk…", the task card said `BUY AN UPGRADE` / "Go to the Upgrade Desk in the backroom", and both highlights adorned `Shop1.WorldActions.Upgrade` (DeskTop). `UpgradeAffordable=true`.
+- Step 5 (Playing): the guide said "Keep serving guests to earn Cash. After this shift…" while the task card said `COOK`, so the two no longer conflict.
+- Kitchen Plans mid-shift: the real Upgrade panel at the desk showed `SELECTED` and two `Change after this shift` buttons with `Active=false` and `TextFits=true`. Upgrade buttons were unchanged.
+- Minigame vs guide (phone): with the step-5 guide visible, the Thai Tea timing card measured x211–631 and the guide x16–199 (screen px), so they no longer overlap. A screenshot during the timing window was not captured because the drink finished first and a later attempt was cancelled by an organic BLACKOUT.
+- Receipt (phone): a real Serve-prompt sale showed `SaleBreakdown` at 270×36 px (scale 1.26, previously about 214×29), with `TextFits=true` on both lines. Screenshot reviewed.
+- Result (phone): the shift was forced to end through a QA Script (`shop.Ends`). `SHIFT COMPLETE` measured 352×195 px (scale 1.34, previously about 262×145). Every label reported `TextFits=true`, the primary button read `GO TO UPGRADE DESK`, and the task card behind it read `BUY AN UPGRADE`. Screenshot reviewed.
+- Refill lesson 30 s gate: code review only. It was not reproduced with an empty front and stocked backroom in the last 30 s.
+- NOT tested: physically clicking `GO TO UPGRADE DESK` (Activated cannot be dispatched by automation), desktop screenshots of the new result/receipt anchors (geometry is identical by construction: the same centre at scale 1), a real phone, multiplayer/crew at step 5, and live.
+- Console: 0 game-script errors. Only known ConfigService fallbacks appeared; `Price_*` lookups now also appear at startup because the server computes `UpgradeAffordable`. Source/runtime only; no Edit scene/model change, no Save/Publish.
+
+## Phone Stock compact drawer — 2026-11-06
+- Change: landscape touch defaults to a compact `STOCK • OK/LOW/EMPTY` TextButton. LOW counts unlocked rows with front stock 1 and uses gold; EMPTY counts front-zero rows and uses red. Opening the drawer hides Order and puts the full READY/STORED card in the same left lane; closing restores Order. Desktop and portrait retain the full card behavior.
+- Environment: connected TEST Studio, PlaceId 120399989321685 / UniverseId 10772566896, single-client sandbox. Studio Device Simulator was explicitly set to iPhone 17 Pro landscape, runtime viewport 750×381 with touch enabled, then returned to the default viewport after testing.
+- Layout: collapsed closed-shop, expanded closed-shop, collapsed active-order and expanded active-order screenshots reviewed. After the width follow-up, the collapsed touch target measured 112.5×44.1 screen px, exactly matching the Order card's 112.5 px width while retaining a ≥44 px touch height. `OK`, `EMPTY 1` and `CLOSE` all reported `TextFits=true`. In active play it sat below Order; expanded Stock replaced Order and remained wholly left of the centred Top Stats. Guide, Task, KITCHEN and jump remained in their existing lanes.
+- Interaction/state: Studio mouse automation did not dispatch the button reliably, so the real TextButton `Activated` path was exercised through GuiService selection + Return; it opened and closed the drawer. A local client-only `FrontStation1` probe changed the collapsed label to red `STOCK • EMPTY 1`, then restored the original value immediately. No profile/server/persistent scene state changed.
+- Console/build: 0 game-script errors; known optional ConfigService missing-key fallbacks only. Rojo XML build and exact source round-trip passed. Not tested: physical touch, portrait drawer rotation state, real phone/safe-area hardware, multiplayer or live server. Source/runtime UI only; no Edit scene/model change, Save or Publish.
+
+## Friends owner-first kitchen cards — 2026-11-06
+- Environment: connected TEST Studio, PlaceId 120399989321685 / UniverseId 10772566896 confirmed, single-client Play with the real Friends tab opened through `OpenMidnightManagement`.
+- Result: the occupied card rendered `champnohell's kitchen` as the heading, `Kitchen 1 • 1/4` below it and `champnohell (Owner)` as the member line. Vacant cards rendered `Vacant kitchen` with `Kitchen 2 • 0/4` etc. below. Screenshot and live TextLabel values reviewed.
+- Console/build: 0 game-script errors (known ConfigService missing-key fallbacks only); Rojo XML build and exact 29-source round-trip passed.
+- Limitations: single-client only; a second occupied kitchen and long DisplayNames/member lists were not visually tested. Source/runtime UI only; no Edit scene/model change, Save or Publish.
+
 ## Early-level interruption pacing — 2026-11-06
 - Change: `ShopService.luau` now schedules the next interruption when the current one is cleared (repair, Technician or timeout) instead of when it starts; `Catalog` defaults EventInterval 45→60 and EventIntervalLevelStep 4→6 (minimum 30 unchanged). Calm gaps: Lv.1 60 s, Lv.2 54, Lv.3 48, Lv.4 42, Lv.5 36. Before: Lv.1 started a new event 45 s after the previous one began, i.e. ~25 s calm after a 20 s timeout.
 - Environment: TEST place (PlaceId 120399989321685 / UniverseId 10772566896), single-client Studio sandbox. Temporary server QA Script (self-destroying) put the sandbox profile past training (step 6), held Strikes at 0 so an idle shift stayed open, and logged event transitions; shift opened with the real `ToggleShop` command and left idle so each event timed out.

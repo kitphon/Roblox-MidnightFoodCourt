@@ -1,5 +1,21 @@
 # Change history
 
+## 2026-11-06 — Youth playtest UX follow-ups (step 5, minigame, refill, plans, phone text)
+- Training step 5 no longer contradicts the task card. During a shift the guide says to keep serving and buy an upgrade after the shift. After the shift, if the shop's Cash covers an upgrade, the guide, the task card (`BUY AN UPGRADE`, targeting the backroom desk) and the result button (`GO TO UPGRADE DESK`, which only closes the result) all point at the Upgrade Desk. Otherwise the guide says to earn more Cash and ring the bell. Server state adds a read-only `UpgradeAffordable` attribute; purchases are unchanged.
+- On landscape touch, the cooking timing card starts beside a visible training guide instead of covering it.
+- The one-time refill lesson no longer starts in the last 30 s of a shift. The task card still says `REFILL FROM BACKROOM`, and a crate already in hand keeps its 2/2 step.
+- Kitchen Plan options are disabled with `Change after this shift` while a shift is Playing/Closed, matching the existing server rule. They re-render when the phase changes.
+- On landscape touch, the shift result panel (up to 1.35×) and the sale receipt and quality banner (up to 1.35×) scale up around their centres. Desktop is unchanged.
+
+## 2026-11-06 — Phone Stock is a compact drawer
+- Landscape touch now shows a 44 px-tall `STOCK • OK/LOW/EMPTY` button instead of keeping the full Stock card beside Order. The status turns gold/red and counts affected unlocked rows without covering the centred Top Stats.
+- Activating the button opens the full READY/STORED card in the left lane and temporarily replaces Order; `STOCK • CLOSE` restores Order. Before a shift, the same compact button occupies the empty Order lane.
+- The collapsed toggle is the same width as the Order card (112.5 screen px at the tested 750×381 viewport) while retaining its 44.1 px touch height.
+- Source/runtime UI only; no Edit scene/model change, Save or Publish.
+
+## 2026-11-06 — Friends cards lead with the kitchen owner
+- Reordered each Friends kitchen card so an occupied shop uses `<DisplayName>'s kitchen` as its heading, followed by `Kitchen N • crew/4` and the crew member list. Vacant cards keep `Vacant kitchen` as the heading with their kitchen number and capacity below.
+
 ## 2026-11-06 — Gentler early interruption pacing
 - The break between interruptions now starts when the previous one ends, and the default gap is 60 s at Lv.1, shrinking 6 s per level to a 30 s floor. Previously Lv.1 could chain events with only ~25 s of calm, costing new players several lives in their first post-training shift.
 

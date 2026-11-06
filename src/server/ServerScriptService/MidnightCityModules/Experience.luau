@@ -1,7 +1,18 @@
 local RS=game:GetService("ReplicatedStorage")
 local Profiles=require(script.Parent.Profiles)
 local Recipes=require(RS.MidnightStyle.RecipeCatalog)
+local Catalog=require(script.Parent.Catalog)
 local E={Service=nil,Pings={},PingAt={}}
+-- True when the shop's Bank covers at least one Upgrade Desk purchase, so the training guide can send
+-- the owner to the desk instead of the bell. Read-only; purchases still go through ShopService.
+local function upgradeAffordable(d)
+ if not d or not d.Shop then return false end
+ for _,item in ipairs(Catalog.Upgrades) do
+  local level=(d.Shop.Upgrades or {})[item.Id] or 0
+  if level<item.Max and (d.Shop.Bank or 0)>=Catalog.Cost(item,level+1) then return true end
+ end
+ return false
+end
 E.Tiers={{Name="Corner Kitchen",Need=0},{Name="Neighborhood Favorite",Need=8},{Name="City Hotspot",Need=25},{Name="Midnight Landmark",Need=60},{Name="Kitchen Legend",Need=125}}
 E.Stamps={
  {Id="FIRST_SALE",Icon="🍜",Name="First Bowl",Description="Serve your first order",Coins=20},
@@ -328,7 +339,7 @@ function E.Sync(shop,state,player,pd)
  ReviewScore=c.Reviews>0 and c.ReviewTotal/c.Reviews or 0,CustomerKind=shop.CustomerKind or "Guest",CustomerTitle=shop.CustomerTitle or "",CustomerBonusPct=math.floor(((shop.CustomerBonus or 1)-1)*100+.5),PartyIndex=shop.CustomerKind=="Party" and (shop.PartyIndex or 0) or 0,PartySize=shop.CustomerKind=="Party" and (shop.PartySize or 0) or 0,Popularity=d and E.Popularity(d) or 0,RushUntil=shop.RushUntil or 0,RushSeconds=math.max(0,math.ceil((shop.RushUntil or 0)-workspace:GetServerTimeNow())),RegularLevel=shop.CustomerRegularLevel or 0,
  SkillTarget=pd.SkillTarget or .65,SkillHit=pd.SkillHit==true,CookQuality=pd.CookQuality or "",HeldQuality=pd.HeldQuality or "Normal",CookScore=pd.CookScore or 0,HeldScore=pd.HeldScore or 0,
  TutorialStep=personal and (personal.TutorialStep or 1) or 1,RefillTaught=personal and personal.RefillTaught==true or false,RestockTaught=personal and personal.RestockTaught==true or false,TeamPing=ping and ping.Message or "",PingStation=ping and ping.Station or "",
- GoalManual=g.Manual or 0,GoalPerfect=g.Perfect or 0,GoalRefills=g.Refills or 0,FeatureSlot=d and d.Shop.FeatureSlot or 0,KitchenPlan=plan(d).Id,KitchenPlanName=plan(d).Name}
+ GoalManual=g.Manual or 0,GoalPerfect=g.Perfect or 0,GoalRefills=g.Refills or 0,FeatureSlot=d and d.Shop.FeatureSlot or 0,KitchenPlan=plan(d).Id,KitchenPlanName=plan(d).Name,UpgradeAffordable=upgradeAffordable(d)}
  for k,v in attrs do state:SetAttribute(k,v) end
 end
 function E.Snapshot(player)

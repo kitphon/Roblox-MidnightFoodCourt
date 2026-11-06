@@ -123,10 +123,13 @@ local function updateDishPrompts(enabled)
  end end
 end
 -- Touch controls use screen pixels, independent of the desktop canvas scale.
-local function layoutTouch(size)
+-- minLeft (screen px) keeps the timing card right of a visible training guide instead of covering it.
+local function layoutTouch(size,minLeft)
  local width=math.min(420,size.X-32)
- cooking.Parent=gui;cooking.AnchorPoint=Vector2.new(.5,1)
- cooking.Position=UDim2.new(.5,0,1,-16);cooking.Size=UDim2.fromOffset(width,96)
+ local left=(size.X-width)/2
+ if minLeft and left<minLeft then left=minLeft;width=math.max(260,math.min(width,size.X-16-left)) end
+ cooking.Parent=gui;cooking.AnchorPoint=Vector2.new(0,1)
+ cooking.Position=UDim2.new(0,left,1,-16);cooking.Size=UDim2.fromOffset(width,96)
  cookTitle.Size=UDim2.fromOffset(width-16,22)
  track.Size=UDim2.fromOffset(width-156,20);track.Position=UDim2.fromOffset(12,36)
  hit.Position=UDim2.fromOffset(width-132,29);hit.Size=UDim2.fromOffset(120,48)
@@ -142,6 +145,10 @@ local sale=box("SaleBreakdown",300,292,360,49);sale.Visible=false
 local saleParts=text(sale,"Parts","",6,2,348,21,13,C.white)
 local saleTotal=text(sale,"Total","",6,24,348,21,17,C.mint)
 local saleUntil=0
+-- Centre anchors let the phone readability scale grow both banners around the same middle point.
+for _,frame in {feedback,sale} do
+ frame.AnchorPoint=Vector2.new(.5,.5);frame.Position=UDim2.fromOffset(frame.Position.X.Offset+frame.Size.X.Offset/2,frame.Position.Y.Offset+frame.Size.Y.Offset/2)
+end
 local review=box("ReviewSummary",300,149,360,132);review.Visible=false
 local reviewTitle=text(review,"Stars","",8,4,298,26,20,C.gold)
 local reviewReason=text(review,"Reason","",10,33,340,47,12,C.white)
@@ -196,7 +203,6 @@ local lastMotion
 Run.RenderStepped:Connect(function()
  local now=workspace:GetServerTimeNow();local size=workspace.CurrentCamera.ViewportSize;scale.Scale=math.min(size.X/960,size.Y/640)
  local sideScale=math.max(scale.Scale,.01)
- if UIS.TouchEnabled then layoutTouch(size) end
  local management=player.PlayerGui:FindFirstChild("MidnightManagement")
  local kitchenButton=management and management:FindFirstChild("KitchenButton")
  -- Touch keeps the guide's bottom at the old bottom-left button height; the button itself moved above jump.
@@ -256,6 +262,15 @@ Run.RenderStepped:Connect(function()
     kitchenButton.Position=UDim2.fromOffset(carryingX,carryingY+math.min(64,math.max(0,(carryingHeight-40)/2)))
     kitchenButton.Size=UDim2.fromOffset(carryingWidth,40)
   end
+  -- Landscape: the guide and the bottom timing card share the bottom edge, so start the card
+  -- beside the guide while both show. Both live in this ScreenGui, so AbsolutePosition agrees.
+  local besideGuide=not portrait and guide.Visible and guide.Parent==root and guide.AbsolutePosition.X+guide.AbsoluteSize.X+12 or nil
+  layoutTouch(size,besideGuide)
+ end
+ -- Phones shrink the canvas to ~.6: enlarge the sale receipt and quality banner toward ~.75 effective.
+ local receiptScale=UIS.TouchEnabled and size.X>=size.Y and math.clamp(.75/sideScale,1,1.35) or 1
+ for _,frame in {sale,feedback} do
+  local s=frame:FindFirstChild("ReadabilityScale") or Instance.new("UIScale");s.Name="ReadabilityScale";s.Scale=receiptScale;s.Parent=frame
  end
  local pg=player.PlayerGui;local manage=pg:FindFirstChild("MidnightManagement");local style=pg:FindFirstChild("MidnightStyleShop")
  local modal=(manage and manage:FindFirstChild("KitchenPanel") and manage.KitchenPanel.Visible) or (style and style:FindFirstChild("StylePanel") and style.StylePanel.Visible)
@@ -326,8 +341,11 @@ Run.RenderStepped:Connect(function()
  -- One-time refill lesson: shown the first time the active order's front stock is empty while the backroom has more.
  local order=state:GetAttribute("Order") or "";local stockSlot=Recipes.CookingSlot(order)
  local carryingRefill=(state:GetAttribute("SupplyFood") or "")~="" and state:GetAttribute("SupplyMode")~="Delivery"
+ -- Do not open a new two-step lesson in the last 30 s of a shift; the task card still says
+ -- REFILL FROM BACKROOM, and the lesson waits for a shift with time to finish it. A crate already
+ -- in hand keeps its 2/2 step to the end.
  local refillLesson=shop~=nil and phase=="Playing" and stockSlot~=nil and not state:GetAttribute("RefillTaught") and (state:GetAttribute("Event") or "")==""
-  and (carryingRefill or (state:GetAttribute("OrderUnavailable") and (state:GetAttribute("BackStation"..stockSlot) or 0)>0))
+  and (carryingRefill or ((state:GetAttribute("Time") or 0)>=30 and state:GetAttribute("OrderUnavailable") and (state:GetAttribute("BackStation"..stockSlot) or 0)>0))
  -- One-time restock lesson for the owner: shown when a kit has no front or backroom stock left, until the first mall delivery.
  local emptyKit
  local supplyMode=state:GetAttribute("SupplyMode") or ""
@@ -369,6 +387,20 @@ Run.RenderStepped:Connect(function()
  elseif guide.Visible then
   guideTitle.Text=steps[step][1];guideText.Text=steps[step][2];target=steps[step][3]
   if step==2 and recipe==nil then target=Recipes.Station(order) or "" end
+  -- Step 5 must agree with the task card: keep serving during a shift, and only point at the
+  -- desk (which the task card then also targets) once the shift is over and Cash covers an upgrade.
+  if step==5 then
+   local actions=shop and shop:FindFirstChild("WorldActions");local desk=actions and actions:FindFirstChild("Upgrade")
+   if phase=="Playing" or phase=="Closed" then
+    guideText.Text="Keep serving guests to earn Cash. After this shift, buy an upgrade at the backroom Upgrade Desk."
+   elseif state:GetAttribute("UpgradeAffordable") and player:GetAttribute("Role")=="Owner" then
+    guideText.Text="Walk to the glowing Upgrade Desk in the backroom and buy any upgrade to finish training."
+    worldTarget=desk
+   else
+    guideText.Text="Earn more Cash this shift, then buy an upgrade at the backroom Upgrade Desk. Ring the bell to start."
+    target="StartShift"
+   end
+  end
  end
  highlight.Adornee=worldTarget or shop and shop:FindFirstChild(target);highlight.Enabled=gui.Enabled and highlight.Adornee~=nil
  updateDishPrompts(gui.Enabled and shop~=nil and (state:GetAttribute("Held") or "")~="" and (state:GetAttribute("Cooking") or "")=="")

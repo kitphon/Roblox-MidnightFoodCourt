@@ -152,15 +152,26 @@ local changeEvent=icon(eventCard,"FUSE",0,0,90,82)
 local eventText=text(eventCard,"",85,10,205,36,21,C.red)
 local eventbar=bar(eventCard,99,64,178,C.red)
 local result=card(260,210,440,244);result.Name="ShiftResult";result.Visible=false
+-- Centre anchor so the landscape-phone readability scale grows the panel around the screen middle.
+result.AnchorPoint=Vector2.new(.5,.5);result.Position=UDim2.fromOffset(480,332)
+local resultScale=Instance.new("UIScale");resultScale.Name="ReadabilityScale";resultScale.Parent=result
 local resultDismissed=false
 local resultTitle=text(result,"",20,10,400,50,32,C.gold)
 local resultCash=text(result,"",20,62,400,40,26,C.mint)
 local resultRecord=text(result,"",20,101,400,20,14,C.white);resultRecord.Name="ShiftRecord"
 local resultGoal=text(result,"",20,124,400,24,16,C.gold);resultGoal.Name="NextGoal"
 local resultNext=text(result,"Ring the bell to start a new shift",20,150,400,22,15,C.white);resultNext.Name="NextAction"
+resultNext.TextScaled=true;local resultNextFit=Instance.new("UITextSizeConstraint");resultNextFit.MaxTextSize=15;resultNextFit.MinTextSize=11;resultNextFit.Parent=resultNext
 local acknowledge=Instance.new("TextButton");acknowledge.Name="Acknowledge";acknowledge.Position=UDim2.fromOffset(120,180);acknowledge.Size=UDim2.fromOffset(200,42);acknowledge.BackgroundColor3=C.mint;acknowledge.TextColor3=C.bg;acknowledge.Text="PLAY ANOTHER SHIFT";acknowledge.TextSize=16;acknowledge.Font=Enum.Font.BuilderSansBold;acknowledge.BorderSizePixel=0;acknowledge.Parent=result;rounded(acknowledge,10)
 local startingNext=false
+-- Training step 5 with an affordable upgrade: the primary action closes the result so the
+-- owner can follow the highlighted Upgrade Desk instead of starting another shift.
+local function upgradeStepReady()
+ return (state:GetAttribute("TutorialStep") or 1)==5 and state:GetAttribute("UpgradeAffordable")==true
+  and player:GetAttribute("Role")=="Owner" and state:GetAttribute("ShiftOutcome")~="NoService"
+end
 acknowledge.Activated:Connect(function()
+ if upgradeStepReady() then resultDismissed=true;result.Visible=false;return end
  if startingNext then return end;startingNext=true;acknowledge.Active=false;acknowledge.Text="STARTING…"
  task.spawn(function()
   local ok,response=pcall(function() return game.ReplicatedStorage.MidnightNetwork.Command:InvokeServer("ToggleShop") end)
@@ -244,6 +255,12 @@ for i=1,6 do
  local back=text(row,"",149,0,40,30,17,C.muted);back.Name="StockStored"..i
  stockRows[i]={Frame=row,Change=change,Holder=holder,Dish=dish,Count=count,Back=back}
 end
+-- Phones show a compact stock summary until the player asks for the full drawer. The drawer
+-- temporarily uses the left Order lane, so it never competes with the centred top stats.
+local stockExpanded=false
+local stockToggle=Instance.new("TextButton");stockToggle.Name="StockToggle";stockToggle.Size=UDim2.fromOffset(148,58);stockToggle.BackgroundColor3=C.bg;stockToggle.BackgroundTransparency=.08;stockToggle.BorderSizePixel=0;stockToggle.TextColor3=C.mint;stockToggle.TextSize=17;stockToggle.Font=Enum.Font.BuilderSansBold;stockToggle.AutoButtonColor=true;stockToggle.Visible=false;stockToggle.Parent=canvas;rounded(stockToggle,14)
+local stockToggleStroke=Instance.new("UIStroke");stockToggleStroke.Color=C.mint;stockToggleStroke.Transparency=.55;stockToggleStroke.Thickness=1.5;stockToggleStroke.Parent=stockToggle
+local stockToggleScale=Instance.new("UIScale");stockToggleScale.Name="MobileReadabilityScale";stockToggleScale.Parent=stockToggle
 local currentOrder,currentHeld,currentEvent,currentCooking="","","",""
 local lastTier
 local highlight=Instance.new("Highlight");highlight.Name="NextAction";highlight.Enabled=false;highlight.FillColor=C.mint;highlight.FillTransparency=.78;highlight.OutlineColor=C.white;highlight.DepthMode=Enum.HighlightDepthMode.AlwaysOnTop;highlight.Parent=workspace
@@ -367,10 +384,9 @@ local function update()
  local tutorialStep=state:GetAttribute("TutorialStep") or 1
  -- Keep the same information hierarchy on desktop and mobile. The layout pass scales and
  -- repositions this card around touch controls instead of changing it into a different grid.
- stockCard.Visible=shop~=nil
  local fullMenu=shop and Recipes.FullMenuForModel(shop,shop:GetAttribute("AppliedStyleTheme") or "") or {}
  local menuLevel=shop and (shop:GetAttribute("MenuLevel") or 1) or 1
- local stockY,shownLocked,visibleRows=36,false,0
+ local stockY,shownLocked,visibleRows,emptyRows,lowRows=36,false,0,0,0
  for i,row in stockRows do
   local id=fullMenu[i];local recipe=Recipes.Get(id);local unlocked=recipe and (recipe.UnlockLevel or 1)<=menuLevel
   local front=state:GetAttribute("FrontStation"..i) or 0;local back=state:GetAttribute("BackStation"..i) or 0
@@ -383,6 +399,7 @@ local function update()
    row.Back.Text=tostring(back);row.Back.TextColor3=back==0 and C.red or C.white
    row.Frame.BackgroundTransparency=front==0 and .78 or 1
    row.Dish.Size=UDim2.fromOffset(82,30)
+   if front==0 then emptyRows+=1 elseif front<=1 then lowRows+=1 end
   elseif showLocked then
    shownLocked=true
    row.Dish.Text="🔒 "..recipe.Name.."  •  Lv."..tostring(recipe.UnlockLevel or "?");row.Dish.TextColor3=C.muted
@@ -401,6 +418,19 @@ local function update()
  end
  stockReadyHead2.Visible=false;stockBackHead2.Visible=false
  stockCard.Size=UDim2.fromOffset(stockWidth,stockY+4)
+ local viewport=workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(960,640)
+ local landscapeTouch=game.UserInputService.TouchEnabled and viewport.X>=viewport.Y
+ stockCard.Visible=shop~=nil and (not landscapeTouch or stockExpanded)
+ stockToggle.Visible=shop~=nil and landscapeTouch
+ if stockExpanded then
+  stockToggle.Text="STOCK • CLOSE  ▲";stockToggle.TextColor3=C.mint;stockToggleStroke.Color=C.mint
+ elseif emptyRows>0 then
+  stockToggle.Text="STOCK • EMPTY "..emptyRows.."  ▼";stockToggle.TextColor3=C.red;stockToggleStroke.Color=C.red
+ elseif lowRows>0 then
+  stockToggle.Text="STOCK • LOW "..lowRows.."  ▼";stockToggle.TextColor3=C.gold;stockToggleStroke.Color=C.gold
+ else
+  stockToggle.Text="STOCK • OK  ▼";stockToggle.TextColor3=C.mint;stockToggleStroke.Color=C.mint
+ end
 
  local kind=state:GetAttribute("CustomerKind") or "Guest"
  local bonus=state:GetAttribute("CustomerBonusPct") or 0
@@ -448,7 +478,7 @@ local function update()
  discard.Visible=h~="" and supply==""
  if not discard.Visible then resetDiscard() end
  stats.Visible=shop~=nil
- orderCard.Visible=phase=="Playing";heldCard.Visible=h~="" or supply~=""
+ orderCard.Visible=phase=="Playing" and not (landscapeTouch and stockExpanded);heldCard.Visible=h~="" or supply~=""
  cookingCard.Visible=c~=""
  taskCard.Visible=c=="" or e~=""
  eventCard.Visible=e~=""
@@ -471,9 +501,13 @@ local function update()
  result.Visible=(phase=="Won" or phase=="Lost") and not resultDismissed
  resultTitle.Text=noService and "SHIFT ENDED • LET'S TRY AGAIN" or phase=="Won" and "SHIFT COMPLETE ☀" or "SHIFT FAILED"
  resultCash.Text=noService and "No orders served" or ("$"..tostring(state:GetAttribute("Cash") or 0).."  •  "..tostring(served).." served")
- acknowledge.Text=noService and ((state:GetAttribute("TutorialStep") or 1)<=5 and "RETRY TRAINING" or "TRY ANOTHER SHIFT") or "PLAY ANOTHER SHIFT"
+ local upgradeNext=upgradeStepReady()
+ if not startingNext then
+  acknowledge.Text=upgradeNext and "GO TO UPGRADE DESK" or noService and ((state:GetAttribute("TutorialStep") or 1)<=5 and "RETRY TRAINING" or "TRY ANOTHER SHIFT") or "PLAY ANOTHER SHIFT"
+ end
  resultNext.Text=noService and "Follow the highlighted steps: Cook, pick up, then Serve."
-  or tutorialStep==5 and "Friendly Wave unlocked • Visit Upgrade, then play again."
+  or upgradeNext and "Friendly Wave unlocked • Buy your first upgrade at the backroom desk."
+  or tutorialStep==5 and "Earn more Cash next shift, then buy your first upgrade."
   or "Start the next shift and work toward your next unlock."
  local fastest=state:GetAttribute("FastestFive") or 0
  resultRecord.Text=noService and "This attempt was not recorded as a completed shift." or ("BEST SHIFT  "..tostring(state:GetAttribute("BestShift") or 0).."  •  FASTEST 5  "..(fastest>0 and string.format("%d:%02d",math.floor(fastest/60),fastest%60) or "—"))
@@ -500,6 +534,9 @@ local function update()
    local stops=workspace.MidnightCity:FindFirstChild("BusStops")
    target=stops and stops:FindFirstChild("Shop"..tostring(player:GetAttribute("ShopId")));key="";label="BUY SUPPLIES"
   else target=shop.OpenClose;key="BELL";label="SHOP CLOSED" end
+ elseif phase~="Playing" and upgradeStepReady() and shop:FindFirstChild("WorldActions") and shop.WorldActions:FindFirstChild("Upgrade") then
+  -- Matches the step-5 guide: buy the first upgrade before ringing the bell again.
+  target=shop.WorldActions.Upgrade:FindFirstChild("DeskTop");key="";label="BUY AN UPGRADE"
  elseif phase~="Playing" then target=shop.StartShift;key="BELL";label="OPEN SHOP"
  elseif e~="" then target=shop[targets[e]];key=eventIcons[e];label=eventLabels[e]
  elseif c~="" then target=nil;key=c;label="COOKING…"
@@ -523,6 +560,10 @@ local function update()
  highlight.Adornee=highlightTarget
  highlight.Enabled=highlightTarget~=nil
 end
+stockToggle.Activated:Connect(function()
+ stockExpanded=not stockExpanded
+ update()
+end)
 state.AttributeChanged:Connect(update)
 player:GetAttributeChangedSignal("ShopId"):Connect(function()
  shop=selectedShop();foodTheme=""
@@ -551,6 +592,11 @@ Run.RenderStepped:Connect(function(dt)
  -- The desktop canvas becomes too small to read on a landscape phone. Enlarge only
  -- the compact top summary and recenter it; desktop keeps its original geometry.
  local landscapeTouch=game.UserInputService.TouchEnabled and viewport.X>=viewport.Y
+ -- Orientation can change without a state attribute changing, so keep drawer visibility
+ -- responsive here as well as in update(). Portrait/desktop retain the full Stock card.
+ stockToggle.Visible=shop~=nil and landscapeTouch
+ stockCard.Visible=shop~=nil and (not landscapeTouch or stockExpanded)
+ orderCard.Visible=state:GetAttribute("Phase")=="Playing" and (not landscapeTouch or not stockExpanded)
  if landscapeTouch then
   statsScale.Scale=math.clamp(.78/sideScale,1,1.35)
   stats.Position=UDim2.fromOffset(480-245*statsScale.Scale,16)
@@ -566,7 +612,17 @@ Run.RenderStepped:Connect(function(dt)
  local sideReadability=landscapeTouch and math.clamp(.76/sideScale,1,1.35) or 1
  orderScale.Scale=sideReadability;heldScale.Scale=sideReadability
  orderCard.Position=UDim2.fromOffset(leftEdge,118)
- stockCard.Position=landscapeTouch and UDim2.fromOffset(leftEdge+148*sideReadability+12/sideScale,118) or UDim2.fromOffset(leftEdge,320)
+ -- The phone stock drawer replaces the Order lane while open; its compact toggle sits below
+ -- whichever left-lane card is visible. This keeps both forms out of the centred top stats.
+ local stockLeft=leftEdge
+ stockCard.Position=UDim2.fromOffset(stockLeft,landscapeTouch and 118 or 320)
+ stockToggleScale.Scale=landscapeTouch and sideReadability or 1
+ -- Fit 244 canvas px of result panel inside the 640 canvas height with margin.
+ resultScale.Scale=landscapeTouch and math.clamp(.8/sideScale,1,1.35) or 1
+ local stockScale=stockCard:FindFirstChild("SideCardScale")
+ local leftPanelHeight=stockCard.Visible and stockCard.Size.Y.Offset*(stockScale and stockScale.Scale or sideCardFactor)
+  or orderCard.Visible and orderCard.Size.Y.Offset*sideReadability or 0
+ stockToggle.Position=UDim2.fromOffset(leftEdge,landscapeTouch and (118+leftPanelHeight+8/sideScale) or 0)
  heldCard.Position=UDim2.fromOffset(960-rightEdge-148*sideReadability,118)
  -- Portrait uses readable screen-space cards instead of shrinking the desktop canvas.
  local portrait=game.UserInputService.TouchEnabled and viewport.X<viewport.Y
@@ -586,13 +642,12 @@ Run.RenderStepped:Connect(function(dt)
  placeMobile(taskCard,UDim2.fromOffset((viewport.X-288)/2,math.max(500,viewport.Y*.62)),.8)
  if not portrait then
   orderCard.Position=UDim2.fromOffset(leftEdge,118)
-  stockCard.Position=landscapeTouch and UDim2.fromOffset(leftEdge+148*sideReadability+12/sideScale,118) or UDim2.fromOffset(leftEdge,320)
+  stockCard.Position=UDim2.fromOffset(stockLeft,landscapeTouch and 118 or 320)
   heldCard.Position=UDim2.fromOffset(960-rightEdge-148*sideReadability,118)
  end
  -- Landscape phones: enlarge the task card (~.71 effective scale). It moves right only while
  -- the tutorial/refill guide is visible, then returns to the bottom center.
  -- Landscape phones: enlarge the stock card toward ~.85 effective scale, capped so it stays on screen.
- local stockScale=stockCard:FindFirstChild("SideCardScale")
  if stockScale then
   local fitScale=(500-118)/math.max(stockCard.Size.Y.Offset,1)
   stockScale.Scale=landscapeTouch and math.clamp(.72/sideScale,sideCardFactor,math.max(sideCardFactor,math.min(1.3,fitScale))) or sideCardFactor
@@ -632,6 +687,7 @@ Run.RenderStepped:Connect(function(dt)
  Radio="Go to the radio",
  Ward="Go behind the radio",
  OpenClose="Go to the OPEN / CLOSED sign",
+ DeskTop="Go to the Upgrade Desk in the backroom",
  StockStation1="Go to the highlighted ingredient shelf",StockStation2="Go to the highlighted ingredient shelf",StockStation3="Go to the highlighted ingredient shelf",
  StockStation4="Go to the highlighted ingredient shelf",StockStation5="Go to the highlighted ingredient shelf",StockStation6="Go to the highlighted ingredient shelf"
 }
