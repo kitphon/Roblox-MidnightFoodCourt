@@ -2,52 +2,11 @@ local Players=game:GetService("Players")
 local UIS=game:GetService("UserInputService")
 local RS=game:GetService("ReplicatedStorage")
 local Tween=game:GetService("TweenService")
-local LocalizationService=game:GetService("LocalizationService")
 local player=Players.LocalPlayer
 local network=RS:WaitForChild("MidnightNetwork")
 local Recipes=require(RS.MidnightStyle.RecipeCatalog)
 local gui=Instance.new("ScreenGui");gui.Name="MidnightManagement";gui.ResetOnSpawn=false;gui.DisplayOrder=20;gui.IgnoreGuiInset=true;gui.ZIndexBehavior=Enum.ZIndexBehavior.Sibling;gui.Parent=player:WaitForChild("PlayerGui")
 local C={bg=Color3.fromRGB(22,24,44),panel=Color3.fromRGB(36,40,68),mint=Color3.fromRGB(102,232,196),gold=Color3.fromRGB(255,203,92),white=Color3.fromRGB(245,246,255),muted=Color3.fromRGB(166,172,204),disabled=Color3.fromRGB(50,54,82)}
-local thai=LocalizationService.RobloxLocaleId:lower():sub(1,2)=="th"
-local TH={
- ["KITCHEN  [M]"]="ร้านอาหาร  [M]",["YOUR KITCHEN"]="ร้านของคุณ",["Keep your kitchen running."]="ดูแลร้านให้พร้อมรับลูกค้า",
- ["Overview"]="หน้าหลัก",["Supplies"]="วัตถุดิบ",["Staff"]="พนักงาน",["Upgrades"]="อัปเกรด",["Co-op"]="ทีมร้าน",["Friends"]="เพื่อน",["Play with friends"]="เล่นกับเพื่อน",["Invite friends"]="ชวนเพื่อน",["Find a crew"]="หาทีมร้าน",["Quests"]="ภารกิจ",["More"]="เพิ่มเติม",["Journey"]="ความก้าวหน้า",["Travel"]="เดินทาง",
- ["Kitchen overview"]="ภาพรวมร้าน",["Your next step, all in one place."]="เลือกสิ่งที่จะทำต่อได้ตรงนี้",["Grow your kitchen"]="ขยายร้านของคุณ",["Spend Cash to improve cooking, service and earnings."]="ใช้เงินร้านเพื่อพัฒนาการทำอาหาร บริการ และรายได้",
- ["Play together"]="เล่นด้วยกัน",["Join a kitchen or invite up to 3 friends to yours."]="สมัครเข้าร้านหรือชวนเพื่อนได้สูงสุด 3 คน",["Open shop"]="เปิดร้าน",["Close shop"]="ปิดร้าน",["View supplies"]="ดูวัตถุดิบ",
- ["Find a crew"]="หาทีมร้าน",["Walk to a green CREW circle"]="เดินไปที่วง CREW สีเขียว",["Return to kitchen"]="กลับร้าน",["Owner only"]="เฉพาะเจ้าของร้าน",["Fully upgraded"]="อัปเกรดเต็มแล้ว",
- ["More options"]="ตัวเลือกเพิ่ม",["Less options"]="ซ่อนตัวเลือก",["Refresh"]="รีเฟรช",["Working…"]="กำลังดำเนินการ…",["Loading your kitchen…"]="กำลังโหลดร้าน…",
- ["CASH"]="เงินร้าน",["STYLE COINS"]="เหรียญแต่งตัว",["PREMIUM GEMS"]="เจมพรีเมียม",["Daily quests"]="ภารกิจประจำวัน",["Check your supplies"]="ตรวจวัตถุดิบ",["My shop"]="ร้านของฉัน",
- ["SHOP OPEN"]="ร้านเปิดอยู่",["SHOP CLOSED"]="ร้านปิดอยู่",["Player crew"]="ทีมผู้เล่น",["Dining Area"]="พื้นที่รับประทานอาหาร",["Kitchen"]="ครัว",["Service"]="บริการ",["Decor"]="ตกแต่ง",
- ["Start your own kitchen"]="เปิดร้านของตัวเอง",["Open my kitchen"]="เปิดร้านของฉัน",["Join another crew"]="สมัครร้านอื่น",["Go to city spawn"]="ไปจุดเริ่มต้นเมือง",["Choose what you want to do next."]="เลือกสิ่งที่ต้องการทำต่อ"
-}
-local function localizeTree(root)
- if not thai then return end
- for _,v in root:GetDescendants() do
-  if v:IsA("TextLabel") or v:IsA("TextButton") then v.Text=TH[v.Text] or v.Text end
- end
-end
-local function localizeWorldPrompt(object)
- if not thai then return end
- if object:IsA("TextLabel") and object.Name=="UpgradeDeskText" then object.Text="โต๊ะอัปเกรด"
- elseif object:IsA("TextLabel") and object.Name=="CrewHiringText" then object.Text="รับสมัครพนักงาน\nสมัครที่นี่"
- elseif object:IsA("ProximityPrompt") then
-  if object.Name=="UpgradePrompt" then object.ActionText="เปิดอัปเกรด";object.ObjectText="โต๊ะทำงาน"
-  elseif object.Name=="CrewJoinPrompt" then
-   object.ActionText="สมัครเป็นพนักงาน"
-   local owner,count=object.ObjectText:match("^(.-)'s crew • (%d+/4)$")
-   if owner then object.ObjectText="ทีมของ "..owner.." • "..count
-   elseif object.ObjectText=="No crew yet" or object.ObjectText=="NOW HIRING" then object.ObjectText="ป้ายรับสมัครงาน" end
-  end
- end
-end
-local function watchWorldPrompt(v)
- localizeWorldPrompt(v)
- if thai and v:IsA("ProximityPrompt") and (v.Name=="UpgradePrompt" or v.Name=="CrewJoinPrompt") then
-  v:GetPropertyChangedSignal("ObjectText"):Connect(function() task.defer(localizeWorldPrompt,v) end)
- end
-end
-for _,v in workspace:GetDescendants() do watchWorldPrompt(v) end
-workspace.DescendantAdded:Connect(watchWorldPrompt)
 local tileWidth=364
 local isCompact=false
 -- Phone landscape: short two-column cards so several fit on screen at once.
@@ -94,7 +53,7 @@ local openButton=button(gui,"KITCHEN  [M]",16,0,158,46,function() end)
 openButton.AnchorPoint=Vector2.new(0,1);openButton.Position=UDim2.new(0,16,1,-24)
 openButton.Name="KitchenButton"
 -- Touch screens have no M key; MidnightGameplay also moves this button off the left-side thumbstick zone.
-if UIS.TouchEnabled then openButton.Text=thai and "ร้านอาหาร" or "KITCHEN";openButton.Size=UDim2.fromOffset(124,40) end
+if UIS.TouchEnabled then openButton.Text="KITCHEN";openButton.Size=UDim2.fromOffset(124,40) end
 local dim=Instance.new("TextButton");dim.Name="ManagementBackdrop";dim.Size=UDim2.fromScale(1,1);dim.BackgroundColor3=Color3.new();dim.BackgroundTransparency=.25;dim.Text="";dim.AutoButtonColor=false;dim.Active=true;dim.Visible=false;dim.Parent=gui
 local panel=Instance.new("Frame");panel.Name="KitchenPanel";panel.Active=true;panel.AnchorPoint=Vector2.new(.5,.5);panel.Position=UDim2.fromScale(.5,.5);panel.Size=UDim2.fromOffset(980,650);panel.BackgroundColor3=C.bg;panel.BorderSizePixel=0;panel.Visible=false;panel.Parent=gui;corner(panel);outline(panel)
 local scale=Instance.new("UIScale");scale.Parent=panel
@@ -121,6 +80,7 @@ local content=Instance.new("ScrollingFrame");content.Name="Content";content.Posi
 local layout=Instance.new("UIGridLayout");layout.CellSize=UDim2.fromOffset(364,190);layout.CellPadding=UDim2.fromOffset(12,12);layout.SortOrder=Enum.SortOrder.LayoutOrder;layout.Parent=content
 local snapshot,currentTab,busy=nil,"Overview",false
 local confirmSaveAction,confirmSaveUntil="",0
+local confirmCloseUntil=0 -- second tap within 4 s closes a running shift (survives the 5 s refresh)
 local tabs={}
 local showMore=false
 local showMyShop=false
@@ -208,7 +168,7 @@ renderUpgrade=function()
  for _,item in ipairs(snapshot.UpgradeCatalog or {}) do
   local level=snapshot.Upgrades[item.Id] or 0;local cost=item.Price*(level+1)
   local reason=level>=item.Max and "Fully upgraded" or not snapshot.Owner and "Owner only" or snapshot.Bank<cost and ("Need $"..cost) or nil
-  card(item.Name.."  •  Level "..level.." of "..item.Max,item.Description,"$"..cost.." • Upgrade",function() command("Upgrade",item.Id) end,reason)
+  card(item.Name.."  •  Tier "..level.." of "..item.Max,item.Description,"$"..cost.." • Upgrade",function() command("Upgrade",item.Id) end,reason)
  end
  local journey=snapshot.Journey
  if journey then
@@ -335,7 +295,7 @@ renderMall=function()
  for i,food in ipairs(stock.Foods) do
   local family=({"Noodles","Rice","Tea"})[(food.Index-1)%3+1]
   local f=card(food.Name,"Food"..family,Color3.fromRGB(unpack(food.Color)));f.LayoutOrder=i
-  local levels=label(f,food.Unlocked and ("Backroom "..tostring(stock.Back[food.Id] or 0).." • Ready "..tostring(stock.Front[food.Id] or 0).." of "..stock.Capacity) or ("Unlocks at Level "..food.UnlockLevel),textX,phone and 28 or 36,cell-textX-14,phone and 16 or 18,12,C.muted)
+  local levels=label(f,food.Unlocked and ("Backroom "..tostring(stock.Back[food.Id] or 0).." • Ready "..tostring(stock.Front[food.Id] or 0).." of "..stock.Capacity) or ("Unlocks at Lv. "..food.UnlockLevel),textX,phone and 28 or 36,cell-textX-14,phone and 16 or 18,12,C.muted)
   if phone then fit(levels,12) end
   local lines={}
   for _,dish in (stock.Dishes and stock.Dishes[food.Id]) or {} do
@@ -349,7 +309,7 @@ renderMall=function()
   local plus=button(f,"+",cell-58,qtyY,44,rowH,function() mallQty[food.Id]=math.min(math.max(1,room),qty+1);renderMall() end,C.disabled);plus.TextColor3=C.white;plus.TextSize=22
   local total=qty*stock.Price
   local buy=button(f,"Buy "..qty.." • $"..total,14,buyY,cell-28,phone and rowH or 40,function() command("BuySupplies",food.Id..":"..qty) end)
-  if not food.Unlocked then disabled(buy,"Unlock at Level "..food.UnlockLevel)
+  if not food.Unlocked then disabled(buy,"Unlock at Lv. "..food.UnlockLevel)
   elseif not snapshot.Owner then disabled(buy,"Owner only")
   elseif not stock.NearMall then disabled(buy,"Go to the supply counter")
   elseif carry and not delivering then disabled(buy,"Refill your station crate first")
@@ -535,7 +495,19 @@ render=function()
   local inShop=snapshot.ShopId>0
   local isOpen=supplies and supplies.IsOpen
   local f=tile(inShop and (isOpen and "Open for business" or "Ready when you are") or "Start your own kitchen",inShop and (isOpen and "Your shift is running. Close temporarily to restock." or "Check ingredients, then open for customers.") or "Choose what you want to do next.","Home",C.mint)
-  local b=button(f,inShop and (isOpen and "Close shop" or "Open shop") or "Open my kitchen",12,130,234,34,function() command(inShop and "ToggleShop" or "Home") end)
+  -- Closing a running shift is a secondary, two-tap action; opening stays the primary mint button.
+  local closing=inShop and isOpen
+  local armed=closing and os.clock()<confirmCloseUntil
+  local b=button(f,closing and (armed and "Tap again to close" or "Close shop") or inShop and "Open shop" or "Open my kitchen",12,130,234,34,function()
+   if closing and os.clock()>=confirmCloseUntil then
+    confirmCloseUntil=os.clock()+4;render()
+    task.delay(4.1,function() if snapshot and panel.Visible and confirmCloseUntil>0 and os.clock()>=confirmCloseUntil then confirmCloseUntil=0;render() end end)
+    return
+   end
+   confirmCloseUntil=0
+   command(inShop and "ToggleShop" or "Home")
+  end,closing and C.panel or nil)
+  if closing and snapshot.Owner then b.TextColor3=C.white;local edge=Instance.new("UIStroke");edge.Color=C.gold;edge.Thickness=1.5;edge.ApplyStrokeMode=Enum.ApplyStrokeMode.Border;edge.Parent=b end
   if inShop and not snapshot.Owner then disabled(b,"Only the owner can open / close") end
   friendsTile(true)
   if not inShop then
@@ -755,7 +727,6 @@ elseif currentTab=="Travel" then
   courierTile()
 
  end
- localizeTree(gui)
  content.CanvasPosition=scroll
 end
 for i,name in ipairs({"Overview","Co-op","Staff","Quests","Store","Robux","More","Journey","Travel"}) do

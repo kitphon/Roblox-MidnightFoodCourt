@@ -1,5 +1,33 @@
 # Change history
 
+## 2026-11-08 — English-only UI
+- Removed the partial Thai localization. On a Thai Roblox locale, the Kitchen menu, Upgrade Desk/Crew prompts and signs, and two visitor HUD lines switched to Thai while the rest of the game stayed English. All player-facing text is now English for every locale, as the project rules require.
+
+## 2026-11-08 — QA quick fixes
+- Shift-end title is now `SHIFT COMPLETE 🌙` (was ☀) to match the permanent-night theme.
+- The backroom desk prompt reads `UPGRADE DESK` like the guide, task card and window (was `WORK DESK`).
+- Kitchen rank uses `Lv. N` everywhere (top bar, progress line, result goal, dish unlocks); Upgrade Desk cards use `Tier N of 3` instead of a second "Level". The stale `8 more orders` placeholder now says 6.
+- Tutorial `Skip` is a larger secondary button that needs a second tap (`Sure? Tap again`, 3 s).
+- Kitchen Overview `Close shop` during a running shift is a secondary outlined button that needs a second tap (`Tap again to close`, 4 s, survives the auto-refresh); `Open shop` stays primary mint.
+- The sale receipt hides the bonus part when the bonus is $0.
+
+## 2026-11-08 — QA/UX consistency review (no code change)
+- Source-only review of UI text, fonts, palette, button sizes and the new minigames; followed by a connected Studio Play of the first session. 18 findings and suggested fixes are in TESTING 2026-11-08. No gameplay change.
+
+## 2026-11-07 — Combo label no longer sticks mid-screen
+- The gold `COMBO ×N` text in the middle of the HUD stayed on screen for as long as the streak lasted (reported on desktop). It is now a 2.5 s pop each time the combo grows (×2, ×3, …), and it is hidden outside an active shift. The receipt still shows `COMBO ×N` / `COMBO ×N LOST`, and streak music is unchanged.
+
+## 2026-11-07 — Four cooking minigames
+- Cooking now has a minigame per dish family instead of one timing bar for everything, still on one F / tap button: TOSS (tap 3 beats), SEAR (tap when the bar turns golden), POUR (hold and release at the fill line) and FOLD (tap two gold marks). Mapping lives in `RecipeCatalog` (`MinigameByShape`, optional per-recipe `Minigame` override).
+- Server: `Experience.NewSkill` picks the kind and targets when cooking starts; `Experience.Skill` scores each kind (POUR anchors on the server's own down/up timing and accepts the client's displayed fill within ±0.12); `Experience.FinishSkill` settles partial TOSS/FOLD and an unreleased pour when the cook timer ends. Rewards, combo, Passport and quality thresholds are unchanged.
+- Training step 3 still teaches the classic sweep. Each new kind's first try is a no-penalty practice, persisted per player as `SkillSeen`.
+- Training button keeps its dish verb (`TAP TOSS`, not `TAP TAP`) — found in follow-up QA.
+- Client: the timing card draws each kind (beat rings, sear gradient, pour fill/line, two fold marks) and shows progress such as `1/3`. Minigame inputs no longer go through the shared busy guard. The pour is held by the exact touch/mouse input that started it, so lifting the thumbstick finger does not end it.
+
+## 2026-11-07 — First shift reaches Lv.2
+- Neighborhood Favorite (Lv.2) now needs 6 career orders served instead of 8. The youth role-play and the earlier teen playtest both ended their first session at 7 served, one short of Lv.2; 6 leaves a one-order margin for slower young players. Later ranks (25/60/125), promotion rewards (Bank +$200, Coins +50 at Lv.2) and the HUD goal text are unchanged and still derived from `E.Tiers`.
+- Existing profiles that already have 6–7 served move to Lv.2 on their next `Prepare`/sync but do not receive the one-time promotion Bank/Coins reward, because the reward only fires when a serve crosses the threshold.
+
 ## 2026-11-06 — Youth playtest UX follow-ups (step 5, minigame, refill, plans, phone text)
 - Training step 5 no longer contradicts the task card. During a shift the guide says to keep serving and buy an upgrade after the shift. After the shift, if the shop's Cash covers an upgrade, the guide, the task card (`BUY AN UPGRADE`, targeting the backroom desk) and the result button (`GO TO UPGRADE DESK`, which only closes the result) all point at the Upgrade Desk. Otherwise the guide says to earn more Cash and ring the bell. Server state adds a read-only `UpgradeAffordable` attribute; purchases are unchanged.
 - On landscape touch, the cooking timing card starts beside a visible training guide instead of covering it.

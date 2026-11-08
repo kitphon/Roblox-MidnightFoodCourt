@@ -49,10 +49,10 @@ rankCard.Parent=topStats
 rankCard.BackgroundTransparency=1;rankCard:FindFirstChildOfClass("UIStroke"):Destroy()
 -- Keep the always-visible header glanceable on a phone. Rank names belong in
 -- Journey, where their meaning and rewards have room to be explained.
-local levelText=text(rankCard,"Level","LEVEL 1",0,0,120,18,15,C.gold)
+local levelText=text(rankCard,"Level","Lv. 1",0,0,120,18,15,C.gold)
 levelText.TextXAlignment=Enum.TextXAlignment.Left
--- Spell out what the counter means ("8 more orders to Level 2") instead of a bare "0 / 8".
-local progressText=text(rankCard,"Orders","8 more orders to Level 2  ›",120,0,342,18,14,C.mint)
+-- Spell out what the counter means ("6 more orders to Lv. 2") instead of a bare "0 / 6".
+local progressText=text(rankCard,"Orders","6 more orders to Lv. 2  ›",120,0,342,18,14,C.mint)
 progressText.TextXAlignment=Enum.TextXAlignment.Right
 local progressBack=Instance.new("Frame");progressBack.Name="ProgressTrack";progressBack.Position=UDim2.fromOffset(0,21);progressBack.Size=UDim2.fromOffset(462,6);progressBack.BackgroundColor3=Color3.fromRGB(58,62,96);progressBack.BorderSizePixel=0;progressBack.Parent=rankCard;corner(progressBack)
 local progressFill=Instance.new("Frame");progressFill.Name="ProgressFill";progressFill.Size=UDim2.fromScale(0,1);progressFill.BackgroundColor3=C.mint;progressFill.BorderSizePixel=0;progressFill.Parent=progressBack;corner(progressFill)
@@ -68,14 +68,59 @@ local cookTitle=text(cooking,"Action","PRESS F / TAP IN THE GOLD ZONE",8,3,344,2
 local track=Instance.new("Frame");track.Name="TimingTrack";track.Position=UDim2.fromOffset(12,33);track.Size=UDim2.fromOffset(220,20);track.BackgroundColor3=Color3.fromRGB(58,62,96);track.BorderSizePixel=0;track.ClipsDescendants=true;track.Parent=cooking;corner(track)
 local zone=Instance.new("Frame");zone.Name="PerfectZone";zone.Size=UDim2.fromScale(.15,1);zone.BackgroundColor3=C.gold;zone.BorderSizePixel=0;zone.Parent=track
 local marker=Instance.new("Frame");marker.Name="TimingMarker";marker.Size=UDim2.fromOffset(4,24);marker.BackgroundColor3=C.white;marker.BorderSizePixel=0;marker.Parent=track
+-- Per-dish minigame pieces (Recipes.Minigame); only the active kind's pieces are visible.
+local zone2=zone:Clone();zone2.Name="PerfectZone2";zone2.Parent=track
+local searGradient=Instance.new("UIGradient");searGradient.Name="SearGradient";searGradient.Enabled=false;searGradient.Parent=track
+searGradient.Color=ColorSequence.new({ColorSequenceKeypoint.new(0,Color3.fromRGB(236,150,140)),ColorSequenceKeypoint.new(.5,Color3.fromRGB(224,160,64)),ColorSequenceKeypoint.new(.78,Color3.fromRGB(150,86,34)),ColorSequenceKeypoint.new(1,Color3.fromRGB(46,30,24))})
+local pourFill=Instance.new("Frame");pourFill.Name="PourFill";pourFill.Size=UDim2.fromScale(0,1);pourFill.BorderSizePixel=0;pourFill.ZIndex=2;pourFill.Parent=track
+local pourLine=Instance.new("Frame");pourLine.Name="PourLine";pourLine.Size=UDim2.new(0,3,1,0);pourLine.AnchorPoint=Vector2.new(.5,0);pourLine.BackgroundColor3=C.white;pourLine.BorderSizePixel=0;pourLine.ZIndex=3;pourLine.Parent=track
+-- TOSS beats sit in an unclipped row over the track so their approach rings can grow past it.
+local beatRow=Instance.new("Frame");beatRow.Name="BeatRow";beatRow.BackgroundTransparency=1;beatRow.Parent=cooking
+local beats={}
+for i=1,3 do
+ local dot=Instance.new("Frame");dot.Name="Beat"..i;dot.AnchorPoint=Vector2.new(.5,.5);dot.Size=UDim2.fromOffset(18,18);dot.BackgroundColor3=C.gold;dot.BorderSizePixel=0;dot.Parent=beatRow
+ local round=Instance.new("UICorner");round.CornerRadius=UDim.new(1,0);round.Parent=dot
+ local ring=Instance.new("Frame");ring.Name="Ring";ring.AnchorPoint=Vector2.new(.5,.5);ring.Position=UDim2.fromScale(.5,.5);ring.BackgroundTransparency=1;ring.Parent=dot
+ local ringRound=round:Clone();ringRound.Parent=ring
+ local stroke=Instance.new("UIStroke");stroke.Color=C.white;stroke.Thickness=2;stroke.Parent=ring
+ beats[i]={Dot=dot,Ring=ring,Stroke=stroke}
+end
 local visibleCookingPhase=0
 local lastTimingInput=0
+local pourHolding,pourHoldStart,visiblePourFill=false,0,0
+-- Minigame inputs bypass the shared busy guard so a quick release or beat is never dropped.
+local function sendSkill(report)
+ task.spawn(function() pcall(function() network.Command:InvokeServer("CookSkill",report) end) end)
+end
+local function cookingActive() return (state:GetAttribute("Cooking") or "")~="" and state:GetAttribute("Phase")=="Playing" and not state:GetAttribute("SkillHit") end
 local function timingAction()
- if state:GetAttribute("Cooking")=="" or state:GetAttribute("Phase")~="Playing" then return end
+ if not cookingActive() or state:GetAttribute("SkillKind")=="POUR" then return end
  local now=workspace:GetServerTimeNow();if now-lastTimingInput<.12 then return end;lastTimingInput=now
- send("CookSkill",string.format("%.4f",visibleCookingPhase))
+ sendSkill(string.format("%.4f",visibleCookingPhase))
+end
+local function pourPress()
+ if not cookingActive() or state:GetAttribute("SkillKind")~="POUR" or pourHolding or (state:GetAttribute("SkillHoldStart") or 0)>0 then return end
+ pourHolding=true;pourHoldStart=workspace:GetServerTimeNow();visiblePourFill=0
+ sendSkill("down")
+ return true
+end
+local function pourRelease()
+ if not pourHolding then return end
+ pourHolding=false
+ sendSkill(string.format("up:%.4f",visiblePourFill))
 end
 local hit=button(cooking,"TimingAction","TOSS [F]",242,30,108,36,timingAction)
+-- Track the exact touch/mouse input that started the pour: lifting the thumbstick finger
+-- must not end it, while the pouring finger sliding off the button still does.
+local pourInput
+hit.InputBegan:Connect(function(input)
+ if input.UserInputType==Enum.UserInputType.Touch or input.UserInputType==Enum.UserInputType.MouseButton1 then
+  if pourPress() then pourInput=input end
+ end
+end)
+UIS.InputEnded:Connect(function(input)
+ if pourHolding and (input==pourInput or input.KeyCode==Enum.KeyCode.F or input.KeyCode==Enum.KeyCode.ButtonX) then pourInput=nil;pourRelease() end
+end)
 local result=text(cooking,"Quality","Hit the gold zone!",8,56,220,18,12,C.mint)
 local guide=box("FirstShiftGuide",18,463,258,124)
 local guideTitle=text(guide,"Step","",9,4,240,24,16,C.gold)
@@ -83,7 +128,17 @@ local guideText=text(guide,"Instruction","",10,28,238,62,13,C.white)
 -- Long steps shrink to fit instead of clipping their last line.
 guideText.TextScaled=true;guideText.TextYAlignment=Enum.TextYAlignment.Top
 local guideFit=Instance.new("UITextSizeConstraint");guideFit.MaxTextSize=13;guideFit.MinTextSize=9;guideFit.Parent=guideText
-button(guide,"SkipTraining","Skip",174,94,72,24,function() send("TutorialSkip") end)
+-- Skip is a secondary action and needs a second tap, so a stray tap on the guide
+-- cannot throw away the whole first-shift training.
+local skipArmed=0
+local skipButton
+skipButton=button(guide,"SkipTraining","Skip",150,90,96,28,function()
+ local now=os.clock()
+ if now-skipArmed<3 then skipArmed=0;skipButton.Text="Skip";send("TutorialSkip");return end
+ skipArmed=now;skipButton.Text="Sure? Tap again"
+ task.delay(3,function() if skipArmed==now then skipArmed=0;skipButton.Text="Skip" end end)
+end)
+skipButton.BackgroundColor3=Color3.fromRGB(58,62,96);skipButton.TextColor3=C.white
 local steps={
  {"STEP 1 OF 5 • OPEN YOUR SHOP","Walk to the golden bell and open your shop.","StartShift"},
  {"STEP 2 OF 5 • COOK AN ORDER","Follow the dish icon to its cooking station and interact.",""},
@@ -178,7 +233,7 @@ RS.MidnightFeedback.OnClientEvent:Connect(function(cue,score)
  elseif cue=="SaleBreakdown" and type(score)=="table" then
   local label=score.Kind=="Reviewer" and "Reviewer" or score.Kind=="Regular" and "Regular" or score.Kind=="Party" and "Party" or "Customer"
   local grade=string.upper(score.Quality or "Normal")..(tonumber(score.Score) and (" "..tostring(score.Score).."/100") or "")
-  saleParts.Text=grade.."  •  Food $"..score.FoodValue.." + "..label.." bonus $"..score.Bonus
+  saleParts.Text=grade.."  •  Food $"..score.FoodValue..((tonumber(score.Bonus) or 0)>0 and (" + "..label.." bonus $"..score.Bonus) or "")
   saleTotal.Text="TOTAL +$"..score.Total..((score.Combo or 0)>=2 and (" • COMBO ×"..score.Combo) or (score.ComboLost or 0)>=2 and (" • COMBO ×"..score.ComboLost.." LOST") or "")..(score.FriendLevel and (" • RILEY Lv."..score.FriendLevel) or "");saleUntil=workspace:GetServerTimeNow()+4
  elseif cue=="ReviewResult" and type(score)=="table" then
   reviewTitle.Text=string.rep("★",score.Stars)..string.rep("☆",5-score.Stars).."  "..score.Stars.."/5"
@@ -189,7 +244,7 @@ RS.MidnightFeedback.OnClientEvent:Connect(function(cue,score)
 end)
 CAS:BindActionAtPriority("KitchenTiming",function(_,phase)
  if state:GetAttribute("Cooking")~="" and state:GetAttribute("Phase")=="Playing" then
-  if phase==Enum.UserInputState.Begin then timingAction() end
+  if phase==Enum.UserInputState.Begin then timingAction();pourPress() elseif phase==Enum.UserInputState.End then pourRelease() end
   return Enum.ContextActionResult.Sink
  end
  return Enum.ContextActionResult.Pass
@@ -197,7 +252,7 @@ end,false,2500,Enum.KeyCode.F,Enum.KeyCode.ButtonX)
 -- Some keyboard layouts/controllers can have a higher-priority action consume ContextActionService.
 -- InputBegan provides a debounced fallback; timingAction prevents a duplicate request in the same frame.
 UIS.InputBegan:Connect(function(input)
- if input.KeyCode==Enum.KeyCode.F then timingAction() end
+ if input.KeyCode==Enum.KeyCode.F then timingAction();pourPress() end
 end)
 local lastMotion
 Run.RenderStepped:Connect(function()
@@ -280,7 +335,7 @@ Run.RenderStepped:Connect(function()
  rankCard.Visible=shop~=nil
  local level=state:GetAttribute("RestaurantTier") or 1
  local served=state:GetAttribute("CareerServed") or 0
- local nextAt=state:GetAttribute("NextRankAt") or 8
+ local nextAt=state:GetAttribute("NextRankAt") or 6
  local stars=state:GetAttribute("LegendStars") or 0
  if lastShop~=id then lastShop=id;lastLevel=level;lastStars=stars;lastServed=nil;promotionUntil=0 end
  if shop and lastStars and stars>lastStars then
@@ -296,12 +351,12 @@ Run.RenderStepped:Connect(function()
   sound("Perfect")
  end
  lastLevel=level
- levelText.Text="LEVEL "..level..(level>=5 and stars>0 and ("  ★"..stars) or "")
+ levelText.Text="Lv. "..level..(level>=5 and stars>0 and ("  ★"..stars) or "")
  -- After Kitchen Legend the bar tracks progress to the next Legend Star (every 50 orders from 125).
  local starsMaxed=level>=5 and nextAt<=served
  local left=math.max(0,nextAt-served)
  local orders=left.." more order"..(left==1 and "" or "s")
- progressText.Text=(level<5 and (orders.." to Level "..(level+1))
+ progressText.Text=(level<5 and (orders.." to Lv. "..(level+1))
   or starsMaxed and "All Legend Stars earned"
   or (orders.." to the next ★")).."  ›"
  if served~=lastServed or nextAt~=lastNext then
@@ -318,20 +373,72 @@ Run.RenderStepped:Connect(function()
  if cooking.Visible then
   local duration=state:GetAttribute("CookDuration") or 4;local ending=state:GetAttribute("CookEnd") or now
   local progress=math.clamp(1-(ending-now)/duration,0,1)
-  -- One complete out-and-back sweep gives players time to read the target instead
-  -- of losing the only attempt while the timing card is still appearing.
-  local fraction=1-math.abs(1-2*progress)
+  local kind=state:GetAttribute("SkillKind") or "TAP"
+  local targets={};for v in string.gmatch(state:GetAttribute("SkillTargets") or "","[^,]+") do table.insert(targets,tonumber(v)) end
+  if #targets==0 then targets={state:GetAttribute("SkillTarget") or .65} end
+  local hitMask=state:GetAttribute("SkillHitMask") or ""
+  local done=state:GetAttribute("SkillHit")==true
+  -- Perfect half-window on the track for each kind (mirrors server E.SkillLeniency).
+  local half=kind=="TAP" and .075 or kind=="POUR" and .0625 or .05
+  -- TAP: one out-and-back sweep gives time to read the target instead of losing the only
+  -- attempt while the card appears. SEAR/FOLD/TOSS sweep once, left to right.
+  local fraction=kind=="TAP" and 1-math.abs(1-2*progress) or progress
   visibleCookingPhase=fraction
-  marker.Position=UDim2.fromScale(fraction,0);zone.Position=UDim2.fromScale((state:GetAttribute("SkillTarget") or .65)-.075,0)
-  local action=recipe and (recipe.Shape=="Cup" or recipe.Shape=="Mug" or recipe.Shape=="Soda") and "POUR" or recipe and recipe.Shape=="Burger" and "FLIP" or "TOSS"
-  local target=state:GetAttribute("SkillTarget") or .65
-  local inGold=math.abs(fraction-target)<=.075
+  if not done and (state:GetAttribute("SkillHoldStart") or 0)<=0 and not pourHolding then visiblePourFill=0 end
+  if pourHolding then visiblePourFill=math.min(1.25,(now-pourHoldStart)/math.max(.1,duration*.6)) end
+  if kind~="POUR" or done then pourHolding=false end
+  local markerOn=kind=="TAP" or kind=="SEAR" or kind=="FOLD"
+  marker.Visible=markerOn;marker.Position=UDim2.fromScale(fraction,0)
+  marker.BackgroundColor3=kind=="SEAR" and C.bg or C.white
+  zone.Visible=kind~="TOSS";zone2.Visible=kind=="FOLD"
+  zone.Size=UDim2.fromScale(half*2,1);zone2.Size=zone.Size
+  zone.Position=UDim2.fromScale(targets[1]-half,0)
+  if kind=="FOLD" then zone2.Position=UDim2.fromScale((targets[2] or .7)-half,0) end
+  zone.BackgroundTransparency=(kind=="FOLD" and hitMask:sub(1,1)=="1") and .7 or (kind=="SEAR" and .35 or 0)
+  zone2.BackgroundTransparency=hitMask:sub(2,2)=="1" and .7 or 0
+  searGradient.Enabled=kind=="SEAR"
+  track.BackgroundColor3=kind=="SEAR" and C.white or Color3.fromRGB(58,62,96)
+  pourFill.Visible=kind=="POUR";pourLine.Visible=kind=="POUR"
+  if kind=="POUR" then
+   local c=recipe and recipe.Color;pourFill.BackgroundColor3=c and Color3.fromRGB(c[1],c[2],c[3]) or C.mint
+   pourFill.Size=UDim2.fromScale(math.min(1,visiblePourFill),1);pourLine.Position=UDim2.fromScale(targets[1],0)
+   if visiblePourFill>1 then pourFill.BackgroundColor3=Color3.fromRGB(226,92,92) end
+  end
+  beatRow.Visible=kind=="TOSS";beatRow.Position=track.Position;beatRow.Size=track.Size
+  local nearBeat=false
+  for i,b in beats do
+   local t=targets[i];b.Dot.Visible=kind=="TOSS" and t~=nil
+   if b.Dot.Visible then
+    local hitBeat=hitMask:sub(i,i)=="1";local ahead=t-progress
+    b.Dot.Position=UDim2.fromScale(t,.5)
+    b.Dot.BackgroundColor3=hitBeat and Color3.fromRGB(70,74,104) or (math.abs(ahead)<=half and C.gold or Color3.fromRGB(150,120,60))
+    -- Approach ring shrinks onto its beat; tap as it closes.
+    local ringOn=not hitBeat and ahead>-half and ahead<.3
+    b.Ring.Visible=ringOn;b.Ring.Size=UDim2.fromOffset(18+math.max(0,ahead)*100,18+math.max(0,ahead)*100)
+    if ringOn and math.abs(ahead)<=half then nearBeat=true end
+   end
+  end
+  local inGold=false
+  if kind=="TAP" or kind=="SEAR" then inGold=math.abs(fraction-targets[1])<=half
+  elseif kind=="FOLD" then local i=#hitMask:gsub("0","")+1;inGold=targets[i]~=nil and math.abs(fraction-targets[i])<=half
+  elseif kind=="TOSS" then inGold=nearBeat
+  else inGold=pourHolding and math.abs(visiblePourFill-targets[1])<=half end
   local training=(state:GetAttribute("TutorialStep") or 1)==3
-  cookTitle.Text=training and "PRESS F / TAP WHEN WHITE REACHES GOLD" or (action.." • HIT THE GOLD ZONE")
-  hit.Text=UIS.TouchEnabled and (inGold and "TAP NOW!" or ("TAP "..action)) or (inGold and "PRESS F NOW!" or (action.." [F]"));hit.Active=not state:GetAttribute("SkillHit")
+  local touch=UIS.TouchEnabled
+  local titles={TAP="TAP • HIT THE GOLD ZONE",SEAR="SEAR • TAP WHEN IT TURNS GOLDEN",TOSS="TOSS • TAP ON EVERY BEAT",FOLD="FOLD • TAP BOTH GOLD MARKS",POUR=touch and "POUR • HOLD, RELEASE AT THE LINE" or "POUR • HOLD F, RELEASE AT THE LINE"}
+  cookTitle.Text=training and "PRESS F / TAP WHEN WHITE REACHES GOLD" or titles[kind] or titles.TAP
+  -- The classic TAP sweep keeps its dish verb (training shows "TAP TOSS", not "TAP TAP").
+  local shapeVerb=recipe and (recipe.Shape=="Cup" or recipe.Shape=="Mug" or recipe.Shape=="Soda") and "POUR" or recipe and recipe.Shape=="Burger" and "FLIP" or "TOSS"
+  local verb=kind=="TAP" and shapeVerb or kind
+  if kind=="POUR" then hit.Text=pourHolding and (inGold and "RELEASE NOW!" or "POURING…") or (touch and "HOLD TO POUR" or "HOLD [F]")
+  else hit.Text=touch and (inGold and "TAP NOW!" or ("TAP "..verb)) or (inGold and "PRESS F NOW!" or (verb.." [F]")) end
+  hit.Active=not done
   hit.BackgroundColor3=hit.Active and (inGold and C.gold or C.mint) or Color3.fromRGB(70,74,104)
   hit.Size=inGold and UDim2.fromOffset(112,40) or UDim2.fromOffset(108,36)
-  result.Text=state:GetAttribute("SkillHit") and (string.upper(state:GetAttribute("CookQuality") or "Poor").." • "..tostring(state:GetAttribute("CookScore") or 0).."/100") or training and "Practice try • No penalty if you miss" or "Closer to gold = higher score"
+  local progressText=(kind=="TOSS" or kind=="FOLD") and (#hitMask:gsub("0","").."/"..#targets.." • ") or ""
+  result.Text=done and (string.upper(state:GetAttribute("CookQuality") or "Poor").." • "..tostring(state:GetAttribute("CookScore") or 0).."/100")
+   or (training or state:GetAttribute("SkillPractice")) and (progressText.."Practice try • No penalty if you miss")
+   or (progressText..(kind=="POUR" and "Closer to the line = higher score" or "Closer to gold = higher score"))
   -- Local wrist movement gives cooking feedback without needing uploaded animations.
   local char=player.Character;local arm=char and (char:FindFirstChild("RightUpperArm") or char:FindFirstChild("Torso"))
   local joint=arm and (arm:FindFirstChild("RightShoulder") or arm:FindFirstChild("Right Shoulder"))

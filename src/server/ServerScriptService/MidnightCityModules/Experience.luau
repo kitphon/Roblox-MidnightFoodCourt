@@ -13,7 +13,7 @@ local function upgradeAffordable(d)
  end
  return false
 end
-E.Tiers={{Name="Corner Kitchen",Need=0},{Name="Neighborhood Favorite",Need=8},{Name="City Hotspot",Need=25},{Name="Midnight Landmark",Need=60},{Name="Kitchen Legend",Need=125}}
+E.Tiers={{Name="Corner Kitchen",Need=0},{Name="Neighborhood Favorite",Need=6},{Name="City Hotspot",Need=25},{Name="Midnight Landmark",Need=60},{Name="Kitchen Legend",Need=125}}
 E.Stamps={
  {Id="FIRST_SALE",Icon="🍜",Name="First Bowl",Description="Serve your first order",Coins=20},
  {Id="PERFECT",Icon="⭐",Name="Perfect Timing",Description="Cook a Perfect meal",Coins=30},
@@ -226,7 +226,72 @@ function E.TimingScore(phase,target)
  local quality=distance<=.075 and "Perfect" or distance<=.22 and "Good" or distance<=.4 and "Fair" or "Poor"
  return quality,score
 end
-function E.Skill(player,clientPhase)
+-- Per-dish cooking minigames (see Recipes.Minigame). Every kind ends in the same
+-- Perfect/Good/Fair/Poor + 0-100 score used by rewards, combo and Passport.
+-- Distances are scaled so each kind's Perfect window is a similar span of real time
+-- (the classic TAP sweep crosses the track twice, one-way kinds once).
+-- One-way kinds give a single pass (TAP gives two), so their windows are a little wider than strict time parity.
+E.SkillLeniency={SEAR=1.5,TOSS=1.5,FOLD=1.5,POUR=1.2}
+E.PourFillShare=.6 -- a full cup takes 60% of the cook time to pour
+local MISSED=.5
+local function grade(dist)
+ local quality=dist<=.075 and "Perfect" or dist<=.22 and "Good" or dist<=.4 and "Fair" or "Poor"
+ return quality,math.clamp(math.floor(100*(1-dist/MISSED)+.5),0,100)
+end
+function E.NewSkill(player,pd,food,duration)
+ local d=Profiles.Get(player)
+ local kind=Recipes.Minigame(food)
+ -- Training step 3 teaches the classic sweep; per-dish games start after it.
+ if not d or (d.TutorialStep or 1)<=3 then kind="TAP" end
+ if kind=="FOLD" and duration<1.2 then kind="SEAR" end
+ local targets
+ if kind=="TAP" then
+  pd.SkillTarget=E.NewTimingTarget(pd.LastSkillTarget);pd.LastSkillTarget=pd.SkillTarget;targets={pd.SkillTarget}
+ elseif kind=="SEAR" then targets={.45+math.random()*.3}
+ elseif kind=="FOLD" then targets={.25+math.random()*.13,.62+math.random()*.18}
+ elseif kind=="TOSS" then
+  local beats=duration<1.6 and 2 or 3;local first=.22+math.random()*.08;local gap=(.86-first)/(beats-1)
+  targets={};for i=1,beats do targets[i]=first+gap*(i-1) end
+ else targets={.6+math.random()*.25} end -- POUR fill line
+ pd.SkillKind=kind;pd.SkillTargets=targets;pd.SkillTarget=targets[1]
+ pd.SkillHits={};pd.SkillHitCount=0;pd.SkillLastTap=0;pd.SkillHoldStart=0;pd.SkillHit=false
+ pd.SkillPractice=kind~="TAP" and not (d and d.SkillSeen and d.SkillSeen[kind])
+end
+local function finishSkill(player,pd,quality,score)
+ pd.SkillHit=true;pd.SkillHoldStart=0
+ local cue=quality
+ -- First time a player meets a minigame kind: a weak result is lifted to Good, like training.
+ if pd.SkillPractice and (quality=="Fair" or quality=="Poor") then quality,score,cue="Good",70,"TrainingGrace" end
+ pd.CookQuality=quality;pd.CookScore=score
+ if pd.SkillPractice then
+  local kind=pd.SkillKind
+  Profiles.Mutate(player,function(d) d.SkillSeen=d.SkillSeen or {};if d.SkillSeen[kind] then return false end;d.SkillSeen[kind]=true;return true end)
+ end
+ E.Tutorial(player,"Skill")
+ if cue=="TrainingGrace" then RS.MidnightFeedback:FireClient(player,cue,score) else RS.MidnightFeedback:FireClient(player,quality,score) end
+ return true,quality.." • "..score.."/100 cooking score"
+end
+-- Average over every target; untouched beats/marks count as missed.
+local function finishMulti(player,pd)
+ local total=0
+ for i=1,#pd.SkillTargets do total+=pd.SkillHits[i] or MISSED end
+ local quality,score=grade(total/#pd.SkillTargets)
+ return finishSkill(player,pd,quality,score)
+end
+local function pourFill(pd,now) return (now-pd.SkillHoldStart)/math.max(.1,pd.CookDuration*E.PourFillShare) end
+local function finishPour(player,pd,fill)
+ local quality,score=grade(math.abs(math.min(fill,1.25)-pd.SkillTargets[1])*E.SkillLeniency.POUR)
+ return finishSkill(player,pd,quality,score)
+end
+-- Called by ShopService when the cook timer ends, before the untouched-dish fallback.
+function E.FinishSkill(player,pd)
+ if pd.SkillHit or pd.Cooking=="" then return end
+ local kind=pd.SkillKind or "TAP"
+ if kind=="POUR" and (pd.SkillHoldStart or 0)>0 then finishPour(player,pd,pourFill(pd,workspace:GetServerTimeNow()))
+ elseif (kind=="TOSS" or kind=="FOLD") and (pd.SkillHitCount or 0)>0 then finishMulti(player,pd)
+ elseif pd.SkillPractice then finishSkill(player,pd,"Poor",0) end
+end
+function E.Skill(player,report)
  local pd=E.Service.PlayerData[player];local shop=pd and E.Service.Shops[pd.ShopId]
  if not shop or not shop.Members[player] or shop.Phase~="Playing" or pd.Cooking=="" or pd.SkillHit then return false,"No cooking action available" end
  local now=workspace:GetServerTimeNow();local started=pd.CookEnd-(pd.CookDuration or 1)
@@ -234,16 +299,51 @@ function E.Skill(player,clientPhase)
  local station=shop.Model:FindFirstChild(Recipes.Station(pd.Cooking) or "")
  local root=player.Character and player.Character:FindFirstChild("HumanoidRootPart")
  if not station or not root or (root.Position-station.Position).Magnitude>10 then return false,"Stay at your cooking station" end
- pd.SkillHit=true
+ local kind=pd.SkillKind or "TAP"
+ report=tostring(report or "")
+ if kind=="POUR" then
+  if report=="down" then
+   if (pd.SkillHoldStart or 0)>0 then return false,"Already pouring" end
+   pd.SkillHoldStart=now;E.Service.Sync(shop);return true,"Pouring"
+  end
+  local reported=tonumber(report:match("^up:(.+)$") or "")
+  if (pd.SkillHoldStart or 0)<=0 or not reported then return false,"Hold to pour first" end
+  -- Down and up travel with the same latency, so the server's own hold time is the anchor;
+  -- the client's displayed fill is accepted only when close to it.
+  local fill=pourFill(pd,now)
+  if reported>=0 and math.abs(reported-fill)<=.12 then fill=reported end
+  local ok,message=finishPour(player,pd,fill);E.Service.Sync(shop);return ok,message
+ end
  local progress=math.clamp((now-started)/pd.CookDuration,0,1)
- local phase=1-math.abs(1-2*progress)
+ local phase=kind=="TAP" and 1-math.abs(1-2*progress) or progress
  -- Score the marker position the player actually saw, while rejecting stale/spoofed reports.
- local reported=tonumber(clientPhase)
+ local reported=tonumber(report)
  if reported and reported>=0 and reported<=1 and math.abs(reported-phase)<=.12 then phase=reported end
- local quality,score=E.TimingScore(phase,pd.SkillTarget or .65)
- pd.CookQuality=quality;pd.CookScore=score;E.Tutorial(player,"Skill")
- RS.MidnightFeedback:FireClient(player,quality,score);E.Service.Sync(shop)
- return true,quality.." • "..score.."/100 timing score"
+ if kind=="TAP" then
+  local quality,score=E.TimingScore(phase,pd.SkillTarget or .65)
+  local ok,message=finishSkill(player,pd,quality,score);E.Service.Sync(shop);return ok,message
+ elseif kind=="SEAR" then
+  local quality,score=grade(math.abs(phase-pd.SkillTargets[1])*E.SkillLeniency.SEAR)
+  local ok,message=finishSkill(player,pd,quality,score);E.Service.Sync(shop);return ok,message
+ end
+ -- TOSS / FOLD: several taps, at most one per 0.1 s. FOLD takes its marks in order;
+ -- TOSS takes the nearest beat not hit yet, so mashing spends beats at a poor score.
+ if now-(pd.SkillLastTap or 0)<.1 then return false,"Too fast" end
+ pd.SkillLastTap=now
+ local index
+ if kind=="FOLD" then index=(pd.SkillHitCount or 0)+1
+ else
+  local best=math.huge
+  for i,t in pd.SkillTargets do if not pd.SkillHits[i] and math.abs(phase-t)<best then best=math.abs(phase-t);index=i end end
+ end
+ if not index or not pd.SkillTargets[index] then return false,"No cooking action available" end
+ pd.SkillHits[index]=math.min(MISSED,math.abs(phase-pd.SkillTargets[index])*E.SkillLeniency[kind])
+ pd.SkillHitCount=(pd.SkillHitCount or 0)+1
+ if pd.SkillHitCount>=#pd.SkillTargets then local ok,message=finishMulti(player,pd);E.Service.Sync(shop);return ok,message end
+ local beatQuality=grade(pd.SkillHits[index])
+ RS.MidnightFeedback:FireClient(player,"SkillBeat",{Quality=beatQuality,Index=index,Count=pd.SkillHitCount,Total=#pd.SkillTargets})
+ E.Service.Sync(shop)
+ return true,beatQuality.." "..pd.SkillHitCount.."/"..#pd.SkillTargets
 end
 function E.Reward(shop,actor,quality,base,score)
  local d=shop.Owner and Profiles.Get(shop.Owner);if not d then return base end
@@ -337,7 +437,9 @@ function E.Sync(shop,state,player,pd)
  local nextAt=nextTier and nextTier.Need or (d and E.NextStarAt(d)) or c.Served
  local attrs={RestaurantTier=level,RestaurantRank=tier.Name..(stars>0 and (" ★"..stars) or ""),LegendStars=stars,CareerServed=c.Served,CareerPerfect=c.Perfect,NextRankAt=nextAt,
  ReviewScore=c.Reviews>0 and c.ReviewTotal/c.Reviews or 0,CustomerKind=shop.CustomerKind or "Guest",CustomerTitle=shop.CustomerTitle or "",CustomerBonusPct=math.floor(((shop.CustomerBonus or 1)-1)*100+.5),PartyIndex=shop.CustomerKind=="Party" and (shop.PartyIndex or 0) or 0,PartySize=shop.CustomerKind=="Party" and (shop.PartySize or 0) or 0,Popularity=d and E.Popularity(d) or 0,RushUntil=shop.RushUntil or 0,RushSeconds=math.max(0,math.ceil((shop.RushUntil or 0)-workspace:GetServerTimeNow())),RegularLevel=shop.CustomerRegularLevel or 0,
- SkillTarget=pd.SkillTarget or .65,SkillHit=pd.SkillHit==true,CookQuality=pd.CookQuality or "",HeldQuality=pd.HeldQuality or "Normal",CookScore=pd.CookScore or 0,HeldScore=pd.HeldScore or 0,
+ SkillTarget=pd.SkillTarget or .65,SkillHit=pd.SkillHit==true,SkillKind=pd.SkillKind or "TAP",SkillPractice=pd.SkillPractice==true,SkillHoldStart=pd.SkillHoldStart or 0,
+ SkillTargets=(function() local out={};for i,t in pd.SkillTargets or {} do out[i]=string.format("%.4f",t) end;return table.concat(out,",") end)(),
+ SkillHitMask=(function() local out={};for i=1,#(pd.SkillTargets or {}) do out[i]=pd.SkillHits and pd.SkillHits[i] and "1" or "0" end;return table.concat(out) end)(),CookQuality=pd.CookQuality or "",HeldQuality=pd.HeldQuality or "Normal",CookScore=pd.CookScore or 0,HeldScore=pd.HeldScore or 0,
  TutorialStep=personal and (personal.TutorialStep or 1) or 1,RefillTaught=personal and personal.RefillTaught==true or false,RestockTaught=personal and personal.RestockTaught==true or false,TeamPing=ping and ping.Message or "",PingStation=ping and ping.Station or "",
  GoalManual=g.Manual or 0,GoalPerfect=g.Perfect or 0,GoalRefills=g.Refills or 0,FeatureSlot=d and d.Shop.FeatureSlot or 0,KitchenPlan=plan(d).Id,KitchenPlanName=plan(d).Name,UpgradeAffordable=upgradeAffordable(d)}
  for k,v in attrs do state:SetAttribute(k,v) end

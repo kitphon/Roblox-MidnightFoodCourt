@@ -472,7 +472,7 @@ local function cook(player,shop,food)
  if player:GetAttribute("Role")=="Chef" then duration*=.8 end -- Chef role: 20% faster cooking
  duration=math.max(.7,duration)
  pd.Cooking=food;pd.CookEnd=workspace:GetServerTimeNow()+duration;pd.CookDuration=duration
- pd.SkillHit=false;pd.SkillTarget=Experience.NewTimingTarget(pd.LastSkillTarget);pd.LastSkillTarget=pd.SkillTarget;pd.CookQuality="Poor";pd.CookScore=0;pd.HeldQuality=nil;pd.HeldScore=nil
+ Experience.NewSkill(player,pd,food,duration);pd.CookQuality="Poor";pd.CookScore=0;pd.HeldQuality=nil;pd.HeldScore=nil
  local trainingGrace=Experience.Training(shop)
  Experience.Tutorial(player,"Cook")
  local state=player:FindFirstChild("MidnightState");if state then state:SetAttribute("CookDuration",duration) end
@@ -480,6 +480,7 @@ local function cook(player,shop,food)
  local token=shop.Token;local cookEnd=pd.CookEnd
  task.delay(duration,function()
   if personal(player)==pd and pd.ShopId==shop.Id and pd.CookEnd==cookEnd and pd.Cooking==food and shop.Token==token and shop.Phase=="Playing" then
+   Experience.FinishSkill(player,pd)
    if not pd.SkillHit and trainingGrace then pd.CookQuality="Good";pd.CookScore=70;feedback:FireClient(player,"TrainingGrace",70)
    elseif not pd.SkillHit then feedback:FireClient(player,"Poor",0) end
    Experience.Tutorial(player,"Skill");pd.CookingConsumed="";pd.Held=food;pd.HeldQuality=pd.CookQuality or "Poor";pd.HeldScore=pd.CookScore or 0;pd.Cooking="";pd.CookEnd=0;feedback:FireClient(player,"Ready");Service.Sync(shop)
@@ -814,7 +815,7 @@ local function buildWorldActions(shop)
  for _,size in ipairs({Vector3.new(2.6,.18,.35),Vector3.new(.35,.18,2.6)}) do part(desk,"ChairBase",size,deskPos+Vector3.new(0,.65,-3.3),Color3.fromRGB(63,73,78),Enum.Material.Metal) end
  local lamp=Instance.new("PointLight");lamp.Color=Color3.fromRGB(255,199,101);lamp.Brightness=.65;lamp.Range=8;lamp.Parent=top
  signText(desk.MonitorGlow,"UpgradeDesk","UPGRADE\nDESK",Color3.fromRGB(46,44,35))
- local upgrade=prompt(top,"Upgrade","Open upgrades","WORK DESK")
+ local upgrade=prompt(top,"Upgrade","Open upgrades","UPGRADE DESK")
  upgrade.Triggered:Connect(function(player)
   local pd=personal(player)
   if pd and pd.ShopId==shop.Id and shop.Owner==player and near(player,upgrade.Parent) then RS.MidnightNetwork.OpenPanel:FireClient(player,"Upgrade")

@@ -5,7 +5,6 @@ local Run=game:GetService("RunService")
 local SoundService=game:GetService("SoundService")
 local CAS=game:GetService("ContextActionService")
 local player=Players.LocalPlayer
-local thai=game:GetService("LocalizationService").RobloxLocaleId:lower():sub(1,2)=="th"
 local state=player:WaitForChild("MidnightState")
 local icons=game.ReplicatedStorage:WaitForChild("MidnightIcons")
 local Recipes=require(game.ReplicatedStorage:WaitForChild("MidnightStyle"):WaitForChild("RecipeCatalog"))
@@ -137,6 +136,9 @@ discard.Activated:Connect(function()
  task.spawn(function() pcall(function() game.ReplicatedStorage.MidnightNetwork.Command:InvokeServer("DiscardHeld") end) end)
 end)
 local combo=text(canvas,"",330,305,300,28,29,C.gold)
+-- Mid-screen combo is a short pop when the streak grows, not a permanent label:
+-- the sale receipt and music already carry the ongoing streak.
+local comboShown,comboToken=0,0
 local taskCard=card(300,520,360,98)
 local changeTask=icon(taskCard,"BELL",0,0,100,94,1.1,.85)
 local taskLabel=text(taskCard,"START SHIFT",95,12,250,30,22,C.white)
@@ -492,14 +494,21 @@ local function update()
  local t=state:GetAttribute("Time") or 0
  clock.Text=string.format("%02d:%02d",math.floor(t/60),t%60);cash.Text=tostring(state:GetAttribute("Bank") or 0)
  local strikes=math.clamp(state:GetAttribute("Strikes") or 0,0,5);local lives={};for i=1,5 do lives[i]=i<=5-strikes and "♥" or "♡" end;hearts.Text=table.concat(lives," ")
- local n=state:GetAttribute("Combo") or 0;combo.Text=n>=2 and ("COMBO ×"..n) or ""
+ local n=state:GetAttribute("Combo") or 0
+ if phase~="Playing" or n<2 then
+  if combo.Text~="" then comboToken+=1;combo.Text="" end
+ elseif n>comboShown then
+  comboToken+=1;local token=comboToken;combo.Text="COMBO ×"..n
+  task.delay(2.5,function() if comboToken==token then combo.Text="" end end)
+ end
+ comboShown=n
  soundscape(phase,e,t,n)
  local patienceValue=state:GetAttribute("Patience") or 1;patience.Size=UDim2.fromScale(patienceValue,1);patience.BackgroundColor3=patienceValue<.3 and C.red or menuColor(menuPalette.Accent)
  eventbar.Size=UDim2.fromScale(state:GetAttribute("EventLeft") or 1,1)
  local served=state:GetAttribute("Served") or 0
  local noService=state:GetAttribute("ShiftOutcome")=="NoService"
  result.Visible=(phase=="Won" or phase=="Lost") and not resultDismissed
- resultTitle.Text=noService and "SHIFT ENDED • LET'S TRY AGAIN" or phase=="Won" and "SHIFT COMPLETE ☀" or "SHIFT FAILED"
+ resultTitle.Text=noService and "SHIFT ENDED • LET'S TRY AGAIN" or phase=="Won" and "SHIFT COMPLETE 🌙" or "SHIFT FAILED"
  resultCash.Text=noService and "No orders served" or ("$"..tostring(state:GetAttribute("Cash") or 0).."  •  "..tostring(served).." served")
  local upgradeNext=upgradeStepReady()
  if not startingNext then
@@ -518,7 +527,7 @@ local function update()
  elseif left>0 then
   local unlock
   if level<5 then for _,id in Recipes.Theme(shop and shop:GetAttribute("AppliedStyleTheme") or "") do local r=Recipes.Get(id);if r and r.UnlockLevel==level+1 then unlock=r.Name;break end end end
-  resultGoal.Text=left.." more order"..(left==1 and "" or "s").." to "..(level<5 and ("Lv."..(level+1)) or "the next ★")..(unlock and (" • unlocks "..unlock) or "")
+  resultGoal.Text=left.." more order"..(left==1 and "" or "s").." to "..(level<5 and ("Lv. "..(level+1)) or "the next ★")..(unlock and (" • unlocks "..unlock) or "")
  else resultGoal.Text="" end
  local key,label
  local courierShop=(player:GetAttribute("CourierShop") or 0)>0 and shops:FindFirstChild("Shop"..player:GetAttribute("CourierShop"))
@@ -526,7 +535,7 @@ local function update()
   -- Visitor carrying a courier crate: guide them to the destination kitchen's backroom bin.
   local food=player:GetAttribute("CourierFood") or ""
   target=courierShop:FindFirstChild(stockBin(food) or "");key="KIT_"..(((stockIndex(food) or 1)-1)%3+1);label="COURIER DELIVERY"
- elseif not shop then target=nil;key="";label=thai and "เลือกทางต่อไป" or "CHOOSE YOUR NEXT STEP"
+ elseif not shop then target=nil;key="";label="CHOOSE YOUR NEXT STEP"
  elseif supply~="" then
   target=shop[supplyMode=="Delivery" and stockBin(supply) or targets[supplyRecipe] or targets[supply]];key=Recipes.Get(supplyRecipe) and supplyRecipe or "KIT_"..(Recipes.Slot(supplyRecipe) or 1);label=supplyMode=="Delivery" and "STORE DELIVERY" or "REFILL STATION"
  elseif phase=="Closed" then
@@ -696,7 +705,7 @@ keyLabel.Text=nearPrompt and (game.UserInputService.TouchEnabled and "Tap here o
  else
   nearPrompt=nil
   lastGuideTarget=nil;guideBillboard.Enabled=false
-  if not shop then keyLabel.Text=thai and "แตะเพื่อเปิดร้านของตัวเอง หรือไปที่ป้ายรับสมัครสีเขียว" or "Tap for options, or find a green NOW HIRING sign"
+  if not shop then keyLabel.Text="Tap for options, or find a green NOW HIRING sign"
   elseif state:GetAttribute("Phase")=="Playing" then
    keyLabel.Text=state:GetAttribute("CustomerStage")=="Leaving" and "Customer is leaving" or "Customer is walking over"
   else keyLabel.Text="" end

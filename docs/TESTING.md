@@ -1,5 +1,87 @@
 # Test evidence and remaining verification
 
+## Thai locale branches removed — 2026-11-08
+- Change: `MidnightManagement` loses the `thai` flag, the TH string table, `localizeTree` and the world prompt/sign override for the Upgrade Desk and Crew board. `MidnightCityHUD` loses its two Thai visitor strings. The touch `KITCHEN` button is always English. Static check: 0 Thai characters and no `thai`/`LocalizationService` references left in `src/`.
+- Environment: connected TEST Studio (PlaceId 120399989321685 / UniverseId 10772566896). Studio source confirmed synced (no Thai text in either script). Single-client desktop Play, RobloxLocaleId `en-us`. A `th` locale could not be emulated, but the code paths that depended on it no longer exist.
+- Results: desk prompt `Open upgrades / UPGRADE DESK`, crew prompt `Apply for crew / <name>'s crew • 1/4`, signs `UPGRADE / DESK` and `CREW WANTED / JOIN HERE`. The Kitchen menu opened with every Overview tile rendered (screenshot). LogService: 0 errors. Play stopped.
+- Not covered: a real Thai-locale device or account, touch layout.
+
+## QA quick-fix batch — 2026-11-08
+- Environment: same connected TEST Studio (PlaceId 120399989321685 / UniverseId 10772566896), single-client desktop Play 1630×761, fresh sandbox profile. Real E/F keys and real mouse clicks on the HUD/menu buttons (clicked at each button's AbsolutePosition, which already excludes the 58 px inset). One temporary server Script set `shop.Ends` to end the shift early and self-destroyed. Play stopped.
+- Verified in Play: top bar `Lv. 1` / `6 more orders to Lv. 2 ›`. Desk prompt ObjectText `UPGRADE DESK`. Tutorial `Skip` now 96×28 (114×33 px rendered), secondary indigo with white text. One click → `Sure? Tap again`, back to `Skip` after 3 s with TutorialStep still 1; two clicks 0.7 s apart → TutorialStep 6, guide hidden. Real cook/serve receipt `FAIR 55/100  •  Food $51` (no `Customer bonus $0`). Kitchen Overview mid-shift: `Close shop` is a dark panel button with a gold outline. One click → `Tap again to close` with the shop still open/Playing, back to `Close shop` after 4.6 s across the 5 s auto-refresh. Two clicks → ShopOpen=false, Phase Closed, button `Open shop` (mint). Shift end showed `SHIFT COMPLETE 🌙` with `5 more orders to Lv. 2 • unlocks Pork Dumplings`, the same wording as the top bar.
+- Source-checked only: upgrade cards `Tier N of 3` and `Unlock(s) at Lv. N` in Supplies (window not reopened). Console: 0 game-script errors (ConfigService fallbacks only).
+- Not covered: phone/touch layout of the larger Skip and the outlined Close button, Thai-locale strings (the Thai branches still override the desk prompt/sign; finding #1 is still open), multiplayer/live.
+
+## QA / UX playtest (Studio Play) — 2026-11-08
+- Environment: connected TEST Studio, PlaceId 120399989321685 / UniverseId 10772566896 reconfirmed, HttpEnabled=true, `StudioPurchaseSimulation`=true; pre-test `sync_bridge.py check` SYNCED (29). Single-client Play, desktop viewport 1630×761, fresh sandbox profile (TutorialStep 1, Bank $100, Coins 500). Real E/F keyboard input, real UI clicks, MCP navigation. One temporary server Script set `shop.Ends` to end the shift early (shift-end screen only); it self-destroyed, Play stopped, 0 `QA_` leftovers.
+- Passed end to end: bell → step 2 → Noodles at NoodleStation (training TAP, `PRESS F / TAP WHEN WHITE REACHES GOLD`) → Good 70 → Serve (+$66, receipt `GOOD 70/100 • Food $66 + Customer bonus $0`) → step 5; Thai Tea POUR with a real F hold/release (`POURING…`, practice Good 70) and serve; Kitchen menu, SHOP, `SHIFT COMPLETE` ($132 • 2 served) → `GO TO UPGRADE DESK` → walked into the backroom → real E on the desk → bought Service $200 → `Training complete!`. Console: 0 game-script errors (known ConfigService fallbacks only).
+- Seen in Play (new):
+  9. MEDIUM — The shift-end title is `SHIFT COMPLETE ☀`. A sun icon goes against the permanent-night theme; use 🌙/★.
+  10. MEDIUM — Button hierarchy: mint is the fill for the main action and also for `Skip`, `Close shop` (during a running shift), `Invite friends` and `Save / Load design`. Main, secondary and destructive actions look the same; `Close shop` mid-shift should be a secondary/warning style.
+  11. MEDIUM — Camera at cooking stations: on desktop, the bottom ~15% of the screen turns white (camera/geometry near the station front) and the held dish model fills the lower-left view. The guide and KITCHEN cards then sit on white.
+  12. MEDIUM — Naming mismatch: the desk prompt says `Open upgrades / WORK DESK` (`ShopService.luau:818`), but the guide, task card, result button and window all say `Upgrade Desk`.
+  13. LOW — Between customers the ORDER card stays visible but empty, with a full patience bar and `GUEST`, which looks like a waiting guest. Hide it or show `Waiting for next guest`.
+  14. LOW — Kitchen Overview says `2 ingredient type(s) running low` while the HUD Stock card shows no LOW state (2 ready / 6 stored). Use one LOW rule for both, and drop the `type(s)` wording.
+  15. LOW — Receipt shows `Customer bonus $0`; hide zero-value lines. The result screen shows `FASTEST 5 —` with no explanation.
+  16. LOW — Confirmed #4 on one screen: the top bar says `4 more orders to Level 2` while the result card says `4 more orders to Lv.2`; the upgrade window adds `Level 0 of 3`.
+  17. LOW — `Training complete!` is only a small status line at the bottom of the Upgrade window. A milestone deserves a banner/sound. After the shift the step-5 guide card hides and the clock stays at `00:00 TIME LEFT`.
+  18. LOW — On load all three client scripts warn `Infinite yield possible on WaitForChild("MidnightState")`, so the player state arrives after more than 5 s. Worth a loading indicator, or checking load time on phones.
+- Not observed: the SHOP opening on GET GEMS/Effects was a test artifact. MCP mouse coordinates are offset by the 58 px GUI inset, so the clicks hit the next tab down. Not a game bug.
+- Not covered: phone/touch, gamepad, post-training events/strikes, Lv.2 unlock, multiplayer, live.
+- Checkpoint: after Stop, Edit mode with 0 `QA_` leftovers; fresh `sync_bridge.py check` → `SYNCED: 29 scripts acknowledged by Studio`. Only docs changed; no script or scene edit. Not committed; no Save/Publish.
+
+## QA / UX consistency review (source only) — 2026-11-08
+- Environment: **no Studio connected** (`list_roblox_studios` empty all session; `sync_bridge.py check` → `Studio did not answer the live audit`). No Play, no screenshots, no gameplay run. Static review of `src/` plus the staged minigame/combo/Lv.2 diff. Nothing below was observed in a running game.
+- Findings (severity, file):
+  1. HIGH — Partial Thai localization: when `RobloxLocaleId` is `th`, `MidnightManagement` (Kitchen menu, Upgrade Desk/Crew prompts and signs) and two HUD lines switch to Thai while the guide, task card, cooking, receipt, Mall and SHOP stay English, so a Thai player sees mixed languages. It also conflicts with the AGENTS rule to keep player-facing UI English. Decide: remove the `thai` branches, or localize everything through a LocalizationTable.
+  2. HIGH (balance/UX) — Minigame Perfect windows scale with cook time. At the 0.80 s Kitchen-4 cook, POUR fills in 0.48 s and Perfect is about ±30 ms, SEAR about ±40 ms, before network jitter. Earlier QA reached Perfect only with scripted inputs. Suggest a minimum minigame length (about 1.4–1.6 s) separate from cook speed, or windows given in seconds.
+  3. MEDIUM — Tutorial `Skip` is a 72×24 button (before UIScale) that skips all training in one tap with no confirmation, next to the guide text that kids tap. Suggest a two-tap `Sure?` like 🗑 discard, and a ≥44 px target.
+  4. MEDIUM — Level wording is mixed: `LEVEL 1`, `Level 2`, `Lv. 2`, `Lv.2`, plus `RILEY Lv.`, `Friend Lv.`, `THREAT Lv.` and upgrade `Level 0 of 3` all use the same word for different systems. Suggest `Lv. N` for kitchen rank only, `Friendship ♥N` for Riley, `Danger N` for events, and `Tier N/3` for upgrades.
+  5. LOW — Stale placeholder: `MidnightGameplay` rank card starts as `8 more orders to Level 2`, but Need is now 6 (a frame flash until the first update).
+  6. LOW — Prompt text ignores the input device: minigame titles say `TAP …` on desktop while the button says `TOSS [F]`; gamepad players see `[F]`/`HOLD F` instead of the ButtonX glyph.
+  7. LOW — Duplicated constants: the client hard-codes POUR fill `duration*.6` and Perfect half-windows (.075/.0625/.05) that mirror server `E.PourFillShare`/`E.SkillLeniency`; move both to a shared module so they cannot drift. The pour-overflow red (226,92,92) is not palette red (255,110,130).
+  8. LOW — `DismissReview` `OK` is 41×25; world signs/billboards use Gotham while client UI uses Builder Sans (OK if intended as a signage font).
+- Checked and consistent: palette constants (bg/mint/gold/white) match across all four client scripts; player-facing currency is consistently `Cash`/`$`, `Style Coins`, `Premium Gems`; order pluralization (`1 more order`) handled in both places.
+- Not tested and still pending: everything that needs a running game — real cook/serve loop, phone layout, the minigames by hand, multiplayer, live. Sync checkpoint was blocked at the time (Studio offline); resolved by the Play session below. Only docs were edited this session (no script/scene change). No Save/Publish.
+
+## Combo label pop — 2026-11-07
+- Environment: connected TEST Studio (PlaceId 120399989321685 / UniverseId 10772566896), single-client Play, Studio sandbox. A temporary server QA Script + BindableFunction set `shop.Combo` and ended the shift through the real clock; both removed (0 `QA_` left), Play stopped.
+- Combo 2: the HUD showed `COMBO ×2`, gone after 3 s. Combo 3: showed `COMBO ×3`, gone after 3 s. Combo 4, then the shift ended (Phase `Won`, state Combo still 4): no combo label shown.
+- 0 game-script errors (ConfigService fallbacks only). The viewport was the phone emulator; the label lives on the same canvas for desktop, but a desktop-resolution screenshot was not re-captured.
+
+## Four cooking minigames — follow-up QA — 2026-11-07
+- Environment: same connected TEST Studio (PlaceId 120399989321685 / UniverseId 10772566896), single-client Play, phone emulator active, Studio sandbox. A temporary server QA Script + BindableFunction seeded tutorial/career/Kitchen upgrade/front stock and started real `InteractCook` cooks; all QA instances were removed (0 left) and Play stopped.
+- Training regression: at TutorialStep 3, Noodles used the classic TAP sweep (target-timed input → Perfect 99) and advanced to step 4. The next Noodles cook at step 4 was TOSS with practice on (no input → Good 70). Client at step 3 showed `PRESS F / TAP WHEN WHITE REACHES GOLD`.
+- Bug found and fixed: the training button read `TAP TAP` on touch. TAP now keeps the dish verb, as before this change. Re-verified after Stop/sync in a fresh Play: `TAP TOSS`.
+- Short cooks (real duration from Kitchen upgrade): Kitchen 3 → 1.35 s, TOSS 2 beats, FOLD stays FOLD, POUR/SEAR normal, all Perfect 97–99 with on-target scripted inputs. Kitchen 4 → 0.80 s, TOSS 2 beats, Dumplings FOLD falls back to SEAR, all Perfect 95–99.
+- Slot 5/6: Chicken Rice SEAR → Perfect 100; Lemon Iced Tea POUR → Perfect 99.
+- Real HUD button with Studio mouse injection (emulator): mouse down on `TimingAction` started the pour (server `SkillHoldStart` set, not finished). Mouse up ended it: Good 80. Three clicks on TOSS registered 3 hits (fast clicks → Poor 13, as designed).
+- End to end: ordered Thai Tea cooked (POUR Perfect 99) and served through the real Serve ProximityPrompt (`InputHoldBegin/End`): Cash 0 → $73, Served 1, Combo 1. The receipt read `PERFECT 99/100 • Food $73 + Customer bonus $0` / `TOTAL +$73`.
+- 0 game-script errors (known optional ConfigService fallbacks only).
+- Still NOT tested: physical finger touch and multi-touch (thumbstick + pour) on a real phone, gamepad ButtonX, Perfect-rate balance with real players, crew/multiplayer, live. No Save/Publish.
+
+## Four cooking minigames — 2026-11-07
+- Environment: connected `Midnight Food Court [TEST]` Studio (PlaceId 120399989321685 / UniverseId 10772566896), single-client Play with the phone emulator active (touch, landscape), Studio sandbox profile set by a self-destroying QA Script to TutorialStep 6, 60 served (6 dishes), `SkillSeen` cleared.
+- Server, real `InteractCook` at each station after teleport, three runs per dish (scripted inputs through the live `E.Skill`):
+  - Noodles TOSS: practice no input → Good 70; on-beat taps → Perfect 99; three mashed taps at the start → Poor 10.
+  - Fried Rice SEAR: practice → Good 70; tap at target → Perfect 98; no input → Poor 0.
+  - Thai Tea POUR: practice → Good 70; release at line → Perfect 99; held past the end (overflow) → Poor 3.
+  - Pork Dumplings FOLD: practice → Good 70; both marks → Perfect 99; no input → Poor 0.
+  - Chicken Rice SEAR (already seen → no practice): no input → Poor 0; tap → Perfect 99.
+  - Lemon Iced Tea (slot 6): cook did not start because its front stock was empty after the earlier runs; POUR already covered by Thai Tea.
+  - `SkillSeen` persisted SEAR, FOLD, POUR and TOSS.
+- Client, real F-key input (Studio keyboard injection) with a temporary helper stretching the cook to 24–40 s for screenshots: POUR showed `HOLD TO POUR`, then `POURING…` with a tea-coloured fill. Release ended the pour on the server (`hold` cleared, quality set). TOSS showed three beats with an approach ring. One F press greyed beat 1 and showed `1/3`; the server recorded 1 hit. SEAR showed the raw→golden→burnt gradient and the gold window. FOLD dimmed the first mark after one press and showed `1/2`. All screenshots reviewed at phone-emulator size.
+- 0 game-script errors (known optional ConfigService fallbacks only); 0 `QA_` instances left; Play stopped.
+- NOT tested: physical touch hold/release and multi-touch (thumbstick + pour), desktop mouse hold, gamepad ButtonX, the training step-3 TAP path after this change (code-reviewed only), short cook durations (2-beat TOSS, FOLD→SEAR fallback), Perfect-rate balance with real players, crew/multiplayer, real phone, live. No Save/Publish.
+
+## Lv.2 threshold 8 → 6 — 2026-11-07
+- Environment: connected `Midnight Food Court [TEST]` Studio, PlaceId 120399989321685 / UniverseId 10772566896 confirmed, single-client desktop Play, Studio sandbox profile (`Profiles.Sandbox=true`). Studio source confirmed `Need=6` after sync.
+- Logic: `E.Tier` on synthetic careers returned Lv 1/1/2/2/2/3 for Served 0/5/6/7/24/25.
+- Real reward path: a self-destroying server QA Script set the sandbox career to 5 served and called the live `E.Reward(shop, player, "Good", 55, 70)` once. Result: Served 6, Tier 2, Bank +$200, Coins +50, `MenuLevel` 2 after `E.Prepare`, 4 dishes available (Pork Dumplings unlocked). After `ShopService.SyncPlayer` the client HUD showed `LEVEL UP!  Lv. 2`, rank `Neighborhood Favorite`, `19 more orders to Level 3`, and `NextGoal: 19 more orders to Lv.3`. Before the change was rewarded, a fresh profile's HUD already read `6 more orders to Lv.2`, confirming the client reads the new threshold.
+- 0 game-script errors (only the known optional ConfigService fallbacks). 0 `QA_` instances left; Play stopped.
+- NOT tested: a full organic first shift played by a person to confirm reaching Lv.2 in shift 1, real phone, multiplayer/live, existing-profile migration (6–7 served → Lv.2 without the promotion reward is code-reviewed only). No Save/Publish.
+- Checkpoint: BLOCKED. CHECKPOINT INCOMPLETE: scripts synced (pending [], Studio source has Need=6), but SceneDirty was already true at the session's first `sync_bridge.py check`, before any edit. No intentional Edit-mode scene change was made (QA ran only in Play; the export attempt toggled HttpEnabled and restored it). The 33-asset review export was refused by the Studio MCP HTTP allowlist (`127.0.0.1:34876` not allowed), so `assets/` could not be compared. Remaining: reopen the TEST place in Studio (as on 2026-11-06) or export/compare the 33 assets, then a fresh `sync_bridge.py check` must pass before committing. RESOLVED 2026-11-07: the user reopened the TEST place; new connection reconfirmed PlaceId 120399989321685 / UniverseId 10772566896, HttpEnabled=true and `Need=6` in Studio source; SceneDirty=false; fresh `sync_bridge.py check` PASSED (29 scripts, pending []). The 33-asset export was not performed (no intentional scene edit).
+
 ## Youth playtest UX follow-ups (items 1–5) — 2026-11-06
 - Environment: connected TEST Studio, PlaceId 120399989321685 / UniverseId 10772566896 verified, single-client Play with the Studio device emulator already active (touch, 750×381 landscape). Sandbox profile seeded by a self-destroying QA Script (`TutorialStep=5`, Bank $300, then `ShopService.SyncPlayer`). The QA Scripts removed themselves; Play was stopped.
 - Step 5 (Ready, Cash $300): the guide said "Walk to the glowing Upgrade Desk…", the task card said `BUY AN UPGRADE` / "Go to the Upgrade Desk in the backroom", and both highlights adorned `Shop1.WorldActions.Upgrade` (DeskTop). `UpgradeAffordable=true`.

@@ -68,6 +68,17 @@ function R.MenuForModel(model,theme)
  if model:GetAttribute("SignatureMenu") then ids[2]="SIGNATURE_RICE" end
  return ids
 end
+-- Cooking minigame family per dish shape (single F / tap button for all of them):
+-- TOSS = tap on each beat, SEAR = tap when it turns golden, POUR = hold and release
+-- at the line, FOLD = tap both gold marks. TAP is the classic sweep used in training.
+R.MinigameByShape={Noodles="TOSS",Soup="TOSS",Salad="TOSS",
+ Rice="SEAR",Burger="SEAR",Chicken="SEAR",HotDog="SEAR",Roast="SEAR",Taco="SEAR",
+ Cup="POUR",Mug="POUR",Soda="POUR",
+ Dumplings="FOLD",Sushi="FOLD",Croissant="FOLD",Sandwich="FOLD",Cookies="FOLD",Pizza="FOLD"}
+function R.Minigame(id)
+ local recipe=R.ById[id]
+ return recipe and (recipe.Minigame or R.MinigameByShape[recipe.Shape]) or "TAP"
+end
 function R.Get(id) return R.ById[id] end
 function R.Price(id) local recipe=R.Get(id);return recipe and recipe.Price or 60 end
 function R.Theme(id) return R.Menus[id] or R.Menus.default end
