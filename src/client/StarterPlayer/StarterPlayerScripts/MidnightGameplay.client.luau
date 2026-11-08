@@ -463,7 +463,9 @@ Run.RenderStepped:Connect(function()
   else hit.Text=touch and (inGold and "TAP NOW!" or ("TAP "..verb)) or (inGold and "PRESS F NOW!" or (verb.." [F]")) end
   hit.Active=not done
   hit.BackgroundColor3=hit.Active and (inGold and C.gold or C.mint) or Color3.fromRGB(70,74,104)
-  hit.Size=inGold and UDim2.fromOffset(112,40) or UDim2.fromOffset(108,36)
+  -- Touch keeps layoutTouch's 44 px+ target (this per-frame resize used to undo it on phones).
+  if touch then hit.Size=inGold and UDim2.fromOffset(124,52) or UDim2.fromOffset(120,48)
+  else hit.Size=inGold and UDim2.fromOffset(112,40) or UDim2.fromOffset(108,36) end
   local progressText=(kind=="TOSS" or kind=="FOLD") and (#hitMask:gsub("0","").."/"..#targets.." • ") or ""
   result.Text=done and (string.upper(state:GetAttribute("CookQuality") or "Poor").." • "..tostring(state:GetAttribute("CookScore") or 0).."/100")
    or (training or state:GetAttribute("SkillPractice")) and (progressText.."Practice try • No penalty if you miss")

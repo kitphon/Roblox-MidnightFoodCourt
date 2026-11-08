@@ -1,5 +1,11 @@
 # Change history
 
+## 2026-11-08 — Phone UI audit fixes after the HUD clean-up
+- The cooking minigame button keeps a 120×48 (124×52 in the gold zone) touch target on phones. A per-frame resize was resetting it to the desktop 108×36 after the touch layout ran, so on a phone it rendered 36 px tall.
+- Phone ORDER / CARRYING cards: dish name, guest badge and `READY` text use 16 canvas px on touch (about 12 px on screen instead of 9–10.6 px). The 🗑 discard button is 58 canvas px on touch (44×44 on screen, was 31×31); desktop keeps 42.
+- The phone stock drawer opens at about .9 effective scale (was about .72), with 14 px READY/STORED headers, so rows and headers are 12 px or more (were 9.4–10.1 px).
+- ≡ menu items use the documented secondary button fill (58,62,96).
+
 ## 2026-11-08 — Compact top bar and ≡ menu (HUD clean-up step 4)
 - The top stats card is one 54 px row instead of 94 px: time | coin + cash | hearts | level. The TIME LEFT / CASH / LIVES captions are gone (clock, coin and hearts explain themselves). The level column shows `Lv. N`, a short `6 to Lv. 2 ›` (`N to next ★`, `All ★ earned`) and a thin progress bar; tapping it still opens Journey.
 - The separate KITCHEN button, ♫ music button and the phone `STOCK • OK` toggle are replaced by one ≡ button in the top-right corner. Its dropdown holds `⌂ KITCHEN [M]` (`⌂ KITCHEN` on touch), `♫ MUSIC: ON/OFF` and `▤ STOCK • OK/LOW n/EMPTY n ▼/▲`. ≡ turns into × while open; tapping outside closes it. KITCHEN and STOCK close the menu, MUSIC keeps it open so the new state is visible.

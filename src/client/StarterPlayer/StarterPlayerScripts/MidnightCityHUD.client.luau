@@ -116,20 +116,27 @@ setFoodHolder.Visible=false;setDrinkHolder.Visible=false
 local orderDish=text(orderCard,"",6,140,136,19,12,C.white);orderDish.Name="DishName"
 local patience=bar(orderCard,15,163,118,C.mint)
 local customerBadge=text(orderCard,"",6,175,136,13,10,C.gold);customerBadge.Name="CustomerBadge"
+-- Phones render the side cards at ~.76: touch text sizes keep the dish/badge lines at 12 px or more.
+local SIDE_TEXT=game:GetService("UserInputService").TouchEnabled and 16 or 12
+if SIDE_TEXT>12 then orderDish.TextSize=SIDE_TEXT;customerBadge.TextSize=SIDE_TEXT;customerBadge.Position=UDim2.fromOffset(6,171);customerBadge.Size=UDim2.fromOffset(136,18) end
 local heldCard=card(794,118,148,190);heldCard.Name="CarryingCard"
 local heldScale=Instance.new("UIScale");heldScale.Name="SideCardScale";heldScale.Parent=heldCard
 local carryingTitle=text(heldCard,"CARRYING",8,8,132,23,16,C.gold)
 local changeHeld,heldIconHolder=icon(heldCard,"",2,33,144,104)
 local heldDish=text(heldCard,"",6,140,136,19,12,C.white);heldDish.Name="DishName"
 local heldLabel=text(heldCard,"—",10,158,128,22,14,C.gold)
+if SIDE_TEXT>12 then heldDish.TextSize=SIDE_TEXT;heldLabel.TextSize=SIDE_TEXT end
 -- Throw away a wrong dish. Two taps (the first arms it) so a stray touch never wastes a good meal.
 local discard=Instance.new("TextButton");discard.Name="DiscardHeld";discard.Position=UDim2.fromOffset(102,96);discard.Size=UDim2.fromOffset(42,42);discard.BackgroundColor3=Color3.fromRGB(70,40,58);discard.Text="🗑";discard.TextSize=22;discard.TextColor3=C.white;discard.Font=Enum.Font.BuilderSansBold;discard.AutoButtonColor=true;discard.Visible=false;discard.ZIndex=3;discard.Parent=heldCard;rounded(discard,21)
 local discardStroke=Instance.new("UIStroke");discardStroke.Color=C.red;discardStroke.Thickness=1.5;discardStroke.Transparency=.35;discardStroke.ApplyStrokeMode=Enum.ApplyStrokeMode.Border;discardStroke.Parent=discard
 local discardArmed=0
-local function resetDiscard() discardArmed=0;discard.Size=UDim2.fromOffset(42,42);discard.Position=UDim2.fromOffset(102,96);discard.Text="🗑";discard.TextSize=22 end
+-- 58 canvas px on touch = 44 screen px at the phone side-card scale.
+local DISCARD=SIDE_TEXT>12 and 58 or 42
+local function resetDiscard() discardArmed=0;discard.Size=UDim2.fromOffset(DISCARD,DISCARD);discard.Position=UDim2.fromOffset(144-DISCARD,138-DISCARD);discard.Text="🗑";discard.TextSize=SIDE_TEXT>12 and 28 or 22 end
+resetDiscard()
 discard.Activated:Connect(function()
  if os.clock()-discardArmed>2.5 then
-  discardArmed=os.clock();discard.Position=UDim2.fromOffset(6,96);discard.Size=UDim2.fromOffset(138,42);discard.Text="🗑 Tap again to discard";discard.TextSize=13
+  discardArmed=os.clock();discard.Position=UDim2.fromOffset(6,138-DISCARD);discard.Size=UDim2.fromOffset(138,DISCARD);discard.Text="🗑 Tap again to discard";discard.TextSize=SIDE_TEXT>12 and 16 or 13
   local armedAt=discardArmed;task.delay(2.5,function() if discardArmed==armedAt then resetDiscard() end end)
   return
  end
@@ -235,7 +242,7 @@ local menuPanelStroke=Instance.new("UIStroke");menuPanelStroke.Color=C.white;men
 local menuPanelScale=Instance.new("UIScale");menuPanelScale.Name="MobileReadabilityScale";menuPanelScale.Parent=menuPanel
 local menuButtonScale=Instance.new("UIScale");menuButtonScale.Name="MobileReadabilityScale";menuButtonScale.Parent=menuButton
 local function menuItem(name,order)
- local b=Instance.new("TextButton");b.Name=name;b.LayoutOrder=order;b.Size=UDim2.fromOffset(MENU_ITEM_W,MENU_ITEM_H);b.BackgroundColor3=Color3.fromRGB(44,48,80);b.BorderSizePixel=0
+ local b=Instance.new("TextButton");b.Name=name;b.LayoutOrder=order;b.Size=UDim2.fromOffset(MENU_ITEM_W,MENU_ITEM_H);b.BackgroundColor3=Color3.fromRGB(58,62,96);b.BorderSizePixel=0
  b.TextColor3=C.white;b.TextSize=TOUCH and 24 or 16;b.Font=Enum.Font.BuilderSansBold;b.TextXAlignment=Enum.TextXAlignment.Left;b.AutoButtonColor=true;b.ZIndex=6;b.Parent=menuPanel;rounded(b,10)
  local pad=Instance.new("UIPadding");pad.PaddingLeft=UDim.new(0,TOUCH and 18 or 14);pad.Parent=b
  return b
@@ -335,6 +342,8 @@ local stockWidth=200
 local stockTitle=text(stockCard,"STOCK",8,4,100,24,18,C.mint);stockTitle.TextXAlignment=Enum.TextXAlignment.Left
 local stockReadyHead=text(stockCard,"READY",112,8,44,20,13,C.mint);stockReadyHead.Name="StockReadyHeader"
 local stockBackHead=text(stockCard,"STORED",153,8,44,20,13,C.muted);stockBackHead.Name="StockStoredHeader"
+-- The phone drawer renders at ~.9 effective; 14 px headers keep them at 12 px or more.
+if SIDE_TEXT>12 then stockReadyHead.TextSize=14;stockBackHead.TextSize=14 end
 local stockReadyHead2=text(stockCard,"READY",302,8,44,20,13,C.mint);stockReadyHead2.Name="StockReadyHeader2";stockReadyHead2.Visible=false
 local stockBackHead2=text(stockCard,"STORED",343,8,44,20,13,C.muted);stockBackHead2.Name="StockStoredHeader2";stockBackHead2.Visible=false
 local stockRows={}
@@ -780,7 +789,8 @@ Run.RenderStepped:Connect(function(dt)
  -- Landscape phones: enlarge the stock card toward ~.85 effective scale, capped so it stays on screen.
  if stockScale then
   local fitScale=(500-118)/math.max(stockCard.Size.Y.Offset,1)
-  stockScale.Scale=landscapeTouch and math.clamp(.72/sideScale,sideCardFactor,math.max(sideCardFactor,math.min(1.3,fitScale))) or sideCardFactor
+  -- ~.9 effective on landscape phones (13-14 px rows/headers then render at 12 px or more).
+  stockScale.Scale=landscapeTouch and math.clamp(.9/sideScale,sideCardFactor,math.max(sideCardFactor,math.min(1.6,fitScale))) or sideCardFactor
  end
  if game.UserInputService.TouchEnabled and not portrait then
   local f=math.clamp(.71/sideScale,1,1.35);taskCard.MobileLayoutScale.Scale=f
