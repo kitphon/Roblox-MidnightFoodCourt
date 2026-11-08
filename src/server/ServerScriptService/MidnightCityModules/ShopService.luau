@@ -35,7 +35,10 @@ local function eventLevel(shop)
  return math.clamp(level,1,Catalog.Get("EventScareMax",5))
 end
 local function eventInterval(shop)
- return math.max(Catalog.Get("EventIntervalMinimum",30),Catalog.Get("EventInterval")-(eventLevel(shop)-1)*Catalog.Get("EventIntervalLevelStep",4))
+ local level=eventLevel(shop)
+ -- Brand-new kitchens (Lv.1) get a longer calm gap so the first real shifts after training stay readable.
+ local bonus=level==1 and Catalog.Get("EventLevelOneBonus",15) or 0
+ return math.max(Catalog.Get("EventIntervalMinimum",30),Catalog.Get("EventInterval")-(level-1)*Catalog.Get("EventIntervalLevelStep",4))+bonus
 end
 local function nextDisturbance(shop)
  local pool=eventLevel(shop)>=2 and {"BLACKOUT","WHISPER","SHADOW"} or {"BLACKOUT","WHISPER"}
@@ -419,7 +422,8 @@ function Service.StartShift(player)
   local data=personal(member);Inventory.CancelCooking(member,shop)
   data.Held="";data.Cooking="";data.CookEnd=0
  end
- shop.EventLevel=eventLevel(shop);shop.NextEvent=os.clock()+eventInterval(shop);shop.ChefAt=os.clock();shop.WaiterAt=os.clock()
+ -- A short warm-up before the first interruption of each shift (on top of the normal calm gap).
+ shop.EventLevel=eventLevel(shop);shop.NextEvent=os.clock()+eventInterval(shop)+Catalog.Get("EventFirstDelay",30);shop.ChefAt=os.clock();shop.WaiterAt=os.clock()
  if shop.Customer then CustomerFlow.Clear(shop) end
  Experience.Tutorial(player,"Open")
  nextOrder(shop);cue(shop,"Start");Service.Sync(shop);return true,resume and "Shop reopened. Shift resumed." or "Shop is open."
@@ -1409,9 +1413,27 @@ function Service.Start()
      else
       s.Patience=math.clamp((s.Deadline-now)/orderSeconds(s),0,1)
       if s.CustomerStage=="Ordering" and now>=s.Deadline then Experience.Missed(s);strike(s);if s.Phase=="Playing" then nextOrder(s) end end
+      -- Watchdog: a visit must never hang until the shift ends (live report 2026-11-08: a party guest
+      -- never reached the counter, so no order, no patience timer). The guest is brought to the counter,
+      -- or the visit is reset and the next guest called. Normal walks finish well inside these limits.
+      if s.CustomerStage~=s.WatchStage then s.WatchStage=s.CustomerStage;s.WatchSince=now end
+      local stalled=now-(s.WatchSince or now)
+      local stage=s.CustomerStage
+      if s.Phase=="Playing" and ((stage=="Arriving" and stalled>=45) or (stage=="PartyWaiting" and stalled>=20)
+       or (stage=="Leaving" and stalled>=30) or (stage=="Ordering" and s.Order=="" and stalled>=10)) then
+       warn(string.format("Midnight shop %s: visit stalled at %s for %.0fs; recovering",tostring(s.Id),stage,stalled))
+       s.WatchSince=now
+       if not (stage=="Arriving" and CustomerFlow.ForceArrive(s)) then
+        s.DepartureSerial=(s.DepartureSerial or 0)+1;s.PartyRemaining=0
+        CustomerFlow.Clear(s);nextOrder(s)
+       end
+      end
       -- No interruptions during the whole guide (including the Upgrade Desk step) or in the final stretch,
       -- so an unbanished SHADOW cannot void the last held dish when the shift ends.
       local closingStretch=s.Ends-now<Catalog.Get("EventSeconds")+10
+      -- While the guide pauses interruptions, keep a full calm gap ahead, so finishing training
+      -- mid-shift never triggers an interruption straight away.
+      if s.Phase=="Playing" and Experience.TutorialActive(s) and s.Event=="" then s.NextEvent=math.max(s.NextEvent,now+eventInterval(s)) end
       if s.Phase=="Playing" and s.CustomerStage=="Ordering" and not Service.OrderUnavailable(s) and not Experience.TutorialActive(s) and not closingStretch and now>=s.NextEvent then
        s.EventLevel=eventLevel(s);s.Event=nextDisturbance(s)
        s.EventBegan=now;s.EventDeadline=now+Catalog.Get("EventSeconds");s.NextEvent=math.huge;cue(s,"Danger")

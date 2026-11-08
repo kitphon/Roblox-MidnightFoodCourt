@@ -1,5 +1,19 @@
 # Change history
 
+## 2026-11-08 — Customers can no longer freeze a shift
+- Live report (published build, Lv.3, Rush hour): the ORDER card showed `PARTY 2 OF 2` with no dish, and no guest ordered again until the shift ended.
+- Cause: in `CustomerFlow` every visit step (walk to the counter, a served party guest stepping aside, a guest leaving) ran as `if not walk(...) then return end`. If the walk was cancelled or the guest model disappeared, the visit never moved on. The order and its patience timer only start on arrival, so nothing timed out.
+- Fix: a cancelled walk still finishes the step. The guest steps up to the counter, a served party guest still lets the next one in, and a leaving guest is still handed back. A new watchdog in the shop loop recovers any visit stuck at `Arriving` for 45 s (guest brought to the counter, or the visit reset), `PartyWaiting` for 20 s, `Leaving` for 30 s, or `Ordering` with no dish for 10 s. It resets the visit and calls the next guest, and logs a `visit stalled` warning.
+
+## 2026-11-08 — Published to the TEST place
+- The user published the current build (HUD clean-up steps 1–4, UI-audit fixes, gentler interruptions) to Midnight Food Court [TEST] from Studio. Open Cloud confirms place updateTime 2026-11-08T13:23:23Z; the version number was not captured. Live-server checks are pending.
+
+## 2026-11-08 — Gentler interruptions for new kitchens
+- Lv.1 kitchens get +15 s of calm between interruptions (`EventLevelOneBonus`, default 15): 75 s instead of 60 s. Lv.2–5 gaps are unchanged (54/48/42/36 s, minimum 30).
+- Every shift starts with a 30 s warm-up before its first interruption (`EventFirstDelay`, default 30). A Lv.1 shift now opens with 105 s of calm (was 60 s).
+- While the training guide pauses interruptions, the next one stays a full calm gap away. Finishing training mid-shift (e.g. buying the first upgrade) no longer starts an interruption straight away.
+- Effect on an idle Lv.1 5-minute shift (events time out): 2 interruptions instead of 3, so at most 2 event strikes. Both new values are ConfigService-overridable (`Midnight_EventLevelOneBonus`, `Midnight_EventFirstDelay`).
+
 ## 2026-11-08 — Phone UI audit fixes after the HUD clean-up
 - The cooking minigame button keeps a 120×48 (124×52 in the gold zone) touch target on phones. A per-frame resize was resetting it to the desktop 108×36 after the touch layout ran, so on a phone it rendered 36 px tall.
 - Phone ORDER / CARRYING cards: dish name, guest badge and `READY` text use 16 canvas px on touch (about 12 px on screen instead of 9–10.6 px). The 🗑 discard button is 58 canvas px on touch (44×44 on screen, was 31×31); desktop keeps 42.

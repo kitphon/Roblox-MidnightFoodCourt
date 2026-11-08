@@ -2,7 +2,7 @@
 Prepared 2026-10-31 (Asia/Bangkok). Target: Midnight Food Court [TEST], PlaceId 120399989321685 / UniverseId 10772566896.
 
 ## Current state
-- Published to the TEST place: place version 202 on 2026-11-02. Studio reported `PublishSuccessful`, `Published new changes` and `Place published` for PlaceId 120399989321685.
+- Latest publish to the TEST place: 2026-11-08 (Open Cloud updateTime 13:23:23Z; version number not captured), after the HUD clean-up, UI-audit fixes and interruption pacing. Earlier: place version 202 on 2026-11-02. Studio reported `PublishSuccessful`, `Published new changes` and `Place published` for PlaceId 120399989321685.
 - Fresh live-server/real-phone/multiplayer/persistence validation after v202 remains pending.
 - Studio Edit DataModel matches `src/` (29 scripts synced, no SceneDirty). Build + exact round-trip pass. No QA scripts left in the place.
 

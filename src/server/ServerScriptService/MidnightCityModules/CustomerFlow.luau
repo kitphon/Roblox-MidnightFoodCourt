@@ -173,9 +173,16 @@ function Flow.Spawn(shop,food,onArrive)
   shop.Customer=m;shop.CustomerStage="Arriving";shop.CustomerName="Party Guest "..shop.PartyIndex
   m:SetAttribute("CustomerName",shop.CustomerName);m:SetAttribute("CustomerKind","Party")
   local stand,outward=frameAt(shop)
-  task.spawn(function()
-   if not walkOver(m,stand.Position+outward*3) or not walk(m,stand.Position) or shop.Customer~=m then return end
+  local function arrive()
+   if shop.Customer~=m or not m.Parent or shop.CustomerStage~="Arriving" then return false end
    m:PivotTo(stand);m:SetAttribute("Activity","Ordering");shop.CustomerStage="Ordering";icon(m,food);onArrive(m)
+   return true
+  end
+  shop.ArriveNow=arrive
+  task.spawn(function()
+   -- A walk that gets cancelled must never leave the visit hanging: the guest steps up to the counter anyway.
+   local _=walkOver(m,stand.Position+outward*3) and walk(m,stand.Position)
+   arrive()
   end)
   return m
  end
@@ -210,14 +217,24 @@ function Flow.Spawn(shop,food,onArrive)
    end
   end
  end
- task.spawn(function()
-  if not walkOver(m,stand.Position+outward*4) then return end
-  if not walk(m,stand.Position) then return end
-  if shop.Customer~=m then return end
+ local function arrive()
+  if shop.Customer~=m or not m.Parent or shop.CustomerStage~="Arriving" then return false end
   m:PivotTo(stand);m:SetAttribute("Activity","Ordering");shop.CustomerStage="Ordering";icon(m,food);onArrive(m)
   reserve(shop)
+  return true
+ end
+ shop.ArriveNow=arrive
+ task.spawn(function()
+  -- A cancelled walk still ends at the counter, so the order (and its patience timer) always starts.
+  local _=walkOver(m,stand.Position+outward*4) and walk(m,stand.Position)
+  arrive()
  end)
  return m
+end
+-- Watchdog hook (ShopService): bring a guest who never reached the counter straight to it.
+function Flow.ForceArrive(shop)
+ local arrive=shop.ArriveNow
+ return arrive~=nil and arrive()==true
 end
 -- Dine-in guests live outside shop.Customer so the next guest can order while they eat.
 function Flow.ClearDiners(shop)
@@ -392,10 +409,10 @@ function Flow.Depart(shop,food,onExit)
   shop.CustomerStage="PartyWaiting"
   local waitAt=stand.Position+outward*3.5-side*(member*2.8)
   task.spawn(function()
-   if not walk(m,stand.Position+outward*2) then return end
-   if not walk(m,waitAt) then return end
+   -- Even if the step aside is cancelled, the next party member is still called.
+   local _=walk(m,stand.Position+outward*2) and walk(m,waitAt)
    if shop.DepartureSerial~=ticket or shop.Customer~=m then return end
-   m:PivotTo(CFrame.lookAt(waitAt,stand.Position));m:SetAttribute("Activity","WaitingForParty")
+   if m.Parent then m:PivotTo(CFrame.lookAt(waitAt,stand.Position));m:SetAttribute("Activity","WaitingForParty") end
    shop.Customer=nil;shop.CustomerStage="Idle";shop.CustomerName=""
    onExit()
   end)
@@ -443,7 +460,8 @@ function Flow.Depart(shop,food,onExit)
  if not m then onExit();return end
  shop.CustomerStage="Leaving";m:SetAttribute("Activity","Leaving")
  task.spawn(function()
-  if not walk(m,stand.Position+outward*4) then return end
+  -- A cancelled walk still hands the guest back and calls the next one.
+  walk(m,stand.Position+outward*4)
   if shop.DepartureSerial~=ticket or shop.Customer~=m then return end
   -- The guest carries the meal off into their own evening; City keeps them from being recruited again soon.
   shop.Customer=nil;shop.CustomerStage="Idle";shop.CustomerName=""
