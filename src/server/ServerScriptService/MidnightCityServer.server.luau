@@ -14,7 +14,7 @@ require(RS.MidnightStyle.FoodFactory).RegisterAll(RS:WaitForChild("MidnightIcons
 Catalog.Start();Profiles.Start();Shops.Start();City.Start();Transit.Start();Style.Start(Shops);require(folder.ShopSaves).Start(Shops)
 require(folder.Courier).Start(Shops);require(folder.Leaderboards).Start(Shops)
 -- Separate buckets so menu refreshes never block gameplay commands (e.g. CookSkill timing).
-local lastSnapshot,lastCommand={},{}
+local lastSnapshot,lastCommand,skillWindow={},{},{}
 local function limited(bucket,player,interval)
  local now=os.clock()
  if now-(bucket[player] or 0)<interval then return true end
@@ -28,7 +28,14 @@ end
 network.Command.OnServerInvoke=function(player,action,id)
  if type(action)~="string" or #action>24 or (type(id)~="string" and type(id)~="number" and id~=nil) then return {Ok=false,Message="Invalid request"} end
  if type(id)=="string" and #id>80 then return {Ok=false,Message="Invalid item"} end
- if limited(lastCommand,player,.18) then return {Ok=false,Message="Please wait a moment"} end
+ if action=="CookSkill" then
+  -- Minigame inputs (POUR down/up, TOSS/FOLD taps) can legitimately arrive milliseconds apart,
+  -- so they skip the 0.18 s command gap; E.Skill has its own per-kind guards. Only a flood cap here.
+  local now=os.clock();local w=skillWindow[player]
+  if not w or now-w.Start>=1 then w={Start=now,Count=0};skillWindow[player]=w end
+  w.Count+=1
+  if w.Count>15 then return {Ok=false,Message="Please wait a moment"} end
+ elseif limited(lastCommand,player,.18) then return {Ok=false,Message="Please wait a moment"} end
  if action=="Topup" then
   local product=Catalog.Find(id)
   if not product or not product.ProductId then return {Ok=false,Message="Unknown product"} end
@@ -56,7 +63,7 @@ Marketplace.ProcessReceipt=function(info)
  return Enum.ProductPurchaseDecision.NotProcessedYet
 end
 Players.PlayerAdded:Connect(function(p) task.spawn(Shops.AddPlayer,p) end)
-Players.PlayerRemoving:Connect(function(p) lastSnapshot[p]=nil;lastCommand[p]=nil;Shops.RemovePlayer(p) end)
+Players.PlayerRemoving:Connect(function(p) lastSnapshot[p]=nil;lastCommand[p]=nil;skillWindow[p]=nil;Shops.RemovePlayer(p) end)
 for _,p in ipairs(Players:GetPlayers()) do task.spawn(Shops.AddPlayer,p) end
 print("Midnight City ready: 4 kitchens / 4 crew per kitchen / "..(Profiles.Sandbox and "Studio sandbox" or "persistent profiles"))
 -- Remind the developer which Robux items still have no ID (they show as "Coming soon" to players).

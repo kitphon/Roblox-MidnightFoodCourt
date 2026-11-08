@@ -1,5 +1,12 @@
 # Change history
 
+## 2026-11-09 — Quick POUR release no longer dropped
+- Minigame reports (`CookSkill`) skip the server's 0.18 s gap between commands, so a quick POUR release, or one that arrives close behind the press because of lag, is no longer refused with `Please wait a moment` and left pouring until overflow. Minigame reports have their own flood cap (15 per second), and other commands are no longer blocked by them. File: `MidnightCityServer.server.luau`.
+
+## 2026-11-08 — QA tester pass (test only)
+- Studio Play QA of a post-training shift: fail at 5 strikes, refund of the held dish, new shift, real F-hold POUR Perfect, mid-shift Lv. 2 unlock. No code change.
+- New findings recorded in TESTING: the shared 0.18 s command limiter can drop a quick POUR release (confirmed); close/reopen re-arms the interruption timer; a 20 s wait for the first guest; the top bar keeps the old timer/hearts after a failed shift.
+
 ## 2026-11-08 — Customers can no longer freeze a shift
 - Live report (published build, Lv.3, Rush hour): the ORDER card showed `PARTY 2 OF 2` with no dish, and no guest ordered again until the shift ended.
 - Cause: in `CustomerFlow` every visit step (walk to the counter, a served party guest stepping aside, a guest leaving) ran as `if not walk(...) then return end`. If the walk was cancelled or the guest model disappeared, the visit never moved on. The order and its patience timer only start on arrival, so nothing timed out.
