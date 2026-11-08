@@ -202,7 +202,7 @@ function E.Customer(shop,available)
  shop.CustomerRegularLevel=kind=="Regular" and regularLevel or 0
  shop.CustomerKind=kind;shop.CustomerPatienceFactor=kind=="Reviewer" and .8 or kind=="Regular" and (1.25+.05*(regularLevel-1)) or kind=="Party" and .9 or 1
  shop.CustomerBonus=kind=="Reviewer" and 1.5 or kind=="Regular" and (1.15+.05*(regularLevel-1)) or kind=="Party" and 1.1 or 1
- shop.CustomerTitle=kind=="Regular" and ("Riley • Friend Lv. "..regularLevel) or kind=="Reviewer" and "Food Reviewer" or kind=="Party" and ("Dinner Party "..shop.PartyIndex.."/"..shop.PartySize) or "Guest"
+ shop.CustomerTitle=kind=="Regular" and ("Riley • Friendship ♥"..regularLevel) or kind=="Reviewer" and "Food Reviewer" or kind=="Party" and ("Dinner Party "..shop.PartyIndex.."/"..shop.PartySize) or "Guest"
  shop.OrderStarted=workspace:GetServerTimeNow()
  return food
 end
@@ -220,8 +220,8 @@ function E.NewTimingTarget(previous)
  for _,v in choices do if not previous or math.abs(v-previous)>=.18 then table.insert(available,v) end end
  return available[math.random(1,#available)]
 end
-function E.TimingScore(phase,target)
- local distance=math.abs(phase-target)
+function E.TimingScore(phase,target,duration)
+ local distance=math.abs(phase-target)*Recipes.SkillLeniency("TAP",duration)
  local score=math.clamp(math.floor(100*(1-distance/math.max(target,1-target))+.5),0,100)
  local quality=distance<=.075 and "Perfect" or distance<=.22 and "Good" or distance<=.4 and "Fair" or "Poor"
  return quality,score
@@ -231,8 +231,10 @@ end
 -- Distances are scaled so each kind's Perfect window is a similar span of real time
 -- (the classic TAP sweep crosses the track twice, one-way kinds once).
 -- One-way kinds give a single pass (TAP gives two), so their windows are a little wider than strict time parity.
-E.SkillLeniency={SEAR=1.5,TOSS=1.5,FOLD=1.5,POUR=1.2}
-E.PourFillShare=.6 -- a full cup takes 60% of the cook time to pour
+-- Leniency, Perfect window, pour speed and the short-cook widening live in
+-- RecipeCatalog.SkillTuning so the client draws exactly what the server grades.
+E.PourFillShare=Recipes.SkillTuning.PourFillShare
+local function leniency(pd,kind) return Recipes.SkillLeniency(kind,pd.CookDuration) end
 local MISSED=.5
 local function grade(dist)
  local quality=dist<=.075 and "Perfect" or dist<=.22 and "Good" or dist<=.4 and "Fair" or "Poor"
@@ -280,7 +282,7 @@ local function finishMulti(player,pd)
 end
 local function pourFill(pd,now) return (now-pd.SkillHoldStart)/math.max(.1,pd.CookDuration*E.PourFillShare) end
 local function finishPour(player,pd,fill)
- local quality,score=grade(math.abs(math.min(fill,1.25)-pd.SkillTargets[1])*E.SkillLeniency.POUR)
+ local quality,score=grade(math.abs(math.min(fill,1.25)-pd.SkillTargets[1])*leniency(pd,"POUR"))
  return finishSkill(player,pd,quality,score)
 end
 -- Called by ShopService when the cook timer ends, before the untouched-dish fallback.
@@ -320,10 +322,10 @@ function E.Skill(player,report)
  local reported=tonumber(report)
  if reported and reported>=0 and reported<=1 and math.abs(reported-phase)<=.12 then phase=reported end
  if kind=="TAP" then
-  local quality,score=E.TimingScore(phase,pd.SkillTarget or .65)
+  local quality,score=E.TimingScore(phase,pd.SkillTarget or .65,pd.CookDuration)
   local ok,message=finishSkill(player,pd,quality,score);E.Service.Sync(shop);return ok,message
  elseif kind=="SEAR" then
-  local quality,score=grade(math.abs(phase-pd.SkillTargets[1])*E.SkillLeniency.SEAR)
+  local quality,score=grade(math.abs(phase-pd.SkillTargets[1])*leniency(pd,"SEAR"))
   local ok,message=finishSkill(player,pd,quality,score);E.Service.Sync(shop);return ok,message
  end
  -- TOSS / FOLD: several taps, at most one per 0.1 s. FOLD takes its marks in order;
@@ -337,7 +339,7 @@ function E.Skill(player,report)
   for i,t in pd.SkillTargets do if not pd.SkillHits[i] and math.abs(phase-t)<best then best=math.abs(phase-t);index=i end end
  end
  if not index or not pd.SkillTargets[index] then return false,"No cooking action available" end
- pd.SkillHits[index]=math.min(MISSED,math.abs(phase-pd.SkillTargets[index])*E.SkillLeniency[kind])
+ pd.SkillHits[index]=math.min(MISSED,math.abs(phase-pd.SkillTargets[index])*leniency(pd,kind))
  pd.SkillHitCount=(pd.SkillHitCount or 0)+1
  if pd.SkillHitCount>=#pd.SkillTargets then local ok,message=finishMulti(player,pd);E.Service.Sync(shop);return ok,message end
  local beatQuality=grade(pd.SkillHits[index])

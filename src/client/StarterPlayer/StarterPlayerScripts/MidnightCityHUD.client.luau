@@ -94,6 +94,8 @@ local function statColumn(index,caption)
  local x=14+(index-1)*156
  local column=Instance.new("Frame");column.Name="Stat"..caption;column.Position=UDim2.fromOffset(x,6);column.Size=UDim2.fromOffset(150,48);column.BackgroundTransparency=1;column.Parent=stats
  local hint=text(column,caption,0,32,150,15,12,C.muted);hint.Name="Caption"
+ -- Phones render this card at ~.6: keep the TIME LEFT / CASH / LIVES captions at 12 px or more.
+ if game:GetService("UserInputService").TouchEnabled then hint.Position=UDim2.fromOffset(0,31);hint.Size=UDim2.fromOffset(150,17);hint.TextSize=16 end
  if index>1 then local line=Instance.new("Frame");line.Name="Divider";line.Position=UDim2.fromOffset(x-4,12);line.Size=UDim2.fromOffset(1,36);line.BackgroundColor3=C.white;line.BackgroundTransparency=.85;line.BorderSizePixel=0;line.Parent=stats end
  return column
 end
@@ -186,6 +188,8 @@ end)
 local toast=text(canvas,"",300,330,360,65,38,C.gold);toast.TextTransparency=1
 local muted=false
 local mute=Instance.new("TextButton");mute.Position=UDim2.fromOffset(840,20);mute.Size=UDim2.fromOffset(100,42);mute.BackgroundColor3=C.bg;mute.Text="♫ ON";mute.TextColor3=C.gold;mute.TextSize=17;mute.Font=Enum.Font.BuilderSansBold;mute.Parent=canvas;rounded(mute,12)
+-- The phone canvas renders at ~.6, so give the music toggle a 44 px-tall touch target there.
+if game:GetService("UserInputService").TouchEnabled then mute.Size=UDim2.fromOffset(120,74);mute.TextSize=26 end
 local sounds={}
 -- Base volume per sound; the mute button restores these. All sources live in SoundService as MK_<name>.
 local baseVolume={Music=.17,Sizzle=.42,Ding=.4,Cash=.45,Blackout=.5,Static=.45,Shadow=.5,DoorBell=.35,LevelUp=.5,Rain=.35,CityNight=.18,Pour=.45}
@@ -404,7 +408,7 @@ local function update()
    if front==0 then emptyRows+=1 elseif front<=1 then lowRows+=1 end
   elseif showLocked then
    shownLocked=true
-   row.Dish.Text="🔒 "..recipe.Name.."  •  Lv."..tostring(recipe.UnlockLevel or "?");row.Dish.TextColor3=C.muted
+   row.Dish.Text="🔒 "..recipe.Name.."  •  Lv. "..tostring(recipe.UnlockLevel or "?");row.Dish.TextColor3=C.muted
    row.Count.Text="";row.Back.Text="";row.Frame.BackgroundTransparency=1
    row.Dish.Size=UDim2.fromOffset(stockWidth-14,30)
   end
@@ -436,7 +440,7 @@ local function update()
 
  local kind=state:GetAttribute("CustomerKind") or "Guest"
  local bonus=state:GetAttribute("CustomerBonusPct") or 0
- local customerType=kind=="Reviewer" and "REVIEWER" or kind=="Party" and ("PARTY "..tostring(state:GetAttribute("PartyIndex") or 1).." OF "..tostring(state:GetAttribute("PartySize") or 1)) or kind=="Regular" and ("RILEY Lv."..tostring(state:GetAttribute("RegularLevel") or 1)) or "GUEST"
+ local customerType=kind=="Reviewer" and "REVIEWER" or kind=="Party" and ("PARTY "..tostring(state:GetAttribute("PartyIndex") or 1).." OF "..tostring(state:GetAttribute("PartySize") or 1)) or kind=="Regular" and ("RILEY ♥"..tostring(state:GetAttribute("RegularLevel") or 1)) or "GUEST"
  customerBadge.Text=customerType..(bonus>0 and (" • +"..bonus.."%") or "")
  local bundle=state:GetAttribute("BundleItems") or ""
  local items=string.split(bundle,"|");local isSet=bundle~="" and phase=="Playing"
@@ -488,7 +492,7 @@ local function update()
   -- Each disturbance has its own sound; the radio static loops until it is silenced.
   if sounds.Static then sounds.Static.Looped=e=="WHISPER";if e~="WHISPER" then sounds.Static:Stop() end end
   local danger=state:GetAttribute("EventLevel") or 1
-  eventText.Text=(eventLabels[e] or "")..(e~="" and ("\nTHREAT Lv."..danger) or "")
+  eventText.Text=(eventLabels[e] or "")..(e~="" and ("\nDANGER "..danger) or "")
   if e=="BLACKOUT" then play("Blackout",.92+danger*.035) elseif e=="WHISPER" then play("Static",.9+danger*.045) elseif e=="SHADOW" then play("Shadow",.88+danger*.05) end
  end
  local t=state:GetAttribute("Time") or 0

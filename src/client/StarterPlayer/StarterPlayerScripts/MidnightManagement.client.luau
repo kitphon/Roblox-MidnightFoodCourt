@@ -11,7 +11,8 @@ local tileWidth=364
 local isCompact=false
 -- Phone landscape: short two-column cards so several fit on screen at once.
 local isPhone=false
-local PHONE_TILE,PHONE_BUTTON_Y,PHONE_BUTTON_H=152,106,38
+-- Phone card buttons are 44 px tall, the minimum comfortable touch target.
+local PHONE_TILE,PHONE_BUTTON_Y,PHONE_BUTTON_H=154,104,44
 local function phoneView()
  local size=workspace.CurrentCamera.ViewportSize
  return UIS.TouchEnabled and size.X>size.Y and size.Y<600
@@ -29,6 +30,27 @@ local function fit(a,maxSize,minSize)
  limit.MaxTextSize=maxSize;limit.MinTextSize=minSize or 9;limit.Parent=a
  return a
 end
+-- Button hierarchy (one look per role across the Kitchen, Upgrade and Mall windows):
+--  primary   mint fill, dark text   - the main thing to do on a card
+--  secondary indigo fill, white text - navigation, toggles, optional extras
+--  warning   dark fill, gold outline - interrupts the shift, overwrites or removes something
+-- Callers can still pass an explicit colour (close buttons, tabs); otherwise the label decides.
+C.secondary=Color3.fromRGB(58,62,96)
+local BUTTON_ROLE={
+ ["Find a crew"]="secondary",["Visit"]="secondary",["Save / Load design"]="secondary",["Back to overview"]="secondary",
+ ["Go to city spawn"]="secondary",["City spawn"]="secondary",["View quests"]="secondary",["Auto-load: ON"]="secondary",["Auto-load: OFF"]="secondary",
+ ["Load saved design"]="secondary",["Test unlock (Studio)"]="secondary",["Restore theme menu"]="secondary",["Remove special"]="secondary",
+ ["Replay training"]="secondary",["Restart training"]="secondary",["Toggle crew lock"]="secondary",["Unequip"]="secondary",
+ ["Cancel delivery"]="warning",["Kick"]="warning",["Leave kitchen"]="warning",["Overwrite saved design"]="warning",
+ ["Confirm overwrite"]="warning",["Confirm load design"]="warning",["Close shop"]="warning",["Tap again to close"]="warning",
+}
+local function applyButtonRole(a,role)
+ if role=="secondary" then a.BackgroundColor3=C.secondary;a.TextColor3=C.white
+ elseif role=="warning" then
+  a.BackgroundColor3=C.panel;a.TextColor3=C.white
+  local edge=a:FindFirstChild("RoleEdge") or Instance.new("UIStroke");edge.Name="RoleEdge";edge.Color=C.gold;edge.Thickness=1.5;edge.ApplyStrokeMode=Enum.ApplyStrokeMode.Border;edge.Parent=a
+ end
+end
 local function button(parent,str,x,y,w,h,fn,color)
  if parent:GetAttribute("ManagementTile") then
   local rowY,rowH=isPhone and PHONE_BUTTON_Y or isCompact and 150 or 144,isPhone and PHONE_BUTTON_H or isCompact and 56 or h
@@ -36,6 +58,7 @@ local function button(parent,str,x,y,w,h,fn,color)
   if w==76 then local i=math.floor((x-10)/82);w=math.floor((tileWidth-40)/3);x=12+i*(w+8);y=rowY;h=isPhone and rowH or isCompact and 52 or h end
  end
  local a=Instance.new("TextButton");a.Position=UDim2.fromOffset(x,y);a.Size=UDim2.fromOffset(w,h);a.BorderSizePixel=0;a.BackgroundColor3=color or C.mint;a.TextColor3=C.bg;a.Text=str;a.Font=Enum.Font.BuilderSansBold;a.TextSize=14;a.AutoButtonColor=false;a.Parent=parent;corner(a)
+ local role=BUTTON_ROLE[str];if role and color~=C.panel then applyButtonRole(a,role) end
  local base=a.BackgroundColor3
  a:SetAttribute("RestColor",base)
  local function restColor() return a:GetAttribute("RestColor") or base end
@@ -47,13 +70,14 @@ local function button(parent,str,x,y,w,h,fn,color)
 end
 local function disabled(b,reason)
  b.Active=false;b.Selectable=false;b.BackgroundColor3=C.disabled;b.TextColor3=C.muted
+ local edge=b:FindFirstChild("RoleEdge");if edge then edge:Destroy() end
  if reason then b.Text=reason end
 end
 local openButton=button(gui,"KITCHEN  [M]",16,0,158,46,function() end)
 openButton.AnchorPoint=Vector2.new(0,1);openButton.Position=UDim2.new(0,16,1,-24)
 openButton.Name="KitchenButton"
 -- Touch screens have no M key; MidnightGameplay also moves this button off the left-side thumbstick zone.
-if UIS.TouchEnabled then openButton.Text="KITCHEN";openButton.Size=UDim2.fromOffset(124,40) end
+if UIS.TouchEnabled then openButton.Text="KITCHEN";openButton.Size=UDim2.fromOffset(124,44) end
 local dim=Instance.new("TextButton");dim.Name="ManagementBackdrop";dim.Size=UDim2.fromScale(1,1);dim.BackgroundColor3=Color3.new();dim.BackgroundTransparency=.25;dim.Text="";dim.AutoButtonColor=false;dim.Active=true;dim.Visible=false;dim.Parent=gui
 local panel=Instance.new("Frame");panel.Name="KitchenPanel";panel.Active=true;panel.AnchorPoint=Vector2.new(.5,.5);panel.Position=UDim2.fromScale(.5,.5);panel.Size=UDim2.fromOffset(980,650);panel.BackgroundColor3=C.bg;panel.BorderSizePixel=0;panel.Visible=false;panel.Parent=gui;corner(panel);outline(panel)
 local scale=Instance.new("UIScale");scale.Parent=panel
@@ -239,7 +263,7 @@ local function friendsTile(showBrowse)
  local mine;for _,shop in ipairs(snapshot.Shops or {}) do if shop.Id==snapshot.ShopId then mine=shop end end
  local open=0;for _,shop in ipairs(snapshot.Shops or {}) do if shop.Owner~="" and shop.Id~=snapshot.ShopId and not shop.Locked and shop.Count<4 then open+=1 end end
  local f=tile("Play with friends",(mine and ("Your crew: "..mine.Count.."/4. ") or "")..
-  "Up to 4 players run one kitchen and everyone earns Style Coins. "..(open>0 and (open.." kitchen(s) are hiring now.") or "Invite a friend to join you."),"♙",C.mint)
+  "Up to 4 players run one kitchen and everyone earns Style Coins. "..(open>0 and (open..(open==1 and " kitchen is" or " kitchens are").." hiring now.") or "Invite a friend to join you."),"♙",C.mint)
  f.Name="PlayWithFriends"
  local function invite()
   task.spawn(function()
@@ -252,7 +276,7 @@ local function friendsTile(showBrowse)
  local half=(tileWidth-36)/2
  local rowY,rowH=isPhone and PHONE_BUTTON_Y or isCompact and 150 or 144,isPhone and PHONE_BUTTON_H or isCompact and 56 or 34
  local b=button(f,"Invite friends",12,rowY,half,rowH,invite);b.Name="InviteFriends"
- local crews=button(f,"Find a crew",24+half,rowY,half,rowH,function() selectTab("Co-op") end,C.gold);crews.Name="FindCrew"
+ local crews=button(f,"Find a crew",24+half,rowY,half,rowH,function() selectTab("Co-op") end);crews.Name="FindCrew"
  return f
 end
 renderMall=function()
@@ -506,8 +530,7 @@ render=function()
    end
    confirmCloseUntil=0
    command(inShop and "ToggleShop" or "Home")
-  end,closing and C.panel or nil)
-  if closing and snapshot.Owner then b.TextColor3=C.white;local edge=Instance.new("UIStroke");edge.Color=C.gold;edge.Thickness=1.5;edge.ApplyStrokeMode=Enum.ApplyStrokeMode.Border;edge.Parent=b end
+  end)
   if inShop and not snapshot.Owner then disabled(b,"Only the owner can open / close") end
   friendsTile(true)
   if not inShop then
@@ -516,7 +539,7 @@ render=function()
   end
   local empty=0;local low=0
   if supplies then for _,food in ipairs(supplies.Foods) do if food.Unlocked then local n=supplies.Front[food.Id] or 0;if n==0 then empty+=1 elseif n<=2 then low+=1 end end end end
-  local f2=tile("Check your supplies",(not inShop and "Join a kitchen to view ingredients." or empty>0 and (empty.." ingredient type(s) empty. Refill before cooking.") or low>0 and (low.." ingredient type(s) running low.") or "All cooking stations have ingredients.")..(inShop and " Need more? Take the BUS to the MALL." or ""),"FoodNoodles",empty>0 and C.gold or C.mint)
+  local f2=tile("Check your supplies",(not inShop and "Join a kitchen to view ingredients." or empty>0 and (empty..(empty==1 and " dish is" or " dishes are").." out of ingredients. Refill before cooking.") or low>0 and (low..(low==1 and " dish is" or " dishes are").." running low.") or "All cooking stations have ingredients.")..(inShop and " Need more? Take the BUS to the MALL." or ""),"FoodNoodles",empty>0 and C.gold or C.mint)
   if inShop and supplies then
    local parts={};for _,food in ipairs(supplies.Foods) do if food.Unlocked then table.insert(parts,food.Name..": "..tostring(supplies.Front[food.Id] or 0).." ready, "..tostring(supplies.Back[food.Id] or 0).." in back") end end
    local levels=label(f2,table.concat(parts,"  •  "),12,isPhone and 100 or 138,tileWidth-24,isPhone and 44 or 42,12,C.white)
@@ -525,7 +548,7 @@ render=function()
   local myShop=tile("My shop","Save or load your favorite shop design. Your money and progress stay current.","Save",C.gold)
   button(myShop,"Save / Load design",12,130,234,34,function() showMyShop=true;content.CanvasPosition=Vector2.zero;render() end)
   local ready=questsReady(snapshot.Quests)
-  local f5=tile("Daily quests",ready>0 and (ready.." reward(s) ready to claim!") or ("Login streak day "..tostring(snapshot.Quests and snapshot.Quests.Streak or 1).."/7. Check today's goals."),"✓",ready>0 and C.gold or C.mint)
+  local f5=tile("Daily quests",ready>0 and (ready..(ready==1 and " reward" or " rewards").." ready to claim!") or ("Login streak day "..tostring(snapshot.Quests and snapshot.Quests.Streak or 1).."/7. Check today's goals."),"✓",ready>0 and C.gold or C.mint)
   button(f5,ready>0 and "Claim rewards" or "View quests",12,130,234,34,function() selectTab("Quests") end)
   if not inShop then courierTile() end
   end
@@ -560,7 +583,7 @@ render=function()
    tile("Popularity "..tostring(j.Popularity or 0).."/100","Based on food reviews. Up to +10% meal value; a strong review starts a 60-second rush with faster arrivals and more parties.","✦",C.gold)
    local friendLevel=j.RegularLevel or 1;local count=j.RegularServed or 0
    local nextFriend=({3,8,15,15})[friendLevel]
-   tile("Riley • Friend Lv. "..friendLevel,count.." meals served • "..(friendLevel>=4 and "MAX FRIENDSHIP" or "Next level at "..nextFriend).." • Regular bonus +"..(15+(friendLevel-1)*5).."%","♙",C.mint)
+   tile("Riley • Friendship ♥"..friendLevel,count.." meals served • "..(friendLevel>=4 and "MAX FRIENDSHIP" or "Next level at "..nextFriend).." • Regular bonus +"..(15+(friendLevel-1)*5).."%","♙",C.mint)
    if j.LastReview then tile("Last review • "..j.LastReview.Stars.."/5",j.LastReview.Reason,"✦",C.gold) end
    for i,id in (j.Menu or j.Foods) do
     local recipe=Recipes.Get(id)
@@ -684,7 +707,7 @@ elseif currentTab=="Travel" then
    local half=(tileWidth-36)/2
    local rowY,rowH=isPhone and PHONE_BUTTON_Y or isCompact and 150 or 144,isPhone and PHONE_BUTTON_H or isCompact and 56 or 34
    joinButton.Size=UDim2.fromOffset(half,rowH);joinButton.Position=UDim2.fromOffset(12,rowY)
-   local visit=button(f,"Visit",24+half,rowY,half,rowH,function() command("StyleVisit",shop.Id) end,C.gold)
+   local visit=button(f,"Visit",24+half,rowY,half,rowH,function() command("StyleVisit",shop.Id) end)
    if shop.Owner=="" then disabled(visit,"Vacant") end
    if current then disabled(joinButton,"Your kitchen") elseif shop.Owner=="" then disabled(joinButton,"No owner yet") elseif shop.Locked then disabled(joinButton,"Private crew") elseif shop.Count>=4 then disabled(joinButton,"Crew is full") end
   end
@@ -787,8 +810,8 @@ resize=function()
   nav.Position=UDim2.fromOffset(10,60);nav.Size=UDim2.fromOffset(118,height-66)
   nav.AutomaticCanvasSize=Enum.AutomaticSize.Y;nav.ScrollingDirection=Enum.ScrollingDirection.Y;navLayout.FillDirection=Enum.FillDirection.Vertical
   navLayout.Padding=UDim.new(0,5)
-  for _,b in pairs(tabs) do b.Size=UDim2.fromOffset(108,40);b.NavigationIcon.Visible=false
-   b.NavigationLabel.Position=UDim2.fromOffset(10,0);b.NavigationLabel.Size=UDim2.fromOffset(96,40)
+  for _,b in pairs(tabs) do b.Size=UDim2.fromOffset(108,44);b.NavigationIcon.Visible=false
+   b.NavigationLabel.Position=UDim2.fromOffset(10,0);b.NavigationLabel.Size=UDim2.fromOffset(96,44)
   end
   local available=width-148
   local columns=available>=420 and 2 or 1

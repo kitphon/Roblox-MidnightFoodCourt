@@ -239,7 +239,7 @@ function Inventory.Deliver(player,shop,food)
   local stock=ensure(d);local key=tostring(player.UserId);local bag=stock.Transit[key]
   if not bag or bag.Mode~="Delivery" then return false,"No delivery crates" end
   -- Any shelf accepts the whole mall order; every kit goes to its own backroom pool.
-  storeBag(stock,bag);stock.Transit[key]=nil;return true,"Delivery stored in the backroom ("..(bag.Crates or 1).." crate(s))"
+  storeBag(stock,bag);stock.Transit[key]=nil;return true,"Delivery stored in the backroom ("..(bag.Crates or 1)..((bag.Crates or 1)==1 and " crate)" or " crates)")
  end)
  -- First stored mall delivery completes the one-time restock lesson for this player.
  local own=Profiles.Get(player);if ok and own and not own.RestockTaught then Profiles.Mutate(player,function(d) d.RestockTaught=true;return true end) end
@@ -272,7 +272,7 @@ function Inventory.Buy(player,shop,id)
   if not bag then bag={Food=food,Quantity=0,Mode="Delivery",Crates=0,Items={}};stock.Transit[key]=bag end
   bag.Items=table.clone(bagItems(bag));bag.Items[food]=(bag.Items[food] or 0)+quantity*count
   bag.Crates=carried+count;bag.Quantity+=quantity*count
-  return true,"Purchased "..count.." "..(recipe and recipe.Name or f.Name).." crate(s). Carrying "..bag.Crates.."/"..limit.."."
+  return true,"Purchased "..count.." "..(recipe and recipe.Name or f.Name)..(count==1 and " crate. Carrying " or " crates. Carrying ")..bag.Crates.."/"..limit.."."
  end)
  Inventory.Service.Sync(shop);if ok then RS.MidnightFeedback:FireClient(player,"Ready") end;return ok,msg
 end

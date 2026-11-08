@@ -83,3 +83,6 @@ No passwords, Roblox cookies or API keys are required in source. Do not commit c
 - Experience access, marketplace product definitions, cloud data, moderation and hosted asset permissions remain Roblox-side configuration.
 
 References: [Roblox external tools](https://create.roblox.com/docs/projects/external-tools), [Rojo project format](https://rojo.space/docs/v7/project-format/), [SerializationService](https://create.roblox.com/docs/reference/engine/classes/SerializationService).
+
+## UI consistency audit
+`tools/ui_audit/ui_audit.luau` (run in Studio Play on the Client) and `tools/ui_audit/compare_ui_audit.py` check desktop and phone screens for clipping, small text, touch targets, fonts, button roles, overlaps and notch/thumbstick conflicts. Neither file is part of the game build. After UI changes, run it on desktop and in the landscape phone emulator; see TESTING.md "UI consistency audit".

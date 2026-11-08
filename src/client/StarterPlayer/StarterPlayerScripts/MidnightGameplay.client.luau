@@ -17,6 +17,33 @@ local function lockCharacterMovement(char)
 end
 if player.Character then task.spawn(lockCharacterMovement,player.Character) end
 player.CharacterAdded:Connect(lockCharacterMovement)
+-- Inside the kitchens the default occlusion camera stops exactly on a wall's surface,
+-- so wall-mounted decor (tiled backsplash, shelves; not queryable on purpose) ends up
+-- behind the near plane and the bottom of the screen turns into a flat white band.
+-- After the default camera runs, keep a small gap in front of shop walls.
+local CAMERA_WALL_GAP=.9
+local cameraRay=RaycastParams.new();cameraRay.FilterType=Enum.RaycastFilterType.Include
+Run:BindToRenderStep("MidnightCameraWallGap",Enum.RenderPriority.Camera.Value+1,function()
+ local cam=workspace.CurrentCamera;local shops=workspace:FindFirstChild("MidnightShops")
+ if not cam or not shops or cam.CameraType~=Enum.CameraType.Custom then return end
+ local focus=cam.Focus.Position;local offset=cam.CFrame.Position-focus;local dist=offset.Magnitude
+ if dist<1 then return end -- first person
+ cameraRay.FilterDescendantsInstances={shops}
+ local dir=offset.Unit;local from=focus;local travelled=0
+ for _=1,4 do
+  local hit=workspace:Raycast(from,dir*(dist+CAMERA_WALL_GAP-travelled),cameraRay)
+  if not hit then return end
+  local part=hit.Instance;local model=part:FindFirstAncestorOfClass("Model")
+  -- see-through or people (guests, staff): look past them, as the default camera does
+  if part.Transparency>.6 or (model and model:FindFirstChildOfClass("Humanoid")) then
+   travelled+=(hit.Position-from).Magnitude+.05;from=hit.Position+dir*.05
+  else
+   local allowed=math.max(.5,travelled+(hit.Position-from).Magnitude-CAMERA_WALL_GAP)
+   if allowed<dist then cam.CFrame=cam.CFrame-dir*(dist-allowed) end
+   return
+  end
+ end
+end)
 local state=player:WaitForChild("MidnightState")
 local Recipes=require(RS.MidnightStyle.RecipeCatalog)
 local network=RS.MidnightNetwork
@@ -54,6 +81,11 @@ levelText.TextXAlignment=Enum.TextXAlignment.Left
 -- Spell out what the counter means ("6 more orders to Lv. 2") instead of a bare "0 / 6".
 local progressText=text(rankCard,"Orders","6 more orders to Lv. 2  ›",120,0,342,18,14,C.mint)
 progressText.TextXAlignment=Enum.TextXAlignment.Right
+-- Phones render the top card at ~.6; larger rank text keeps it at 12 px or more there.
+if UIS.TouchEnabled then
+ levelText.Size=UDim2.fromOffset(120,26);levelText.TextSize=20
+ progressText.Size=UDim2.fromOffset(342,26);progressText.TextSize=19
+end
 local progressBack=Instance.new("Frame");progressBack.Name="ProgressTrack";progressBack.Position=UDim2.fromOffset(0,21);progressBack.Size=UDim2.fromOffset(462,6);progressBack.BackgroundColor3=Color3.fromRGB(58,62,96);progressBack.BorderSizePixel=0;progressBack.Parent=rankCard;corner(progressBack)
 local progressFill=Instance.new("Frame");progressFill.Name="ProgressFill";progressFill.Size=UDim2.fromScale(0,1);progressFill.BackgroundColor3=C.mint;progressFill.BorderSizePixel=0;progressFill.Parent=progressBack;corner(progressFill)
 local rankOpen=Instance.new("TextButton");rankOpen.Name="OpenJourney";rankOpen.Size=UDim2.fromScale(1,1);rankOpen.BackgroundTransparency=1;rankOpen.Text="";rankOpen.Parent=rankCard
@@ -139,6 +171,17 @@ skipButton=button(guide,"SkipTraining","Skip",150,90,96,28,function()
  task.delay(3,function() if skipArmed==now then skipArmed=0;skipButton.Text="Skip" end end)
 end)
 skipButton.BackgroundColor3=Color3.fromRGB(58,62,96);skipButton.TextColor3=C.white
+-- Touch: the guide renders at ~.7, so it gets a taller bottom row for a 44 px Skip target
+-- and a larger step title (both measured by tools/ui_audit).
+if UIS.TouchEnabled then
+ guide.Size=UDim2.fromOffset(258,190)
+ skipButton.Position=UDim2.fromOffset(118,124);skipButton.Size=UDim2.fromOffset(130,62);skipButton.TextSize=20
+ -- The step title may take two lines at phone size instead of shrinking or clipping.
+ guideTitle.Size=UDim2.fromOffset(240,44);guideTitle.TextSize=17;guideTitle.TextWrapped=true
+ guideTitle.TextYAlignment=Enum.TextYAlignment.Top
+ guideText.Position=UDim2.fromOffset(10,50);guideText.Size=UDim2.fromOffset(238,70)
+ guideFit.MaxTextSize=18;guideFit.MinTextSize=13
+end
 local steps={
  {"STEP 1 OF 5 • OPEN YOUR SHOP","Walk to the golden bell and open your shop.","StartShift"},
  {"STEP 2 OF 5 • COOK AN ORDER","Follow the dish icon to its cooking station and interact.",""},
@@ -234,7 +277,7 @@ RS.MidnightFeedback.OnClientEvent:Connect(function(cue,score)
   local label=score.Kind=="Reviewer" and "Reviewer" or score.Kind=="Regular" and "Regular" or score.Kind=="Party" and "Party" or "Customer"
   local grade=string.upper(score.Quality or "Normal")..(tonumber(score.Score) and (" "..tostring(score.Score).."/100") or "")
   saleParts.Text=grade.."  •  Food $"..score.FoodValue..((tonumber(score.Bonus) or 0)>0 and (" + "..label.." bonus $"..score.Bonus) or "")
-  saleTotal.Text="TOTAL +$"..score.Total..((score.Combo or 0)>=2 and (" • COMBO ×"..score.Combo) or (score.ComboLost or 0)>=2 and (" • COMBO ×"..score.ComboLost.." LOST") or "")..(score.FriendLevel and (" • RILEY Lv."..score.FriendLevel) or "");saleUntil=workspace:GetServerTimeNow()+4
+  saleTotal.Text="TOTAL +$"..score.Total..((score.Combo or 0)>=2 and (" • COMBO ×"..score.Combo) or (score.ComboLost or 0)>=2 and (" • COMBO ×"..score.ComboLost.." LOST") or "")..(score.FriendLevel and (" • RILEY ♥"..score.FriendLevel) or "");saleUntil=workspace:GetServerTimeNow()+4
  elseif cue=="ReviewResult" and type(score)=="table" then
   reviewTitle.Text=string.rep("★",score.Stars)..string.rep("☆",5-score.Stars).."  "..score.Stars.."/5"
   reviewReason.Text=score.Reason
@@ -314,8 +357,9 @@ Run.RenderStepped:Connect(function()
     -- management button occupies that lane only while the card is empty, avoiding a
     -- second stack beside the jump control when the larger readable card is visible.
     kitchenButton.Visible=not (carrying and carrying.Visible)
-    kitchenButton.Position=UDim2.fromOffset(carryingX,carryingY+math.min(64,math.max(0,(carryingHeight-40)/2)))
-    kitchenButton.Size=UDim2.fromOffset(carryingWidth,40)
+    -- 44 px is the minimum comfortable touch target (UI audit touch-target rule).
+    kitchenButton.Position=UDim2.fromOffset(carryingX,carryingY+math.min(64,math.max(0,(carryingHeight-44)/2)))
+    kitchenButton.Size=UDim2.fromOffset(carryingWidth,44)
   end
   -- Landscape: the guide and the bottom timing card share the bottom edge, so start the card
   -- beside the guide while both show. Both live in this ScreenGui, so AbsolutePosition agrees.
@@ -378,14 +422,15 @@ Run.RenderStepped:Connect(function()
   if #targets==0 then targets={state:GetAttribute("SkillTarget") or .65} end
   local hitMask=state:GetAttribute("SkillHitMask") or ""
   local done=state:GetAttribute("SkillHit")==true
-  -- Perfect half-window on the track for each kind (mirrors server E.SkillLeniency).
-  local half=kind=="TAP" and .075 or kind=="POUR" and .0625 or .05
+  -- Perfect half-window on the track: the same shared tuning the server grades with,
+  -- widened for short cooks (RecipeCatalog.SkillScale).
+  local half=Recipes.SkillPerfectHalf(kind,duration)
   -- TAP: one out-and-back sweep gives time to read the target instead of losing the only
   -- attempt while the card appears. SEAR/FOLD/TOSS sweep once, left to right.
   local fraction=kind=="TAP" and 1-math.abs(1-2*progress) or progress
   visibleCookingPhase=fraction
   if not done and (state:GetAttribute("SkillHoldStart") or 0)<=0 and not pourHolding then visiblePourFill=0 end
-  if pourHolding then visiblePourFill=math.min(1.25,(now-pourHoldStart)/math.max(.1,duration*.6)) end
+  if pourHolding then visiblePourFill=math.min(1.25,(now-pourHoldStart)/math.max(.1,duration*Recipes.SkillTuning.PourFillShare)) end
   if kind~="POUR" or done then pourHolding=false end
   local markerOn=kind=="TAP" or kind=="SEAR" or kind=="FOLD"
   marker.Visible=markerOn;marker.Position=UDim2.fromScale(fraction,0)

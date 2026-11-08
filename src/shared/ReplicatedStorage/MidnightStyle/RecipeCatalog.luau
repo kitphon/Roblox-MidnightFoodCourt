@@ -75,6 +75,25 @@ R.MinigameByShape={Noodles="TOSS",Soup="TOSS",Salad="TOSS",
  Rice="SEAR",Burger="SEAR",Chicken="SEAR",HotDog="SEAR",Roast="SEAR",Taco="SEAR",
  Cup="POUR",Mug="POUR",Soda="POUR",
  Dumplings="FOLD",Sushi="FOLD",Croissant="FOLD",Sandwich="FOLD",Cookies="FOLD",Pizza="FOLD"}
+-- Shared minigame tuning used by both the server grader and the client display.
+-- Perfect is a distance of PerfectWindow / Leniency[kind] along the track. Short cooks
+-- (Kitchen upgrades, Chef role, Rush Line) would shrink that window to a few dozen ms,
+-- so below MinSeconds every window widens by MinSeconds / duration (capped at MaxScale):
+-- the dish still cooks fast, but the timing stays humanly playable.
+R.SkillTuning={PerfectWindow=.075,MinSeconds=1.6,MaxScale=2.5,PourFillShare=.6,
+ Leniency={TAP=1,SEAR=1.5,TOSS=1.5,FOLD=1.5,POUR=1.2}}
+function R.SkillScale(duration)
+ local t=R.SkillTuning
+ return math.clamp(t.MinSeconds/math.max(.1,tonumber(duration) or t.MinSeconds),1,t.MaxScale)
+end
+-- Effective distance multiplier for grading (smaller = more forgiving).
+function R.SkillLeniency(kind,duration)
+ return (R.SkillTuning.Leniency[kind] or 1)/R.SkillScale(duration)
+end
+-- Perfect half-window on the track, as drawn by the client.
+function R.SkillPerfectHalf(kind,duration)
+ return R.SkillTuning.PerfectWindow/R.SkillLeniency(kind,duration)
+end
 function R.Minigame(id)
  local recipe=R.ById[id]
  return recipe and (recipe.Minigame or R.MinigameByShape[recipe.Shape]) or "TAP"

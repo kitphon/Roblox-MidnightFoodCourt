@@ -1,5 +1,13 @@
 # Change history
 
+## 2026-11-08 — Fair short-cook timing, station camera, button roles, phone touch targets
+- Minigame timing: the Perfect window no longer collapses on fast cooks. Below 1.6 s every window widens by 1.6 / duration (cap ×2.5), so a 0.80 s Kitchen-4 cook keeps ~60–80 ms instead of ~30–40 ms. Default cooks are unchanged. The server and client share one tuning table in `RecipeCatalog.SkillTuning`.
+- Camera: inside kitchens the camera keeps 0.9 studs in front of walls, so standing at a station with the camera toward the street no longer shows a white band (the camera was sitting behind the tiled backsplash).
+- Buttons: the Kitchen/Upgrade/Mall windows use three roles. Primary is mint, secondary is indigo with white text, and warning is dark with a gold outline (Close shop, Kick, Leave kitchen, Cancel delivery, Overwrite/Confirm).
+- Phone: the KITCHEN button, Kitchen-menu tabs and card buttons, music toggle and tutorial Skip are 44 px touch targets. The top-bar captions, rank line and guide text are 12 px or more.
+- Wording: `Lv. N` for the kitchen rank everywhere, `♥N` friendship for Riley, `DANGER N` for events, and real plurals instead of `(s)`.
+- New QA tool: `tools/ui_audit/` checks one screen for clipping, small text, touch targets, fonts, button roles, overlaps, notch and thumbstick conflicts, and compares desktop with phone runs.
+
 ## 2026-11-08 — English-only UI
 - Removed the partial Thai localization. On a Thai Roblox locale, the Kitchen menu, Upgrade Desk/Crew prompts and signs, and two visitor HUD lines switched to Thai while the rest of the game stayed English. All player-facing text is now English for every locale, as the project rules require.
 
