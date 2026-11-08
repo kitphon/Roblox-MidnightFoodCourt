@@ -72,30 +72,28 @@ local rankCard=box("RestaurantProgress",14,60,462,28)
 local hud=player.PlayerGui:WaitForChild("MidnightHUD")
 local topStats=hud:FindFirstChild("TopStats",true)
 while not topStats do task.wait();topStats=hud:FindFirstChild("TopStats",true) end
-rankCard.Parent=topStats
+-- The compact top bar's last column (HUD StatLevel): "Lv. N", a short "6 to Lv. 2" line and a
+-- thin progress bar. Rank names and the full wording live in Journey (tap the column).
+local levelColumn=topStats:WaitForChild("StatLevel")
+local LEVEL_W,LEVEL_H=levelColumn.Size.X.Offset,levelColumn.Size.Y.Offset
+rankCard.Parent=levelColumn;rankCard.Position=UDim2.fromOffset(0,0);rankCard.Size=UDim2.fromScale(1,1)
 rankCard.BackgroundTransparency=1;rankCard:FindFirstChildOfClass("UIStroke"):Destroy()
--- Keep the always-visible header glanceable on a phone. Rank names belong in
--- Journey, where their meaning and rewards have room to be explained.
-local levelText=text(rankCard,"Level","Lv. 1",0,0,120,18,15,C.gold)
-levelText.TextXAlignment=Enum.TextXAlignment.Left
--- Spell out what the counter means ("6 more orders to Lv. 2") instead of a bare "0 / 6".
-local progressText=text(rankCard,"Orders","6 more orders to Lv. 2  ›",120,0,342,18,14,C.mint)
-progressText.TextXAlignment=Enum.TextXAlignment.Right
--- Phones render the top card at ~.6; larger rank text keeps it at 12 px or more there.
-if UIS.TouchEnabled then
- levelText.Size=UDim2.fromOffset(120,26);levelText.TextSize=20
- progressText.Size=UDim2.fromOffset(342,26);progressText.TextSize=19
-end
-local progressBack=Instance.new("Frame");progressBack.Name="ProgressTrack";progressBack.Position=UDim2.fromOffset(0,21);progressBack.Size=UDim2.fromOffset(462,6);progressBack.BackgroundColor3=Color3.fromRGB(58,62,96);progressBack.BorderSizePixel=0;progressBack.Parent=rankCard;corner(progressBack)
+-- Phones render the top bar at ~.78 effective; touch sizes keep the small line at 12 px or more.
+local levelText=text(rankCard,"Level","Lv. 1",0,4,LEVEL_W,UIS.TouchEnabled and 26 or 22,UIS.TouchEnabled and 22 or 18,C.gold)
+local progressText=text(rankCard,"Orders","6 to Lv. 2 ›",0,UIS.TouchEnabled and 28 or 25,LEVEL_W,UIS.TouchEnabled and 16 or 15,UIS.TouchEnabled and 16 or 13,C.mint)
+progressText.TextWrapped=false;progressText.TextScaled=true
+local progressFit=Instance.new("UITextSizeConstraint");progressFit.MaxTextSize=progressText.TextSize;progressFit.MinTextSize=11;progressFit.Parent=progressText
+local progressBack=Instance.new("Frame");progressBack.Name="ProgressTrack";progressBack.Position=UDim2.fromOffset(10,LEVEL_H-9);progressBack.Size=UDim2.fromOffset(LEVEL_W-20,4);progressBack.BackgroundColor3=Color3.fromRGB(58,62,96);progressBack.BorderSizePixel=0;progressBack.Parent=rankCard;corner(progressBack)
 local progressFill=Instance.new("Frame");progressFill.Name="ProgressFill";progressFill.Size=UDim2.fromScale(0,1);progressFill.BackgroundColor3=C.mint;progressFill.BorderSizePixel=0;progressFill.Parent=progressBack;corner(progressFill)
 local rankOpen=Instance.new("TextButton");rankOpen.Name="OpenJourney";rankOpen.Size=UDim2.fromScale(1,1);rankOpen.BackgroundTransparency=1;rankOpen.Text="";rankOpen.Parent=rankCard
 rankOpen.Activated:Connect(function() local event=player.PlayerGui:FindFirstChild("OpenMidnightManagement");if event then event:Fire("Journey") end end)
-local promotion=box("LevelUpNotice",300,220,360,62);promotion.Visible=false
-local promotionTitle=text(promotion,"Title","LEVEL UP!",8,4,344,25,22,C.gold)
-local promotionRank=text(promotion,"Rank","",8,31,344,24,15,C.white)
-local promotionUntil=0
 local lastShop,lastLevel,lastServed,lastNext,lastStars
-local cooking=box("CookingSkill",300,348,360,78);cooking.Visible=false
+-- The minigame card takes the bottom task-card spot while cooking (the HUD hides its task and
+-- COOKING cards meanwhile), so the bottom of the screen always holds one action card.
+local cooking=box("CookingSkill",300,532,360,86);cooking.Visible=false
+-- Thin cook-timer bar along the card's bottom edge (replaces the separate COOKING card).
+local cookTimer=Instance.new("Frame");cookTimer.Name="CookTimer";cookTimer.Position=UDim2.new(0,14,1,-7);cookTimer.Size=UDim2.new(1,-28,0,3);cookTimer.BackgroundColor3=Color3.fromRGB(58,62,96);cookTimer.BorderSizePixel=0;cookTimer.Parent=cooking
+local cookTimerFill=Instance.new("Frame");cookTimerFill.Name="Fill";cookTimerFill.Size=UDim2.fromScale(0,1);cookTimerFill.BackgroundColor3=C.gold;cookTimerFill.BorderSizePixel=0;cookTimerFill.Parent=cookTimer
 local cookTitle=text(cooking,"Action","PRESS F / TAP IN THE GOLD ZONE",8,3,344,22,14,C.gold)
 local track=Instance.new("Frame");track.Name="TimingTrack";track.Position=UDim2.fromOffset(12,33);track.Size=UDim2.fromOffset(220,20);track.BackgroundColor3=Color3.fromRGB(58,62,96);track.BorderSizePixel=0;track.ClipsDescendants=true;track.Parent=cooking;corner(track)
 local zone=Instance.new("Frame");zone.Name="PerfectZone";zone.Size=UDim2.fromScale(.15,1);zone.BackgroundColor3=C.gold;zone.BorderSizePixel=0;zone.Parent=track
@@ -183,11 +181,11 @@ if UIS.TouchEnabled then
  guideFit.MaxTextSize=18;guideFit.MinTextSize=13
 end
 local steps={
- {"STEP 1 OF 5 • OPEN YOUR SHOP","Walk to the golden bell and open your shop.","StartShift"},
- {"STEP 2 OF 5 • COOK AN ORDER","Follow the dish icon to its cooking station and interact.",""},
- {"STEP 3 OF 5 • PRESS F IN GOLD","Press F or tap the action button when the white marker is in the gold zone. Practice only: you cannot fail.",""},
- {"STEP 4 OF 5 • SERVE YOUR GUEST","Carry your finished dish to the serving counter.","Serve"},
- {"STEP 5 OF 5 • FIRST UPGRADE","Buy an upgrade at the backroom Upgrade Desk to finish training.",""}
+ {"STEP 1 OF 5 • OPEN YOUR SHOP","Ring the golden bell to open.","StartShift"},
+ {"STEP 2 OF 5 • COOK AN ORDER","Cook the dish at its glowing station.",""},
+ {"STEP 3 OF 5 • PRESS F IN GOLD","Tap or press F when white hits gold. Practice only!",""},
+ {"STEP 4 OF 5 • SERVE YOUR GUEST","Take the dish to the serving counter.","Serve"},
+ {"STEP 5 OF 5 • FIRST UPGRADE","Buy an upgrade at the backroom desk.",""}
 }
 -- Local prompts target a specific teammate; the server validates every transfer.
 local dishPrompts={}
@@ -227,34 +225,49 @@ local function layoutTouch(size,minLeft)
  local left=(size.X-width)/2
  if minLeft and left<minLeft then left=minLeft;width=math.max(260,math.min(width,size.X-16-left)) end
  cooking.Parent=gui;cooking.AnchorPoint=Vector2.new(0,1)
- cooking.Position=UDim2.new(0,left,1,-16);cooking.Size=UDim2.fromOffset(width,96)
+ cooking.Position=UDim2.new(0,left,1,-16);cooking.Size=UDim2.fromOffset(width,102)
  cookTitle.Size=UDim2.fromOffset(width-16,22)
  track.Size=UDim2.fromOffset(width-156,20);track.Position=UDim2.fromOffset(12,36)
  hit.Position=UDim2.fromOffset(width-132,29);hit.Size=UDim2.fromOffset(120,48)
  result.Position=UDim2.fromOffset(8,73);result.Size=UDim2.fromOffset(width-16,20)
 
 end
-local ping=box("CrewSignal",270,182,420,42);ping.Visible=false
-local pingText=text(ping,"Message","",6,3,408,36,14,C.gold)
-local feedback=box("ActionFeedback",300,288,360,38);feedback.Visible=false
-local feedbackText=text(feedback,"Message","",5,3,350,32,20,C.gold)
-local feedbackUntil=0
-local sale=box("SaleBreakdown",300,292,360,49);sale.Visible=false
-local saleParts=text(sale,"Parts","",6,2,348,21,13,C.white)
-local saleTotal=text(sale,"Total","",6,24,348,21,17,C.mint)
-local saleUntil=0
--- Centre anchors let the phone readability scale grow both banners around the same middle point.
-for _,frame in {feedback,sale} do
- frame.AnchorPoint=Vector2.new(.5,.5);frame.Position=UDim2.fromOffset(frame.Position.X.Offset+frame.Size.X.Offset/2,frame.Position.Y.Offset+frame.Size.Y.Offset/2)
+-- One notice lane replaces the separate centre-screen banners (quality, sale receipt, level up,
+-- review, rush, crew signal, combo/stamp/repair pops). Only one notice shows at a time, high on the
+-- screen so the play area stays clear; the rest wait in a short queue. Tap a notice to skip it.
+-- A disturbance keeps the HUD event card in this same spot; transient notices briefly cover it
+-- (MidnightCityHUD reads the NoticeActive attribute on this ScreenGui).
+local NOTICE_TOP=125
+local notice=box("NoticeLane",290,NOTICE_TOP,380,60);notice.Visible=false
+notice.AnchorPoint=Vector2.new(.5,0);notice.Position=UDim2.fromOffset(480,NOTICE_TOP)
+local noticeTitle=text(notice,"Title","",10,5,360,28,22,C.gold)
+local noticeDetail=text(notice,"Detail","",10,33,360,22,14,C.white)
+-- Touch renders the canvas at ~.6 x ~1.26 readability; 16 keeps the detail line at 12 px or more.
+noticeDetail.TextSize=UIS.TouchEnabled and 16 or 14
+-- The detail line grows with its wrapped text and the notice grows around it.
+noticeDetail.Size=UDim2.fromOffset(360,0);noticeDetail.AutomaticSize=Enum.AutomaticSize.Y;noticeDetail.TextYAlignment=Enum.TextYAlignment.Top
+notice.Size=UDim2.fromOffset(380,40);notice.AutomaticSize=Enum.AutomaticSize.Y
+local noticePad=Instance.new("UIPadding");noticePad.PaddingBottom=UDim.new(0,8);noticePad.Parent=notice
+noticeTitle.TextScaled=true;local titleFit=Instance.new("UITextSizeConstraint");titleFit.MaxTextSize=22;titleFit.MinTextSize=14;titleFit.Parent=noticeTitle
+local noticeScale=Instance.new("UIScale");noticeScale.Name="ReadabilityScale";noticeScale.Parent=notice
+local noticeSkip=Instance.new("TextButton");noticeSkip.Name="Skip";noticeSkip.Size=UDim2.fromScale(1,1);noticeSkip.BackgroundTransparency=1;noticeSkip.Text="";noticeSkip.Parent=notice
+local noticeQueue,currentNotice,noticeUntil,noticeShownAt={},nil,0,0
+-- n = {Kind, Title, Detail, Color, Bg, Duration, Replace (same kind replaces), Yield (cut short when others wait)}
+local function notify(n)
+ n.Duration=n.Duration or 2.5
+ if n.Replace then
+  if currentNotice and currentNotice.Kind==n.Kind then noticeUntil=0 end
+  for i=#noticeQueue,1,-1 do if noticeQueue[i].Kind==n.Kind then table.remove(noticeQueue,i) end end
+ end
+ if #noticeQueue>=4 then table.remove(noticeQueue,1) end
+ table.insert(noticeQueue,n)
 end
-local review=box("ReviewSummary",300,149,360,132);review.Visible=false
-local reviewTitle=text(review,"Stars","",8,4,298,26,20,C.gold)
-local reviewReason=text(review,"Reason","",10,33,340,47,12,C.white)
-local reviewImpact=text(review,"Impact","",10,84,340,40,12,C.mint)
-local reviewUntil=0
-button(review,"DismissReview","OK",309,5,41,25,function() reviewUntil=0 end)
-local rush=box("PopularityRush",300,149,360,26);rush.Visible=false
-local rushText=text(rush,"Message","",5,2,350,22,12,C.gold)
+noticeSkip.Activated:Connect(function() if currentNotice then noticeUntil=0 end end)
+local function drawNotice(title,detail,color,bg)
+ noticeTitle.Text=title;noticeTitle.TextColor3=color or C.gold
+ noticeDetail.Text=detail or "";noticeDetail.Visible=noticeDetail.Text~=""
+ notice.BackgroundColor3=bg or C.bg
+end
 
 local highlight=Instance.new("Highlight");highlight.Name="TrainingTarget";highlight.FillTransparency=.85;highlight.FillColor=C.mint;highlight.OutlineColor=C.mint;highlight.Enabled=false;highlight.Parent=workspace
 local pingHighlight=highlight:Clone();pingHighlight.Name="CrewSignalTarget";pingHighlight.FillColor=C.gold;pingHighlight.OutlineColor=C.gold;pingHighlight.Parent=workspace
@@ -263,26 +276,36 @@ local function sound(cue)
  local source=game.SoundService:FindFirstChild(cue=="Perfect" and "MK_Cash" or "MK_Ding")
  if source then local s=source:Clone();s.Volume=.35;s.PlaybackSpeed=cue=="Perfect" and 1.45 or 1.12;s.Parent=game.SoundService;s:Play();game.Debris:AddItem(s,3) end
 end
+local GOLD_BG,MINT_BG,RED_BG=Color3.fromRGB(83,62,29),Color3.fromRGB(31,82,70),Color3.fromRGB(80,26,40)
 RS.MidnightFeedback.OnClientEvent:Connect(function(cue,score)
  if cue=="Perfect" or cue=="Good" or cue=="Fair" or cue=="Poor" then
-  feedbackText.Text=string.upper(cue).." • "..tostring(score or 0).."/100";feedbackUntil=workspace:GetServerTimeNow()+1.8
-  feedback.BackgroundColor3=cue=="Perfect" and Color3.fromRGB(83,62,29) or C.bg;sound(cue)
+  notify({Kind="Quality",Title=string.upper(cue).."  •  "..tostring(score or 0).."/100",Bg=cue=="Perfect" and GOLD_BG or nil,Duration=1.6,Replace=true,Yield=true})
+  sound(cue)
  elseif cue=="TrainingGrace" then
-  feedbackText.Text="PRACTICE COMPLETE • GOOD 70/100";feedbackUntil=workspace:GetServerTimeNow()+3
-  feedback.BackgroundColor3=Color3.fromRGB(31,82,70);sound("Good")
+  notify({Kind="Quality",Title="PRACTICE COMPLETE",Detail="GOOD 70/100",Color=C.mint,Bg=MINT_BG,Duration=2.5,Replace=true});sound("Good")
  elseif cue=="FirstOrderReward" and type(score)=="table" then
-  feedbackText.Text="FIRST ORDER!  +"..tostring(score.Coins or 0).." COINS  •  "..string.upper(score.Item or "REWARD").." UNLOCKED"
-  feedbackUntil=workspace:GetServerTimeNow()+7;feedback.BackgroundColor3=Color3.fromRGB(83,62,29);sound("Perfect")
+  notify({Kind="FirstOrder",Title="FIRST ORDER!  +"..tostring(score.Coins or 0).." COINS",Detail=string.upper(score.Item or "REWARD").." UNLOCKED",Bg=GOLD_BG,Duration=4});sound("Perfect")
  elseif cue=="SaleBreakdown" and type(score)=="table" then
+  -- The cook's quality notice and this sale describe one dish, so the sale replaces it.
   local label=score.Kind=="Reviewer" and "Reviewer" or score.Kind=="Regular" and "Regular" or score.Kind=="Party" and "Party" or "Customer"
-  local grade=string.upper(score.Quality or "Normal")..(tonumber(score.Score) and (" "..tostring(score.Score).."/100") or "")
-  saleParts.Text=grade.."  •  Food $"..score.FoodValue..((tonumber(score.Bonus) or 0)>0 and (" + "..label.." bonus $"..score.Bonus) or "")
-  saleTotal.Text="TOTAL +$"..score.Total..((score.Combo or 0)>=2 and (" • COMBO ×"..score.Combo) or (score.ComboLost or 0)>=2 and (" • COMBO ×"..score.ComboLost.." LOST") or "")..(score.FriendLevel and (" • RILEY ♥"..score.FriendLevel) or "");saleUntil=workspace:GetServerTimeNow()+4
+  local combo=(score.Combo or 0)>=2 and ("   🔥 ×"..score.Combo) or ""
+  local detail=(tonumber(score.Score) and (tostring(score.Score).."/100  •  ") or "").."Food $"..score.FoodValue
+   ..((tonumber(score.Bonus) or 0)>0 and (" + "..label.." bonus $"..score.Bonus) or "")
+   ..((score.ComboLost or 0)>=2 and ("  •  COMBO ×"..score.ComboLost.." LOST") or "")
+   ..(score.FriendLevel and ("  •  RILEY ♥"..score.FriendLevel) or "")
+  if currentNotice and currentNotice.Kind=="Quality" then noticeUntil=0 end
+  for i=#noticeQueue,1,-1 do if noticeQueue[i].Kind=="Quality" then table.remove(noticeQueue,i) end end
+  notify({Kind="Sale",Title=string.upper(score.Quality or "Normal").."   +$"..score.Total..combo,Detail=detail,Color=C.gold,Bg=(score.Combo or 0)>=2 and GOLD_BG or nil,Duration=2.6})
  elseif cue=="ReviewResult" and type(score)=="table" then
-  reviewTitle.Text=string.rep("★",score.Stars)..string.rep("☆",5-score.Stars).."  "..score.Stars.."/5"
-  reviewReason.Text=score.Reason
-  reviewImpact.Text="POPULARITY "..score.Popularity.."/100"..(score.Rush and "\nRUSH HOUR! More party visits for 60s" or "\nHigher popularity improves meal earnings")
-  reviewUntil=workspace:GetServerTimeNow()+12;sound("Perfect")
+  notify({Kind="Review",Title=string.rep("★",score.Stars)..string.rep("☆",5-score.Stars).."  "..score.Stars.."/5",
+   Detail=tostring(score.Reason or "").."\nPOPULARITY "..score.Popularity.."/100"..(score.Rush and "  •  RUSH HOUR! More parties for 60s" or ""),Duration=5})
+  sound("Perfect")
+ elseif cue=="PassportStamp" and type(score)=="table" then
+  notify({Kind="Stamp",Title=(score.Icon or "⭐").." STAMP COLLECTED",Detail=(score.Name or "")..((score.Coins or 0)>0 and ("  •  +"..score.Coins.." Coins") or ""),Bg=GOLD_BG,Duration=2.5})
+ elseif cue=="Repair" then
+  notify({Kind="Repair",Title="✓  FIXED",Color=C.mint,Bg=MINT_BG,Duration=1.2,Replace=true,Yield=true})
+ elseif cue=="Mistake" then
+  notify({Kind="Mistake",Title="✕  −1 ♥",Color=Color3.fromRGB(255,110,130),Bg=RED_BG,Duration=1.4,Replace=true,Yield=true})
  elseif cue=="CrewSignal" then sound(cue) end
 end)
 CAS:BindActionAtPriority("KitchenTiming",function(_,phase)
@@ -301,15 +324,12 @@ local lastMotion
 Run.RenderStepped:Connect(function()
  local now=workspace:GetServerTimeNow();local size=workspace.CurrentCamera.ViewportSize;scale.Scale=math.min(size.X/960,size.Y/640)
  local sideScale=math.max(scale.Scale,.01)
- local management=player.PlayerGui:FindFirstChild("MidnightManagement")
- local kitchenButton=management and management:FindFirstChild("KitchenButton")
- -- Touch keeps the guide's bottom at the old bottom-left button height; the button itself moved above jump.
- local buttonTop=kitchenButton and not UIS.TouchEnabled and kitchenButton.AbsolutePosition.Y or size.Y-70
+ -- The KITCHEN button now lives in the HUD ≡ menu; the (hidden, data-only) guide keeps the old bottom-left spot.
+ local buttonTop=size.Y-70
  -- Phones in landscape shrink the canvas to ~.5; enlarge the guide so its text stays readable (~.71 effective).
  local guideScale=UIS.TouchEnabled and size.X>=size.Y and math.clamp(.71/sideScale,1,1.35) or 1
  local leftEdge=(960-size.X/sideScale)/2+16/sideScale
- -- On touch the KITCHEN button sits bottom-right, so the guide keeps the left edge instead of following it.
- local guideX=kitchenButton and not UIS.TouchEnabled and (kitchenButton.AbsolutePosition.X-root.AbsolutePosition.X)/sideScale or leftEdge
+ local guideX=leftEdge
  local guideY=(buttonTop-16-root.AbsolutePosition.Y)/sideScale-guide.Size.Y.Offset*guideScale
  -- Landscape touch: share the HUD task card's bottom line (canvas y 618) so both have the same bottom margin.
  if UIS.TouchEnabled and size.X>=size.Y then guideY=618-guide.Size.Y.Offset*guideScale end
@@ -328,49 +348,18 @@ Run.RenderStepped:Connect(function()
   local portrait=size.X<size.Y
   local gs=guide:FindFirstChild("MobileGuideScale") or Instance.new("UIScale",guide);gs.Name="MobileGuideScale"
   if portrait then
-   guide.Parent=gui;gs.Scale=.9;guide.Position=UDim2.fromOffset(16,math.max(16,size.Y-((state:GetAttribute("Cooking")~="" and state:GetAttribute("Phase")=="Playing") and 124 or 24)-(kitchenButton and kitchenButton.AbsoluteSize.Y or 46)-16-guide.Size.Y.Offset*.9))
+   guide.Parent=gui;gs.Scale=.9;guide.Position=UDim2.fromOffset(16,math.max(16,size.Y-((state:GetAttribute("Cooking")~="" and state:GetAttribute("Phase")=="Playing") and 124 or 24)-46-16-guide.Size.Y.Offset*.9))
   else guide.Parent=root;gs.Scale=guideScale end
-  if kitchenButton then
-    -- Match the HUD canvas transform directly. AbsolutePosition across separate ScreenGuis is
-    -- inconsistent in Studio's device emulator and previously put this button over the card.
-    local carryingX,carryingY,carryingWidth,carryingHeight
-    -- Looked up at this scope: the visibility rule below must see the card in both orientations.
-    local carrying=hud and hud:FindFirstChild("CarryingCard",true)
-    if portrait then
-     carryingX=size.X-16-148*.9
-     carryingY=100
-     carryingWidth=148*.9*.9
-     carryingHeight=190*.9*.9
-    else
-     -- Read the CarryingCard's own canvas Position/Size so the button follows any HUD margin change.
-     local cardScale=carrying and carrying:FindFirstChild("SideCardScale");local f=cardScale and cardScale.Scale or .9
-     local area=management.AbsoluteSize
-     local canvasX=(area.X-960*sideScale)/2
-     local canvasY=(area.Y-640*sideScale)/2
-     carryingX=canvasX+(carrying and carrying.Position.X.Offset or 960-leftEdge-148*f)*sideScale
-     carryingY=canvasY+(carrying and carrying.Position.Y.Offset or 118)*sideScale
-     carryingWidth=(carrying and carrying.Size.X.Offset or 148)*f*sideScale
-     carryingHeight=(carrying and carrying.Size.Y.Offset or 190)*f*sideScale
-    end
-    kitchenButton.AnchorPoint=Vector2.zero
-    -- Reserve the same upper-right lane as the desktop Carrying card. On touch the
-    -- management button occupies that lane only while the card is empty, avoiding a
-    -- second stack beside the jump control when the larger readable card is visible.
-    kitchenButton.Visible=not (carrying and carrying.Visible)
-    -- 44 px is the minimum comfortable touch target (UI audit touch-target rule).
-    kitchenButton.Position=UDim2.fromOffset(carryingX,carryingY+math.min(64,math.max(0,(carryingHeight-44)/2)))
-    kitchenButton.Size=UDim2.fromOffset(carryingWidth,44)
-  end
   -- Landscape: the guide and the bottom timing card share the bottom edge, so start the card
   -- beside the guide while both show. Both live in this ScreenGui, so AbsolutePosition agrees.
   local besideGuide=not portrait and guide.Visible and guide.Parent==root and guide.AbsolutePosition.X+guide.AbsoluteSize.X+12 or nil
   layoutTouch(size,besideGuide)
  end
- -- Phones shrink the canvas to ~.6: enlarge the sale receipt and quality banner toward ~.75 effective.
- local receiptScale=UIS.TouchEnabled and size.X>=size.Y and math.clamp(.75/sideScale,1,1.35) or 1
- for _,frame in {sale,feedback} do
-  local s=frame:FindFirstChild("ReadabilityScale") or Instance.new("UIScale");s.Name="ReadabilityScale";s.Scale=receiptScale;s.Parent=frame
- end
+ -- Phones shrink the canvas to ~.6: enlarge the notice lane toward ~.75 effective.
+ noticeScale.Scale=UIS.TouchEnabled and size.X>=size.Y and math.clamp(.75/sideScale,1,1.35) or 1
+ -- Sit 10 canvas px under the top stats card, which grows on phones.
+ local statsBottom=(topStats.AbsolutePosition.Y+topStats.AbsoluteSize.Y-root.AbsolutePosition.Y)/sideScale
+ notice.Position=UDim2.fromOffset(480,math.max(NOTICE_TOP,statsBottom+10))
  local pg=player.PlayerGui;local manage=pg:FindFirstChild("MidnightManagement");local style=pg:FindFirstChild("MidnightStyleShop")
  local modal=(manage and manage:FindFirstChild("KitchenPanel") and manage.KitchenPanel.Visible) or (style and style:FindFirstChild("StylePanel") and style.StylePanel.Visible)
  local photo=pg:FindFirstChild("MidnightHUD") and not pg.MidnightHUD.Enabled
@@ -381,17 +370,13 @@ Run.RenderStepped:Connect(function()
  local served=state:GetAttribute("CareerServed") or 0
  local nextAt=state:GetAttribute("NextRankAt") or 6
  local stars=state:GetAttribute("LegendStars") or 0
- if lastShop~=id then lastShop=id;lastLevel=level;lastStars=stars;lastServed=nil;promotionUntil=0 end
+ if lastShop~=id then lastShop=id;lastLevel=level;lastStars=stars;lastServed=nil end
  if shop and lastStars and stars>lastStars then
-  promotionTitle.Text="LEGEND STAR ★"..stars
-  promotionRank.Text="Meals now earn +"..(stars*2).."%"
-  promotionUntil=now+4;sound("Perfect")
+  notify({Kind="Promotion",Title="LEGEND STAR ★"..stars,Detail="Meals now earn +"..(stars*2).."%",Bg=GOLD_BG,Duration=3});sound("Perfect")
  end
  lastStars=stars
  if shop and lastLevel and level>lastLevel then
-  promotionTitle.Text="LEVEL UP!  Lv. "..level
-  promotionRank.Text=state:GetAttribute("RestaurantRank") or ""
-  promotionUntil=now+4
+  notify({Kind="Promotion",Title="LEVEL UP!  Lv. "..level,Detail=state:GetAttribute("RestaurantRank") or "",Bg=GOLD_BG,Duration=3})
   sound("Perfect")
  end
  lastLevel=level
@@ -399,10 +384,9 @@ Run.RenderStepped:Connect(function()
  -- After Kitchen Legend the bar tracks progress to the next Legend Star (every 50 orders from 125).
  local starsMaxed=level>=5 and nextAt<=served
  local left=math.max(0,nextAt-served)
- local orders=left.." more order"..(left==1 and "" or "s")
- progressText.Text=(level<5 and (orders.." to Lv. "..(level+1))
-  or starsMaxed and "All Legend Stars earned"
-  or (orders.." to the next ★")).."  ›"
+ progressText.Text=(level<5 and (left.." to Lv. "..(level+1))
+  or starsMaxed and "All ★ earned"
+  or (left.." to next ★")).." ›"
  if served~=lastServed or nextAt~=lastNext then
   lastServed=served;lastNext=nextAt
   local fill
@@ -411,12 +395,12 @@ Run.RenderStepped:Connect(function()
   else local from=nextAt-50;fill=math.clamp((served-from)/50,0,1) end
   Tween:Create(progressFill,TweenInfo.new(.35),{Size=UDim2.fromScale(fill,1)}):Play()
  end
- promotion.Visible=shop~=nil and now<promotionUntil and state:GetAttribute("Phase")~="Won" and state:GetAttribute("Phase")~="Lost"
  local food=state:GetAttribute("Cooking") or "";local recipe=Recipes.Get(food)
  cooking.Visible=food~="" and state:GetAttribute("Phase")=="Playing"
  if cooking.Visible then
   local duration=state:GetAttribute("CookDuration") or 4;local ending=state:GetAttribute("CookEnd") or now
   local progress=math.clamp(1-(ending-now)/duration,0,1)
+  cookTimerFill.Size=UDim2.fromScale(progress,1)
   local kind=state:GetAttribute("SkillKind") or "TAP"
   local targets={};for v in string.gmatch(state:GetAttribute("SkillTargets") or "","[^,]+") do table.insert(targets,tonumber(v)) end
   if #targets==0 then targets={state:GetAttribute("SkillTarget") or .65} end
@@ -518,22 +502,22 @@ Run.RenderStepped:Connect(function()
   local root=player.Character and player.Character:FindFirstChild("HumanoidRootPart")
   local atMall=checkout and root and (root.Position-checkout.Position).Magnitude<40
   if supplyMode=="Delivery" then
-   guideTitle.Text="NEW • BUY SUPPLIES 3 / 3";guideText.Text="Take the BUS back to your kitchen, then interact with any glowing backroom shelf to store the crates."
+   guideTitle.Text="NEW • BUY SUPPLIES 3 / 3";guideText.Text="Ride the BUS home, then store the crates on a glowing backroom shelf."
    target="StockStation"..(emptyKit or 1)
   elseif atMall then
-   guideTitle.Text="NEW • BUY SUPPLIES 2 / 3";guideText.Text="Interact with the glowing supply counter and buy "..kitName.." with your Cash."
+   guideTitle.Text="NEW • BUY SUPPLIES 2 / 3";guideText.Text="Buy "..kitName.." at the glowing supply counter."
    worldTarget=checkout
   else
-   guideTitle.Text="NEW • BUY SUPPLIES 1 / 3";guideText.Text=kitName.." ran out! Ingredients come from the MALL. Take the BUS at the glowing stop by your kitchen."
+   guideTitle.Text="NEW • BUY SUPPLIES 1 / 3";guideText.Text=kitName.." ran out! Take the BUS to the MALL."
    local stops=workspace:FindFirstChild("MidnightCity") and workspace.MidnightCity:FindFirstChild("BusStops")
    worldTarget=stops and stops:FindFirstChild("Shop"..tostring(player:GetAttribute("ShopId")))
   end
  elseif refillLesson then
   if carryingRefill then
-   guideTitle.Text="NEW • REFILL 2 / 2";guideText.Text="Carry the crate to the "..((Recipes.Get(order) and Recipes.Get(order).Name) or "matching").." cooking station and interact to refill. Your guest waits while you refill."
+   guideTitle.Text="NEW • REFILL 2 / 2";guideText.Text="Take the crate to the "..((Recipes.Get(order) and Recipes.Get(order).Name) or "matching").." station. Your guest will wait."
    target=Recipes.Station(order) or ""
   else
-   guideTitle.Text="NEW • REFILL 1 / 2";guideText.Text="Front stock is empty! Take a crate from the glowing shelf in the backroom. Your guest waits while you refill."
+   guideTitle.Text="NEW • REFILL 1 / 2";guideText.Text="Out of stock! Get a crate from the backroom. Your guest will wait."
    target="StockStation"..stockSlot
   end
  elseif guide.Visible then
@@ -544,28 +528,47 @@ Run.RenderStepped:Connect(function()
   if step==5 then
    local actions=shop and shop:FindFirstChild("WorldActions");local desk=actions and actions:FindFirstChild("Upgrade")
    if phase=="Playing" or phase=="Closed" then
-    guideText.Text="Keep serving guests to earn Cash. After this shift, buy an upgrade at the backroom Upgrade Desk."
+    guideText.Text="Serve guests for Cash. After the shift, buy an upgrade."
    elseif state:GetAttribute("UpgradeAffordable") and player:GetAttribute("Role")=="Owner" then
-    guideText.Text="Walk to the glowing Upgrade Desk in the backroom and buy any upgrade to finish training."
+    guideText.Text="Buy any upgrade at the glowing backroom desk."
     worldTarget=desk
    else
-    guideText.Text="Earn more Cash this shift, then buy an upgrade at the backroom Upgrade Desk. Ring the bell to start."
+    guideText.Text="Ring the bell and earn more Cash for an upgrade."
     target="StartShift"
    end
   end
  end
  highlight.Adornee=worldTarget or shop and shop:FindFirstChild(target);highlight.Enabled=gui.Enabled and highlight.Adornee~=nil
  updateDishPrompts(gui.Enabled and shop~=nil and (state:GetAttribute("Held") or "")~="" and (state:GetAttribute("Cooking") or "")=="")
- local msg=state:GetAttribute("TeamPing") or "";ping.Visible=msg~="" and shop~=nil;pingText.Text=msg
- pingHighlight.Adornee=shop and shop:FindFirstChild(state:GetAttribute("PingStation") or "");pingHighlight.Enabled=gui.Enabled and ping.Visible and pingHighlight.Adornee~=nil
- if networkError then feedbackText.Text=networkError;feedbackUntil=now+2;networkError=nil end
- sale.Visible=saleUntil>now
- review.Visible=reviewUntil>now
+ local msg=state:GetAttribute("TeamPing") or ""
+ pingHighlight.Adornee=shop and shop:FindFirstChild(state:GetAttribute("PingStation") or "");pingHighlight.Enabled=gui.Enabled and msg~="" and shop~=nil and pingHighlight.Adornee~=nil
+ if networkError then notify({Kind="Error",Title=networkError,Color=Color3.fromRGB(255,110,130),Duration=2,Replace=true});networkError=nil end
+ -- Notice lane: advance the queue (a yielding notice gives way once it has been seen briefly).
+ local phase=state:GetAttribute("Phase")
+ if currentNotice and (now>=noticeUntil or (currentNotice.Yield and #noticeQueue>0 and now-noticeShownAt>=.8)) then currentNotice=nil end
+ if not currentNotice and #noticeQueue>0 then
+  currentNotice=table.remove(noticeQueue,1);noticeShownAt=now;noticeUntil=now+currentNotice.Duration
+  drawNotice(currentNotice.Title,currentNotice.Detail,currentNotice.Color,currentNotice.Bg)
+ end
+ -- The shift summary panel owns the centre at shift end; notices stay hidden meanwhile.
+ local summary=phase=="Won" or phase=="Lost"
  local rushSeconds=math.max(0,math.ceil((state:GetAttribute("RushUntil") or 0)-now))
- rush.Visible=shop~=nil and state:GetAttribute("Phase")=="Playing" and rushSeconds>0 and not review.Visible
- rushText.Text="RUSH "..rushSeconds.."s • POPULARITY "..tostring(state:GetAttribute("Popularity") or 0).."/100"
- feedback.Visible=feedbackUntil>now and not sale.Visible
+ local eventActive=(state:GetAttribute("Event") or "")~=""
+ if currentNotice then
+  notice.Visible=shop~=nil and not summary
+ elseif shop and not summary and not eventActive and msg~="" then
+  drawNotice(msg,nil,C.gold);notice.Visible=true
+ elseif shop and phase=="Playing" and not eventActive and rushSeconds>0 then
+  drawNotice("RUSH HOUR  "..rushSeconds.."s","POPULARITY "..tostring(state:GetAttribute("Popularity") or 0).."/100",C.gold);notice.Visible=true
+ else notice.Visible=false end
+ gui:SetAttribute("NoticeActive",currentNotice~=nil and notice.Visible)
  if not gui.Enabled then highlight.Enabled=false;pingHighlight.Enabled=false end
+ -- The guide's step/lesson now renders inside the HUD task card (one bottom card). Publish its
+ -- content and keep this frame hidden; the logic above still decides what the step says.
+ gui:SetAttribute("GuideOn",guide.Visible and gui.Enabled)
+ gui:SetAttribute("GuideTitle",guideTitle.Text);gui:SetAttribute("GuideText",guideText.Text)
+ gui:SetAttribute("GuideSkippable",skipButton.Visible)
+ guide.Visible=false
 end)
 -- Storefront chase bulbs animate locally: owned shops chase, vacant shops glow warm, blackout turns the front dark.
 task.spawn(function()

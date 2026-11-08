@@ -86,26 +86,25 @@ local function bar(parent,x,y,w,color)
  local fill=Instance.new("Frame");fill.Size=UDim2.fromScale(1,1);fill.BackgroundColor3=color;fill.BorderSizePixel=0;fill.Parent=back;rounded(fill,4);return fill
 end
 text(canvas,"MIDNIGHT",20,17,150,25,20,C.gold);text(canvas,"K I T C H E N",20,43,150,18,11,C.white)
-local stats=card(235,16,490,94);stats.Name="TopStats"
+-- Compact one-row top bar: time | cash | lives | level. The values are self-explanatory (clock,
+-- coin, hearts), so the old captions are gone; MidnightGameplay fills the level column.
+local STATS_W,STATS_H=490,54
+local stats=card(235,16,STATS_W,STATS_H);stats.Name="TopStats"
 local statsScale=Instance.new("UIScale");statsScale.Name="MobileReadabilityScale";statsScale.Parent=stats
--- Three equal columns (time, cash, lives) with the same padding on both edges;
--- MidnightGameplay adds the level progress row below them.
-local function statColumn(index,caption)
- local x=14+(index-1)*156
- local column=Instance.new("Frame");column.Name="Stat"..caption;column.Position=UDim2.fromOffset(x,6);column.Size=UDim2.fromOffset(150,48);column.BackgroundTransparency=1;column.Parent=stats
- local hint=text(column,caption,0,32,150,15,12,C.muted);hint.Name="Caption"
- -- Phones render this card at ~.6: keep the TIME LEFT / CASH / LIVES captions at 12 px or more.
- if game:GetService("UserInputService").TouchEnabled then hint.Position=UDim2.fromOffset(0,31);hint.Size=UDim2.fromOffset(150,17);hint.TextSize=16 end
- if index>1 then local line=Instance.new("Frame");line.Name="Divider";line.Position=UDim2.fromOffset(x-4,12);line.Size=UDim2.fromOffset(1,36);line.BackgroundColor3=C.white;line.BackgroundTransparency=.85;line.BorderSizePixel=0;line.Parent=stats end
- return column
+local STAT_COLUMNS={{"Time",10,108},{"Cash",120,122},{"Lives",244,122},{"Level",368,112}}
+local statColumns={}
+for index,info in STAT_COLUMNS do
+ local column=Instance.new("Frame");column.Name="Stat"..info[1];column.Position=UDim2.fromOffset(info[2],0);column.Size=UDim2.fromOffset(info[3],STATS_H);column.BackgroundTransparency=1;column.Parent=stats
+ if index>1 then local line=Instance.new("Frame");line.Name="Divider";line.Position=UDim2.fromOffset(info[2]-2,12);line.Size=UDim2.fromOffset(1,STATS_H-24);line.BackgroundColor3=C.white;line.BackgroundTransparency=.85;line.BorderSizePixel=0;line.Parent=stats end
+ statColumns[info[1]]=column
 end
-local clock=text(statColumn(1,"TIME LEFT"),"05:00",0,0,150,32,26,C.gold)
-local cashColumn=statColumn(2,"CASH")
-local cashRow=Instance.new("Frame");cashRow.Size=UDim2.fromOffset(150,32);cashRow.BackgroundTransparency=1;cashRow.Parent=cashColumn
+local STAT_VALUE=game:GetService("UserInputService").TouchEnabled and 30 or 26
+local clock=text(statColumns.Time,"05:00",0,0,108,STATS_H,STAT_VALUE,C.gold);clock.Name="Clock"
+local cashRow=Instance.new("Frame");cashRow.Size=UDim2.fromOffset(122,STATS_H);cashRow.BackgroundTransparency=1;cashRow.Parent=statColumns.Cash
 local cashLayout=Instance.new("UIListLayout");cashLayout.FillDirection=Enum.FillDirection.Horizontal;cashLayout.HorizontalAlignment=Enum.HorizontalAlignment.Center;cashLayout.VerticalAlignment=Enum.VerticalAlignment.Center;cashLayout.Padding=UDim.new(0,4);cashLayout.Parent=cashRow
-icon(cashRow,"COIN",0,0,28,28)
-local cash=text(cashRow,"0",0,0,0,32,26,C.gold);cash.AutomaticSize=Enum.AutomaticSize.X
-local hearts=text(statColumn(3,"LIVES"),"♥ ♥ ♥ ♥ ♥",0,0,150,32,22,C.red)
+local _,coinHolder=icon(cashRow,"COIN",0,0,28,28);coinHolder.LayoutOrder=1
+local cash=text(cashRow,"0",0,0,0,32,STAT_VALUE,C.gold);cash.Name="Cash";cash.LayoutOrder=2;cash.AutomaticSize=Enum.AutomaticSize.X
+local hearts=text(statColumns.Lives,"♥♥♥♥♥",0,0,122,STATS_H,STAT_VALUE-4,C.red);hearts.Name="Lives"
 local orderCard=card(18,118,148,190);orderCard.Name="OrderCard"
 local orderScale=Instance.new("UIScale");orderScale.Name="SideCardScale";orderScale.Parent=orderCard
 local orderTitle=text(orderCard,"ORDER",8,8,132,23,16,C.mint)
@@ -137,21 +136,47 @@ discard.Activated:Connect(function()
  resetDiscard()
  task.spawn(function() pcall(function() game.ReplicatedStorage.MidnightNetwork.Command:InvokeServer("DiscardHeld") end) end)
 end)
-local combo=text(canvas,"",330,305,300,28,29,C.gold)
--- Mid-screen combo is a short pop when the streak grows, not a permanent label:
--- the sale receipt and music already carry the ongoing streak.
-local comboShown,comboToken=0,0
-local taskCard=card(300,520,360,98)
-local changeTask=icon(taskCard,"BELL",0,0,100,94,1.1,.85)
+local taskCard=card(300,520,360,98);taskCard.Name="TaskCard"
+local changeTask,taskIcon=icon(taskCard,"BELL",0,0,100,94,1.1,.85)
 local taskLabel=text(taskCard,"START SHIFT",95,12,250,30,22,C.white)
 local keyLabel=text(taskCard,"Go to the golden bell",95,46,250,42,14,C.gold);keyLabel.TextWrapped=true;keyLabel.TextYAlignment=Enum.TextYAlignment.Top
 if game.UserInputService.TouchEnabled then keyLabel.TextSize=17 end
 local action=Instance.new("TextButton");action.Size=UDim2.fromScale(1,1);action.Text="";action.BackgroundTransparency=1;action.Parent=taskCard
+-- One bottom card: the training/lesson guide (logic in MidnightGameplay, published as GuideOn /
+-- GuideTitle / GuideText / GuideSkippable attributes) renders here as a header line, and its
+-- instruction replaces the hint line until the player is next to the target.
+local TOUCH=game.UserInputService.TouchEnabled
+local TASK_HEADER=TOUCH and 34 or 26
+keyLabel.TextScaled=true
+local keyFit=Instance.new("UITextSizeConstraint");keyFit.MaxTextSize=TOUCH and 17 or 14;keyFit.MinTextSize=TOUCH and 13 or 11;keyFit.Parent=keyLabel
+local guideHeader=text(taskCard,"",14,6,332,TASK_HEADER-6,TOUCH and 17 or 14,C.gold);guideHeader.Name="GuideStep"
+guideHeader.TextXAlignment=Enum.TextXAlignment.Left;guideHeader.Visible=false;guideHeader.TextScaled=true
+local headerFit=Instance.new("UITextSizeConstraint");headerFit.MaxTextSize=TOUCH and 17 or 14;headerFit.MinTextSize=11;headerFit.Parent=guideHeader
+-- Skip is a secondary two-tap action on a tab above the card's right corner, so a stray tap on
+-- the card cannot throw away training; touch keeps a 44 px target after the phone scaling.
+local SKIP_W,SKIP_H=TOUCH and 130 or 76,TOUCH and 62 or 26
+local skipTraining=Instance.new("TextButton");skipTraining.Name="SkipTraining";skipTraining.Size=UDim2.fromOffset(SKIP_W,SKIP_H)
+skipTraining.Position=UDim2.new(1,-SKIP_W,0,-SKIP_H-6);skipTraining.BackgroundColor3=Color3.fromRGB(58,62,96);skipTraining.TextColor3=C.white
+skipTraining.Text="Skip";skipTraining.TextSize=TOUCH and 20 or 13;skipTraining.Font=Enum.Font.BuilderSansBold;skipTraining.BorderSizePixel=0;skipTraining.Visible=false;skipTraining.Parent=taskCard;rounded(skipTraining,10)
+local skipArmed=0
+skipTraining.Activated:Connect(function()
+ local now=os.clock()
+ if now-skipArmed<3 then
+  skipArmed=0;skipTraining.Text="Skip"
+  task.spawn(function() pcall(function() game.ReplicatedStorage.MidnightNetwork.Command:InvokeServer("TutorialSkip") end) end)
+  return
+ end
+ skipArmed=now;skipTraining.Text="Sure? Tap again"
+ task.delay(3,function() if skipArmed==now then skipArmed=0;skipTraining.Text="Skip" end end)
+end)
+local taskHeight=98
 local cookingCard=card(300,435,360,65);cookingCard.Visible=false
 local changeCooking=icon(cookingCard,"",0,0,72,62,1.1)
 local cookingTitle=text(cookingCard,"COOKING",75,5,265,22,16,C.white)
 local cookbar=bar(cookingCard,85,40,250,C.gold)
-local eventCard=card(332,125,296,90);eventCard.Visible=false
+local eventCard=card(332,125,296,90);eventCard.Name="EventCard";eventCard.Visible=false
+eventCard.AnchorPoint=Vector2.new(.5,0);eventCard.Position=UDim2.fromOffset(480,125)
+local eventScale=Instance.new("UIScale");eventScale.Name="ReadabilityScale";eventScale.Parent=eventCard
 local changeEvent=icon(eventCard,"FUSE",0,0,90,82)
 local eventText=text(eventCard,"",85,10,205,36,21,C.red)
 local eventbar=bar(eventCard,99,64,178,C.red)
@@ -167,7 +192,13 @@ local resultGoal=text(result,"",20,124,400,24,16,C.gold);resultGoal.Name="NextGo
 local resultNext=text(result,"Ring the bell to start a new shift",20,150,400,22,15,C.white);resultNext.Name="NextAction"
 resultNext.TextScaled=true;local resultNextFit=Instance.new("UITextSizeConstraint");resultNextFit.MaxTextSize=15;resultNextFit.MinTextSize=11;resultNextFit.Parent=resultNext
 local acknowledge=Instance.new("TextButton");acknowledge.Name="Acknowledge";acknowledge.Position=UDim2.fromOffset(120,180);acknowledge.Size=UDim2.fromOffset(200,42);acknowledge.BackgroundColor3=C.mint;acknowledge.TextColor3=C.bg;acknowledge.Text="PLAY ANOTHER SHIFT";acknowledge.TextSize=16;acknowledge.Font=Enum.Font.BuilderSansBold;acknowledge.BorderSizePixel=0;acknowledge.Parent=result;rounded(acknowledge,10)
+-- Close button: the summary is informational, so players can dismiss it and start the next
+-- shift later from the golden bell. 44 canvas px keeps a usable touch target after phone scaling.
+local closeResult=Instance.new("TextButton");closeResult.Name="CloseResult";closeResult.Position=UDim2.fromOffset(390,6);closeResult.Size=UDim2.fromOffset(44,44);closeResult.BackgroundColor3=Color3.fromRGB(70,40,58);closeResult.TextColor3=C.white;closeResult.Text="✕";closeResult.TextSize=22;closeResult.Font=Enum.Font.BuilderSansBold;closeResult.BorderSizePixel=0;closeResult.ZIndex=3;closeResult.Parent=result;rounded(closeResult,22)
+local RESULT_AUTO_HIDE=15
+local resultToken,resultWasVisible=0,false
 local startingNext=false
+closeResult.Activated:Connect(function() resultToken+=1;resultDismissed=true;result.Visible=false end)
 -- Training step 5 with an affordable upgrade: the primary action closes the result so the
 -- owner can follow the highlighted Upgrade Desk instead of starting another shift.
 local function upgradeStepReady()
@@ -185,13 +216,47 @@ acknowledge.Activated:Connect(function()
   end
  end)
 end)
-local toast=text(canvas,"",300,330,360,65,38,C.gold);toast.TextTransparency=1
 local muted=false
-local mute=Instance.new("TextButton");mute.Position=UDim2.fromOffset(840,20);mute.Size=UDim2.fromOffset(100,42);mute.BackgroundColor3=C.bg;mute.Text="♫ ON";mute.TextColor3=C.gold;mute.TextSize=17;mute.Font=Enum.Font.BuilderSansBold;mute.Parent=canvas;rounded(mute,12)
--- The phone canvas renders at ~.6, so give the music toggle a 44 px-tall touch target there.
-if game:GetService("UserInputService").TouchEnabled then mute.Size=UDim2.fromOffset(120,74);mute.TextSize=26 end
+-- ≡ menu (top right): Kitchen, Music and Stock live here instead of three separate buttons.
+-- Sizes are canvas px; the phone canvas renders at ~.6, so touch sizes keep 44 px+ targets.
+local MENU_BUTTON=TOUCH and Vector2.new(78,74) or Vector2.new(54,48)
+local MENU_ITEM_W,MENU_ITEM_H=TOUCH and 260 or 200,TOUCH and 76 or 44
+local menuButton=Instance.new("TextButton");menuButton.Name="MenuButton";menuButton.Size=UDim2.fromOffset(MENU_BUTTON.X,MENU_BUTTON.Y)
+menuButton.Position=UDim2.fromOffset(960-16-MENU_BUTTON.X,16);menuButton.BackgroundColor3=C.bg;menuButton.BackgroundTransparency=.12;menuButton.BorderSizePixel=0
+menuButton.Text="≡";menuButton.TextColor3=C.white;menuButton.TextSize=TOUCH and 44 or 32;menuButton.Font=Enum.Font.BuilderSansBold;menuButton.AutoButtonColor=true;menuButton.ZIndex=5;menuButton.Parent=canvas;rounded(menuButton,14)
+local menuButtonStroke=Instance.new("UIStroke");menuButtonStroke.Color=C.white;menuButtonStroke.Transparency=.86;menuButtonStroke.Thickness=1.5;menuButtonStroke.ApplyStrokeMode=Enum.ApplyStrokeMode.Border;menuButtonStroke.Parent=menuButton
+-- Small dot on ≡ while stock is LOW (gold) or EMPTY (red), so the warning is not hidden in the menu.
+local menuAlert=Instance.new("Frame");menuAlert.Name="StockAlert";menuAlert.AnchorPoint=Vector2.new(.5,.5);menuAlert.Position=UDim2.new(1,-6,0,6);menuAlert.Size=UDim2.fromOffset(TOUCH and 20 or 14,TOUCH and 20 or 14);menuAlert.BorderSizePixel=0;menuAlert.Visible=false;menuAlert.ZIndex=6;menuAlert.Parent=menuButton;rounded(menuAlert,10)
+local menuAlertStroke=Instance.new("UIStroke");menuAlertStroke.Color=C.bg;menuAlertStroke.Thickness=2;menuAlertStroke.Parent=menuAlert
+-- A transparent backdrop under the HUD canvas closes the open menu when the player taps empty screen.
+local menuBackdrop=Instance.new("TextButton");menuBackdrop.Name="MenuBackdrop";menuBackdrop.Size=UDim2.fromScale(1,1);menuBackdrop.BackgroundTransparency=1;menuBackdrop.Text="";menuBackdrop.AutoButtonColor=false;menuBackdrop.Visible=false;menuBackdrop.ZIndex=0;menuBackdrop.Parent=gui
+local menuPanel=Instance.new("Frame");menuPanel.Name="MenuPanel";menuPanel.AnchorPoint=Vector2.new(1,0);menuPanel.Size=UDim2.fromOffset(MENU_ITEM_W+16,8);menuPanel.BackgroundColor3=C.bg;menuPanel.BackgroundTransparency=.06;menuPanel.BorderSizePixel=0;menuPanel.Visible=false;menuPanel.ZIndex=5;menuPanel.Parent=canvas;rounded(menuPanel,16)
+local menuPanelStroke=Instance.new("UIStroke");menuPanelStroke.Color=C.white;menuPanelStroke.Transparency=.8;menuPanelStroke.Thickness=1.5;menuPanelStroke.Parent=menuPanel
+local menuPanelScale=Instance.new("UIScale");menuPanelScale.Name="MobileReadabilityScale";menuPanelScale.Parent=menuPanel
+local menuButtonScale=Instance.new("UIScale");menuButtonScale.Name="MobileReadabilityScale";menuButtonScale.Parent=menuButton
+local function menuItem(name,order)
+ local b=Instance.new("TextButton");b.Name=name;b.LayoutOrder=order;b.Size=UDim2.fromOffset(MENU_ITEM_W,MENU_ITEM_H);b.BackgroundColor3=Color3.fromRGB(44,48,80);b.BorderSizePixel=0
+ b.TextColor3=C.white;b.TextSize=TOUCH and 24 or 16;b.Font=Enum.Font.BuilderSansBold;b.TextXAlignment=Enum.TextXAlignment.Left;b.AutoButtonColor=true;b.ZIndex=6;b.Parent=menuPanel;rounded(b,10)
+ local pad=Instance.new("UIPadding");pad.PaddingLeft=UDim.new(0,TOUCH and 18 or 14);pad.Parent=b
+ return b
+end
+local menuList=Instance.new("UIListLayout");menuList.SortOrder=Enum.SortOrder.LayoutOrder;menuList.Padding=UDim.new(0,6);menuList.HorizontalAlignment=Enum.HorizontalAlignment.Center;menuList.Parent=menuPanel
+local menuPad=Instance.new("UIPadding");menuPad.PaddingTop=UDim.new(0,8);menuPad.PaddingBottom=UDim.new(0,8);menuPad.Parent=menuPanel
+local kitchenItem=menuItem("KitchenItem",1);kitchenItem.Text=TOUCH and "⌂  KITCHEN" or "⌂  KITCHEN   [M]"
+local musicItem=menuItem("MusicItem",2);musicItem.Text="♫  MUSIC: ON";musicItem.TextColor3=C.gold
+local stockItem=menuItem("StockItem",3);stockItem.Text="▤  STOCK • OK";stockItem.TextColor3=C.mint
+local function setMenuOpen(open)
+ menuPanel.Visible=open;menuBackdrop.Visible=open
+ menuButton.Text=open and "×" or "≡";menuButton.TextSize=open and (TOUCH and 48 or 34) or (TOUCH and 44 or 32)
+end
+menuButton.Activated:Connect(function() setMenuOpen(not menuPanel.Visible) end)
+menuBackdrop.Activated:Connect(function() setMenuOpen(false) end)
+kitchenItem.Activated:Connect(function()
+ setMenuOpen(false)
+ local event=player.PlayerGui:FindFirstChild("OpenMidnightManagement");if event then event:Fire("Toggle") end
+end)
 local sounds={}
--- Base volume per sound; the mute button restores these. All sources live in SoundService as MK_<name>.
+-- Base volume per sound; the Music menu item restores these. All sources live in SoundService as MK_<name>.
 local baseVolume={Music=.17,Sizzle=.42,Ding=.4,Cash=.45,Blackout=.5,Static=.45,Shadow=.5,DoorBell=.35,LevelUp=.5,Rain=.35,CityNight=.18,Pour=.45}
 for name,volume in baseVolume do
  local source=SoundService:WaitForChild("MK_"..name,10)
@@ -203,7 +268,10 @@ if sounds.Rain then sounds.Rain.Looped=true end
 if sounds.CityNight then sounds.CityNight.Looped=true;sounds.CityNight:Play() end
 local musicVolume,cityVolume=.13,.18
 local function volumeFor(name) if name=="Music" then return musicVolume elseif name=="CityNight" then return cityVolume end;return baseVolume[name] end
-mute.Activated:Connect(function() muted=not muted;mute.Text=muted and "♫ OFF" or "♫ ON";for name,s in pairs(sounds) do s.Volume=muted and 0 or volumeFor(name) end end)
+musicItem.Activated:Connect(function()
+ muted=not muted;musicItem.Text=muted and "♫  MUSIC: OFF" or "♫  MUSIC: ON";musicItem.TextColor3=muted and C.muted or C.gold
+ for name,s in pairs(sounds) do s.Volume=muted and 0 or volumeFor(name) end
+end)
 local function play(name,speed) local s=sounds[name];if s then s.PlaybackSpeed=speed or 1;s.TimePosition=0;s:Play() end end
 local lastMusicMood
 local function soundscape(phase,event,timeLeft,comboCount)
@@ -217,25 +285,44 @@ local function soundscape(phase,event,timeLeft,comboCount)
   if sounds.CityNight then Tween:Create(sounds.CityNight,TweenInfo.new(.7),{Volume=cityVolume}):Play() end
  end
 end
-local toastGeneration=0
-local function pop(str,color)
- toastGeneration+=1;local token=toastGeneration;toast.Text=str;toast.TextColor3=color or C.gold;toast.TextTransparency=0;toast.Position=UDim2.fromOffset(300,345)
- Tween:Create(toast,TweenInfo.new(.7,Enum.EasingStyle.Back,Enum.EasingDirection.Out),{Position=UDim2.fromOffset(300,305)}):Play()
- task.delay(1,function() if toastGeneration==token then Tween:Create(toast,TweenInfo.new(.5),{TextTransparency=1}):Play() end end)
+-- World-space order bubble: a small label above the ordering guest's 3D order icon with the dish,
+-- guest type and patience. While it is on screen the ORDER card hides; it returns when the guest
+-- is off camera, so the order is always visible somewhere.
+local orderBubble=Instance.new("BillboardGui");orderBubble.Name="OrderBubble";orderBubble.ResetOnSpawn=false
+orderBubble.Size=UDim2.fromOffset(170,46);orderBubble.SizeOffset=Vector2.new(0,.5);orderBubble.StudsOffset=Vector3.new(0,2.1,0)
+orderBubble.AlwaysOnTop=true;orderBubble.MaxDistance=90;orderBubble.Enabled=false;orderBubble.Parent=workspace
+local bubbleCard=Instance.new("Frame");bubbleCard.Size=UDim2.fromScale(1,1);bubbleCard.BackgroundColor3=C.bg;bubbleCard.BackgroundTransparency=.12;bubbleCard.BorderSizePixel=0;bubbleCard.Parent=orderBubble;rounded(bubbleCard,10)
+local bubbleBadge=Instance.new("TextLabel");bubbleBadge.Name="Badge";bubbleBadge.BackgroundTransparency=1;bubbleBadge.Position=UDim2.fromOffset(6,2);bubbleBadge.Size=UDim2.new(1,-12,0,13);bubbleBadge.Font=Enum.Font.BuilderSansBold;bubbleBadge.TextSize=12;bubbleBadge.TextColor3=C.gold;bubbleBadge.Parent=bubbleCard
+local bubbleDish=Instance.new("TextLabel");bubbleDish.Name="Dish";bubbleDish.BackgroundTransparency=1;bubbleDish.Position=UDim2.fromOffset(6,14);bubbleDish.Size=UDim2.new(1,-12,0,20);bubbleDish.Font=Enum.Font.BuilderSansBold;bubbleDish.TextSize=17;bubbleDish.TextColor3=C.white;bubbleDish.TextScaled=true;bubbleDish.Parent=bubbleCard
+local bubbleFit=Instance.new("UITextSizeConstraint");bubbleFit.MaxTextSize=17;bubbleFit.MinTextSize=12;bubbleFit.Parent=bubbleDish
+local bubbleTrack=Instance.new("Frame");bubbleTrack.Position=UDim2.new(0,12,1,-9);bubbleTrack.Size=UDim2.new(1,-24,0,5);bubbleTrack.BackgroundColor3=Color3.fromRGB(58,62,96);bubbleTrack.BorderSizePixel=0;bubbleTrack.Parent=bubbleCard;rounded(bubbleTrack,3)
+local bubblePatience=Instance.new("Frame");bubblePatience.Size=UDim2.fromScale(1,1);bubblePatience.BackgroundColor3=C.mint;bubblePatience.BorderSizePixel=0;bubblePatience.Parent=bubbleTrack;rounded(bubblePatience,3)
+local orderInView=false
+-- "+$N" rises from the guest (or the serving counter) after a sale, next to where it happened.
+local function floatCash(amount)
+ local anchor=shop and (shop:FindFirstChild("Customer") and shop.Customer:FindFirstChild("Head") or shop:FindFirstChild("Serve"))
+ if not anchor or not gui.Enabled then return end
+ local b=Instance.new("BillboardGui");b.Name="CashFloat";b.ResetOnSpawn=false;b.Adornee=anchor;b.Size=UDim2.fromOffset(160,48);b.StudsOffset=Vector3.new(0,1.5,0);b.AlwaysOnTop=true;b.MaxDistance=90;b.Parent=workspace
+ local t=Instance.new("TextLabel");t.Size=UDim2.fromScale(1,1);t.BackgroundTransparency=1;t.Font=Enum.Font.BuilderSansBold;t.TextSize=34;t.TextColor3=C.mint;t.Text="+$"..tostring(amount);t.Parent=b
+ local stroke=Instance.new("UIStroke");stroke.Color=C.bg;stroke.Thickness=2.5;stroke.Parent=t
+ Tween:Create(b,TweenInfo.new(1.4,Enum.EasingStyle.Quad,Enum.EasingDirection.Out),{StudsOffset=Vector3.new(0,4,0)}):Play()
+ task.delay(.7,function() Tween:Create(t,TweenInfo.new(.7),{TextTransparency=1}):Play();Tween:Create(stroke,TweenInfo.new(.7),{Transparency=1}):Play() end)
+ game.Debris:AddItem(b,1.6)
 end
 game.ReplicatedStorage:WaitForChild("MidnightFeedback").OnClientEvent:Connect(function(cue,details)
+ if cue=="SaleBreakdown" and type(details)=="table" and tonumber(details.Total) then floatCash(details.Total) end
  if cue=="Order" then play("DoorBell")
  elseif cue=="LevelUp" then play("LevelUp")
  elseif cue=="Start" then play("Ding",.85)
  elseif cue=="Ready" then sounds.Sizzle:Stop();play("Ding",1.4)
  elseif cue=="Serve" then play("Cash")
- elseif cue=="Repair" then play("Ding",1.6);pop("✓",C.mint)
- elseif cue=="Mistake" then play("Ding",.5);pop("✕",C.red)
+ elseif cue=="Repair" then play("Ding",1.6)
+ elseif cue=="Mistake" then play("Ding",.5)
  elseif cue=="Danger" then play("Ding",.35)
  elseif cue=="Win" then play("Cash");sounds.Sizzle:Stop()
  elseif cue=="NoService" then play("Ding",.65);sounds.Sizzle:Stop()
  elseif cue=="Lose" then play("Ding",.45);sounds.Sizzle:Stop()
- elseif cue=="PassportStamp" then play("LevelUp",1.15);pop((details and details.Icon or "⭐").." STAMP COLLECTED",C.gold) end
+ elseif cue=="PassportStamp" then play("LevelUp",1.15) end
 end)
 local stockCard=card(18,320,238,232);stockCard.Name="StockCard"
 local sideCardFactor=.9
@@ -261,12 +348,11 @@ for i=1,6 do
  local back=text(row,"",149,0,40,30,17,C.muted);back.Name="StockStored"..i
  stockRows[i]={Frame=row,Change=change,Holder=holder,Dish=dish,Count=count,Back=back}
 end
--- Phones show a compact stock summary until the player asks for the full drawer. The drawer
--- temporarily uses the left Order lane, so it never competes with the centred top stats.
+-- The ≡ menu's STOCK item shows/hides the stock card. Phones start hidden (the drawer then
+-- takes the left Order lane, clear of the centred top stats); desktop starts shown.
 local stockExpanded=false
-local stockToggle=Instance.new("TextButton");stockToggle.Name="StockToggle";stockToggle.Size=UDim2.fromOffset(148,58);stockToggle.BackgroundColor3=C.bg;stockToggle.BackgroundTransparency=.08;stockToggle.BorderSizePixel=0;stockToggle.TextColor3=C.mint;stockToggle.TextSize=17;stockToggle.Font=Enum.Font.BuilderSansBold;stockToggle.AutoButtonColor=true;stockToggle.Visible=false;stockToggle.Parent=canvas;rounded(stockToggle,14)
-local stockToggleStroke=Instance.new("UIStroke");stockToggleStroke.Color=C.mint;stockToggleStroke.Transparency=.55;stockToggleStroke.Thickness=1.5;stockToggleStroke.Parent=stockToggle
-local stockToggleScale=Instance.new("UIScale");stockToggleScale.Name="MobileReadabilityScale";stockToggleScale.Parent=stockToggle
+local stockHiddenDesktop=false
+local function stockShown(landscapeTouch) if landscapeTouch then return stockExpanded end;return not stockHiddenDesktop end
 local currentOrder,currentHeld,currentEvent,currentCooking="","","",""
 local lastTier
 local highlight=Instance.new("Highlight");highlight.Name="NextAction";highlight.Enabled=false;highlight.FillColor=C.mint;highlight.FillTransparency=.78;highlight.OutlineColor=C.white;highlight.DepthMode=Enum.HighlightDepthMode.AlwaysOnTop;highlight.Parent=workspace
@@ -426,17 +512,13 @@ local function update()
  stockCard.Size=UDim2.fromOffset(stockWidth,stockY+4)
  local viewport=workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(960,640)
  local landscapeTouch=game.UserInputService.TouchEnabled and viewport.X>=viewport.Y
- stockCard.Visible=shop~=nil and (not landscapeTouch or stockExpanded)
- stockToggle.Visible=shop~=nil and landscapeTouch
- if stockExpanded then
-  stockToggle.Text="STOCK • CLOSE  ▲";stockToggle.TextColor3=C.mint;stockToggleStroke.Color=C.mint
- elseif emptyRows>0 then
-  stockToggle.Text="STOCK • EMPTY "..emptyRows.."  ▼";stockToggle.TextColor3=C.red;stockToggleStroke.Color=C.red
- elseif lowRows>0 then
-  stockToggle.Text="STOCK • LOW "..lowRows.."  ▼";stockToggle.TextColor3=C.gold;stockToggleStroke.Color=C.gold
- else
-  stockToggle.Text="STOCK • OK  ▼";stockToggle.TextColor3=C.mint;stockToggleStroke.Color=C.mint
- end
+ local shown=stockShown(landscapeTouch)
+ stockCard.Visible=shop~=nil and shown
+ stockItem.Visible=shop~=nil
+ local status,statusColor="OK",C.mint
+ if emptyRows>0 then status,statusColor="EMPTY "..emptyRows,C.red elseif lowRows>0 then status,statusColor="LOW "..lowRows,C.gold end
+ stockItem.Text="▤  STOCK • "..status..(shown and "   ▲" or "   ▼");stockItem.TextColor3=statusColor
+ menuAlert.Visible=shop~=nil and status~="OK" and not shown;menuAlert.BackgroundColor3=statusColor
 
  local kind=state:GetAttribute("CustomerKind") or "Guest"
  local bonus=state:GetAttribute("CustomerBonusPct") or 0
@@ -484,10 +566,10 @@ local function update()
  discard.Visible=h~="" and supply==""
  if not discard.Visible then resetDiscard() end
  stats.Visible=shop~=nil
- orderCard.Visible=phase=="Playing" and not (landscapeTouch and stockExpanded);heldCard.Visible=h~="" or supply~=""
- cookingCard.Visible=c~=""
- taskCard.Visible=c=="" or e~=""
- eventCard.Visible=e~=""
+ orderCard.Visible=phase=="Playing" and not (landscapeTouch and stockExpanded) and not orderInView;heldCard.Visible=h~="" or supply~=""
+ -- While cooking, the MidnightGameplay minigame card (with its cook timer) is the bottom card.
+ cookingCard.Visible=false
+ taskCard.Visible=c==""
  if e~=currentEvent then currentEvent=e;changeEvent(eventIcons[e] or "");eventText.Text=eventLabels[e] or ""
   -- Each disturbance has its own sound; the radio static loops until it is silenced.
   if sounds.Static then sounds.Static.Looped=e=="WHISPER";if e~="WHISPER" then sounds.Static:Stop() end end
@@ -497,21 +579,23 @@ local function update()
  end
  local t=state:GetAttribute("Time") or 0
  clock.Text=string.format("%02d:%02d",math.floor(t/60),t%60);cash.Text=tostring(state:GetAttribute("Bank") or 0)
- local strikes=math.clamp(state:GetAttribute("Strikes") or 0,0,5);local lives={};for i=1,5 do lives[i]=i<=5-strikes and "♥" or "♡" end;hearts.Text=table.concat(lives," ")
+ local strikes=math.clamp(state:GetAttribute("Strikes") or 0,0,5);local lives={};for i=1,5 do lives[i]=i<=5-strikes and "♥" or "♡" end;hearts.Text=table.concat(lives,"")
+ -- Combo, stamps and repair/mistake feedback are shown by the MidnightGameplay notice lane.
  local n=state:GetAttribute("Combo") or 0
- if phase~="Playing" or n<2 then
-  if combo.Text~="" then comboToken+=1;combo.Text="" end
- elseif n>comboShown then
-  comboToken+=1;local token=comboToken;combo.Text="COMBO ×"..n
-  task.delay(2.5,function() if comboToken==token then combo.Text="" end end)
- end
- comboShown=n
  soundscape(phase,e,t,n)
  local patienceValue=state:GetAttribute("Patience") or 1;patience.Size=UDim2.fromScale(patienceValue,1);patience.BackgroundColor3=patienceValue<.3 and C.red or menuColor(menuPalette.Accent)
  eventbar.Size=UDim2.fromScale(state:GetAttribute("EventLeft") or 1,1)
  local served=state:GetAttribute("Served") or 0
  local noService=state:GetAttribute("ShiftOutcome")=="NoService"
  result.Visible=(phase=="Won" or phase=="Lost") and not resultDismissed
+ -- Auto-hide the summary after a while so it never blocks the screen indefinitely.
+ if result.Visible and not resultWasVisible then
+  resultToken+=1;local token=resultToken
+  task.delay(RESULT_AUTO_HIDE,function()
+   if resultToken==token and result.Visible and not startingNext then resultDismissed=true;result.Visible=false end
+  end)
+ elseif not result.Visible then resultToken+=1 end
+ resultWasVisible=result.Visible
  resultTitle.Text=noService and "SHIFT ENDED • LET'S TRY AGAIN" or phase=="Won" and "SHIFT COMPLETE 🌙" or "SHIFT FAILED"
  resultCash.Text=noService and "No orders served" or ("$"..tostring(state:GetAttribute("Cash") or 0).."  •  "..tostring(served).." served")
  local upgradeNext=upgradeStepReady()
@@ -573,8 +657,10 @@ local function update()
  highlight.Adornee=highlightTarget
  highlight.Enabled=highlightTarget~=nil
 end
-stockToggle.Activated:Connect(function()
- stockExpanded=not stockExpanded
+stockItem.Activated:Connect(function()
+ setMenuOpen(false)
+ local viewport=workspace.CurrentCamera.ViewportSize
+ if game.UserInputService.TouchEnabled and viewport.X>=viewport.Y then stockExpanded=not stockExpanded else stockHiddenDesktop=not stockHiddenDesktop end
  update()
 end)
 state.AttributeChanged:Connect(update)
@@ -607,15 +693,38 @@ Run.RenderStepped:Connect(function(dt)
  local landscapeTouch=game.UserInputService.TouchEnabled and viewport.X>=viewport.Y
  -- Orientation can change without a state attribute changing, so keep drawer visibility
  -- responsive here as well as in update(). Portrait/desktop retain the full Stock card.
- stockToggle.Visible=shop~=nil and landscapeTouch
- stockCard.Visible=shop~=nil and (not landscapeTouch or stockExpanded)
- orderCard.Visible=state:GetAttribute("Phase")=="Playing" and (not landscapeTouch or not stockExpanded)
+ stockCard.Visible=shop~=nil and stockShown(landscapeTouch)
+ -- Order bubble above the ordering guest; the ORDER card hides while the bubble is well inside
+ -- the screen (hysteresis: in at 8% margins, out at 2%) so it does not flicker at the edge.
+ local guest=shop and state:GetAttribute("Phase")=="Playing" and state:GetAttribute("CustomerStage")=="Ordering"
+  and (state:GetAttribute("Order") or "")~="" and shop:FindFirstChild("Customer")
+ local head=guest and guest:FindFirstChild("Head") or nil
+ -- A short guest reply (server CustomerReply, ~4 s) sits in the same spot; let it speak alone.
+ orderBubble.Adornee=head;orderBubble.Enabled=head~=nil and gui.Enabled and not guest:FindFirstChild("CustomerReply")
+ if head then
+  local point,front=workspace.CurrentCamera:WorldToViewportPoint(head.Position+Vector3.new(0,2.5,0))
+  local margin=orderInView and .02 or .08
+  orderInView=front and point.X>viewport.X*margin and point.X<viewport.X*(1-margin) and point.Y>viewport.Y*margin and point.Y<viewport.Y*(1-margin)
+  local items=string.split(state:GetAttribute("BundleItems") or "","|")
+  local isSet=(state:GetAttribute("BundleItems") or "")~=""
+  if isSet then
+   local delivered="|"..(state:GetAttribute("BundleDelivered") or "").."|"
+   local function itemName(id) return (delivered:find("|"..id.."|",1,true) and "✓ " or "")..foodName(id) end
+   bubbleDish.Text=itemName(items[1]).." + "..itemName(items[2] or "")
+  else bubbleDish.Text=foodName(state:GetAttribute("Order") or "") end
+  local badge=customerBadge.Text;local plain=badge=="GUEST"
+  bubbleBadge.Text=plain and "" or badge;bubbleBadge.Visible=not plain
+  bubbleDish.Position=UDim2.fromOffset(6,plain and 6 or 14)
+  local patienceValue=state:GetAttribute("Patience") or 1
+  bubblePatience.Size=UDim2.fromScale(math.clamp(patienceValue,0,1),1);bubblePatience.BackgroundColor3=patienceValue<.3 and C.red or C.mint
+ else orderInView=false end
+ orderCard.Visible=state:GetAttribute("Phase")=="Playing" and (not landscapeTouch or not stockExpanded) and not orderInView
  if landscapeTouch then
   statsScale.Scale=math.clamp(.78/sideScale,1,1.35)
-  stats.Position=UDim2.fromOffset(480-245*statsScale.Scale,16)
+  stats.Position=UDim2.fromOffset(480-STATS_W/2*statsScale.Scale,16)
  else
   statsScale.Scale=1
-  stats.Position=UDim2.fromOffset(235,16)
+  stats.Position=UDim2.fromOffset(480-STATS_W/2,16)
  end
  local safeOffset=safeArea.AbsolutePosition-gui.AbsolutePosition;local safeSize=safeArea.AbsoluteSize
  canvas.Position=UDim2.fromOffset(safeOffset.X+safeSize.X/2,safeOffset.Y+safeSize.Y/2)
@@ -629,13 +738,21 @@ Run.RenderStepped:Connect(function(dt)
  -- whichever left-lane card is visible. This keeps both forms out of the centred top stats.
  local stockLeft=leftEdge
  stockCard.Position=UDim2.fromOffset(stockLeft,landscapeTouch and 118 or 320)
- stockToggleScale.Scale=landscapeTouch and sideReadability or 1
+ -- ≡ sits in the top-right corner at the same safe-edge margin as the Carrying card; its
+ -- dropdown opens right-aligned beneath it.
+ menuButtonScale.Scale=landscapeTouch and sideReadability or 1;menuPanelScale.Scale=menuButtonScale.Scale
+ menuButton.Position=UDim2.fromOffset(960-rightEdge-MENU_BUTTON.X*menuButtonScale.Scale,16)
+ menuPanel.Size=UDim2.fromOffset(MENU_ITEM_W+16,menuList.AbsoluteContentSize.Y/math.max(sideScale*menuPanelScale.Scale,.01)+16)
+ menuPanel.Position=UDim2.fromOffset(960-rightEdge,16+MENU_BUTTON.Y*menuButtonScale.Scale+8)
  -- Fit 244 canvas px of result panel inside the 640 canvas height with margin.
  resultScale.Scale=landscapeTouch and math.clamp(.8/sideScale,1,1.35) or 1
+ -- The event card shares the MidnightGameplay notice lane spot and phone scale; a transient
+ -- notice (sale, level up…) covers it briefly, then the disturbance shows again.
+ eventScale.Scale=landscapeTouch and math.clamp(.75/sideScale,1,1.35) or 1
+ eventCard.Position=UDim2.fromOffset(480,16+STATS_H*statsScale.Scale+10)
+ local gameplayGui=player.PlayerGui:FindFirstChild("MidnightGameplay")
+ eventCard.Visible=(state:GetAttribute("Event") or "")~="" and not (gameplayGui and gameplayGui:GetAttribute("NoticeActive"))
  local stockScale=stockCard:FindFirstChild("SideCardScale")
- local leftPanelHeight=stockCard.Visible and stockCard.Size.Y.Offset*(stockScale and stockScale.Scale or sideCardFactor)
-  or orderCard.Visible and orderCard.Size.Y.Offset*sideReadability or 0
- stockToggle.Position=UDim2.fromOffset(leftEdge,landscapeTouch and (118+leftPanelHeight+8/sideScale) or 0)
  heldCard.Position=UDim2.fromOffset(960-rightEdge-148*sideReadability,118)
  -- Portrait uses readable screen-space cards instead of shrinking the desktop canvas.
  local portrait=game.UserInputService.TouchEnabled and viewport.X<viewport.Y
@@ -677,7 +794,7 @@ Run.RenderStepped:Connect(function(dt)
    local guideRight=tutorialGuide.Position.X.Offset+tutorialGuide.Size.X.Offset*(guideScale and guideScale.Scale or 1)
    taskLeft=math.min(math.max(taskLeft,guideRight+12/sideScale),960-rightEdge-360*f)
   end
-  taskCard.Position=UDim2.fromOffset(taskLeft,618-98*f)
+  taskCard.Position=UDim2.fromOffset(taskLeft,618-taskHeight*f)
  end
  local root=player.Character and player.Character:FindFirstChild("HumanoidRootPart")
  refreshNearbyCookHighlight()
@@ -715,6 +832,30 @@ keyLabel.Text=nearPrompt and (game.UserInputService.TouchEnabled and "Tap here o
   else keyLabel.Text="" end
  end
  highlight.OutlineTransparency=.15+.25*(math.sin(pulse*4)+1)/2
+ -- Bottom card modes: guide (header + instruction), waiting (slim line) or the normal task.
+ local gameplayGui=player.PlayerGui:FindFirstChild("MidnightGameplay")
+ local guideOn=gameplayGui and gameplayGui:GetAttribute("GuideOn")==true
+ local waiting=not guideOn and taskLabel.Text=="NEXT CUSTOMER"
+ local top=guideOn and TASK_HEADER or 0
+ guideHeader.Visible=guideOn;skipTraining.Visible=guideOn and gameplayGui:GetAttribute("GuideSkippable")==true
+ if guideOn then
+  guideHeader.Text=gameplayGui:GetAttribute("GuideTitle") or ""
+  if not nearPrompt then keyLabel.Text=gameplayGui:GetAttribute("GuideText") or keyLabel.Text end
+ end
+ taskIcon.Visible=not waiting;taskLabel.Visible=not waiting
+ if waiting then
+  taskHeight=44
+  keyLabel.Position=UDim2.fromOffset(16,0);keyLabel.Size=UDim2.fromOffset(328,44)
+  keyLabel.TextYAlignment=Enum.TextYAlignment.Center;keyLabel.TextTransparency=.25
+ else
+  taskHeight=98+top
+  taskIcon.Position=UDim2.fromOffset(0,top);taskLabel.Position=UDim2.fromOffset(95,12+top)
+  keyLabel.Position=UDim2.fromOffset(95,46+top);keyLabel.Size=UDim2.fromOffset(250,guideOn and 56 or 42)
+  keyLabel.TextYAlignment=Enum.TextYAlignment.Top;keyLabel.TextTransparency=0
+ end
+ taskCard.Size=UDim2.fromOffset(360,taskHeight)
+ -- Keep the card's bottom edge fixed (desktop; landscape touch is placed above with its scale).
+ if not game.UserInputService.TouchEnabled then taskCard.Position=UDim2.fromOffset(300,618-taskHeight) end
  local cookEnd=state:GetAttribute("CookEnd") or 0
  cookbar.Size=UDim2.fromScale(math.clamp(1-(cookEnd-workspace:GetServerTimeNow())/math.max(.1,state:GetAttribute("CookDuration") or 3),0,1),1)
  for _,a in ipairs(shop and shop:GetChildren() or {}) do if a.Name=="Cooktop" then

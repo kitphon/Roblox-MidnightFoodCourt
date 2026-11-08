@@ -76,8 +76,9 @@ end
 local openButton=button(gui,"KITCHEN  [M]",16,0,158,46,function() end)
 openButton.AnchorPoint=Vector2.new(0,1);openButton.Position=UDim2.new(0,16,1,-24)
 openButton.Name="KitchenButton"
--- Touch screens have no M key; MidnightGameplay also moves this button off the left-side thumbstick zone.
-if UIS.TouchEnabled then openButton.Text="KITCHEN";openButton.Size=UDim2.fromOffset(124,44) end
+-- The Kitchen window now opens from the HUD ≡ menu (or the M key); this button stays as a hidden
+-- anchor for older lookups and never shows.
+openButton.Visible=false
 local dim=Instance.new("TextButton");dim.Name="ManagementBackdrop";dim.Size=UDim2.fromScale(1,1);dim.BackgroundColor3=Color3.new();dim.BackgroundTransparency=.25;dim.Text="";dim.AutoButtonColor=false;dim.Active=true;dim.Visible=false;dim.Parent=gui
 local panel=Instance.new("Frame");panel.Name="KitchenPanel";panel.Active=true;panel.AnchorPoint=Vector2.new(.5,.5);panel.Position=UDim2.fromScale(.5,.5);panel.Size=UDim2.fromOffset(980,650);panel.BackgroundColor3=C.bg;panel.BorderSizePixel=0;panel.Visible=false;panel.Parent=gui;corner(panel);outline(panel)
 local scale=Instance.new("UIScale");scale.Parent=panel
@@ -889,6 +890,8 @@ end)
 player:GetAttributeChangedSignal("ShopId"):Connect(function() closeUpgrade();if mallPanel.Visible then refresh() end;if panel.Visible then task.wait(.3);refresh() end end)
 local openEvent=Instance.new("BindableEvent");openEvent.Name="OpenMidnightManagement";openEvent.Parent=player.PlayerGui
 openEvent.Event:Connect(function(tab)
+ -- "Toggle" behaves like the M key (the HUD ≡ menu's KITCHEN item): keep the last tab.
+ if tab=="Toggle" then if mallPanel.Visible or upgradePanel.Visible then escapeWindows() else toggle() end;return end
  closeUpgrade();closeMall();closeStyleWindow()
  if tab=="Upgrade" then tab="Overview" end
  currentTab=tab=="Classic" and "Store" or destination(tabInfo[tab] and tab or "Overview");content.CanvasPosition=Vector2.zero

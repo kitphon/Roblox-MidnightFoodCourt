@@ -1,5 +1,46 @@
 # Change history
 
+## 2026-11-08 — Compact top bar and ≡ menu (HUD clean-up step 4)
+- The top stats card is one 54 px row instead of 94 px: time | coin + cash | hearts | level. The TIME LEFT / CASH / LIVES captions are gone (clock, coin and hearts explain themselves). The level column shows `Lv. N`, a short `6 to Lv. 2 ›` (`N to next ★`, `All ★ earned`) and a thin progress bar; tapping it still opens Journey.
+- The separate KITCHEN button, ♫ music button and the phone `STOCK • OK` toggle are replaced by one ≡ button in the top-right corner. Its dropdown holds `⌂ KITCHEN [M]` (`⌂ KITCHEN` on touch), `♫ MUSIC: ON/OFF` and `▤ STOCK • OK/LOW n/EMPTY n ▼/▲`. ≡ turns into × while open; tapping outside closes it. KITCHEN and STOCK close the menu, MUSIC keeps it open so the new state is visible.
+- STOCK shows/hides the stock card on every device: phones start hidden (the drawer still takes the Order lane), desktop starts shown and can now hide it. While stock is LOW/EMPTY and the card is hidden, a gold/red dot sits on ≡.
+- The M key still toggles the Kitchen window. `OpenMidnightManagement` accepts `"Toggle"` (same as M, keeps the last tab). The old `KitchenButton` instance stays hidden; MidnightGameplay no longer moves it on touch.
+- The event card now sits 10 canvas px under the shorter bar (it used a fixed 94 px height).
+
+## 2026-11-08 — Shorter tutorial and lesson text
+- The five training steps, the step-5 variants and the refill / buy-supplies lessons use shorter instructions (e.g. `Ring the golden bell to open.`, `Cook the dish at its glowing station.`, `Take the dish to the serving counter.`). On phones the old texts were shrunk below a comfortable size or ran past the card; every instruction now fits in at most two lines at the full phone text size.
+
+## 2026-11-08 — Order bubble and floating cash (HUD clean-up step 3)
+- A small client-side order bubble sits above the ordering guest's 3D order icon: dish name (set meals as `✓ Noodles + Thai Tea`), guest type when it is not a plain guest (REVIEWER, PARTY, RILEY ♥N, bonus %), and a patience bar (red under 30%). It hides while the guest's own reply line is showing.
+- The ORDER card now hides while that bubble is well inside the screen and comes back when the guest is off camera (hysteresis 8% / 2% margins), so the order is always visible somewhere.
+- After each sale, `+$N` rises from the guest (or the serving counter) and fades in 1.4 s. The notice lane still shows the grade and breakdown.
+- The CARRYING card is unchanged in this step (it also holds the discard button and steers the touch KITCHEN button).
+
+## 2026-11-08 — One bottom action card (HUD clean-up step 2)
+- The first-shift guide and the one-time refill/restock lessons no longer have their own bottom-left card. They show inside the bottom task card: a gold step header (`STEP 1 OF 5 • OPEN YOUR SHOP`), and the lesson instruction on the hint line until the player is next to the target (then `Hold E / Tap`). The guide logic stays in `MidnightGameplay` and is passed to the HUD as `GuideOn` / `GuideTitle` / `GuideText` / `GuideSkippable` attributes.
+- Skip training is a small secondary tab above the task card's right corner, still two taps (`Sure? Tap again`, 3 s). On touch it stays 44 px tall.
+- While cooking, the minigame card takes the task card's spot at the bottom centre and gets a thin gold cook-timer bar along its bottom edge. The task card and the separate COOKING card are hidden while cooking.
+- While waiting for the next customer (after training), the task card shrinks to a slim line (`Customer is walking over`).
+
+## 2026-11-08 — One notice lane for centre-screen messages (HUD clean-up step 1)
+- Seven separate centre-screen banners are now one queued notice lane high on the screen (`MidnightGameplay` `NoticeLane`, just under the top stats card). Only one notice shows at a time; up to 4 wait in a queue; tapping a notice skips it.
+- Serve result is one notice: `PERFECT   +$48   🔥 ×3` with `95/100 • Food $40 + Party bonus $8` (plus `COMBO ×N LOST` / `RILEY ♥N`) underneath. It replaces the cook's quality notice for the same dish. The old SaleBreakdown receipt and the separate combo pop are gone.
+- Also in the lane: cook quality (1.6 s), `PRACTICE COMPLETE`, `FIRST ORDER!`, `🔥 STAMP COLLECTED` + stamp name and coins, `LEVEL UP!` / `LEGEND STAR`, the review (stars, reason, popularity, rush; 5 s), `✓ FIXED` after a repair, `✕ −1 ♥` after a strike, and network errors. Crew signals and `RUSH HOUR Ns` show in the lane when nothing else is queued.
+- The HUD event card (RESTORE POWER / DANGER N) moved to the same spot with the same phone scale. A notice covers it briefly, then the disturbance shows again.
+- The notice and its detail line size to the wrapped text, so long reviews have no blank gap.
+- Notices stay hidden while the shift summary is open. The `MidnightCelebrate` layer from earlier today was removed.
+
+## 2026-11-08 — Combo pop without a box
+- At the user's request the `🔥 COMBO ×N` pop no longer has a dark box and gold border. It is gold text (30 px) with a dark outline, so the game scene behind it stays visible.
+
+## 2026-11-08 — Celebration layer above the receipt
+- Follow-up: the user still saw celebrations covered on desktop and phone. The combo pill and the stamp/repair pops (`🔥 STAMP COLLECTED`, `✓`, `✕`) now draw on a new `MidnightCelebrate` ScreenGui (DisplayOrder 13), above the sale receipt and quality banner (MidnightGameplay, 12) and below the menus (20+). Its canvas follows the HUD canvas every frame.
+- The stamp/repair pop used to slide into the exact spot of the sale receipt. It now appears just below the receipt, has a dark outline, and stays 1.6 s before fading (was 1 s).
+
+## 2026-11-08 — Combo pop no longer hidden; shift summary can be closed
+- The `🔥 COMBO ×N` pop now sits in its own gold pill above the centred sale receipt and quality banner (it used to be drawn underneath the receipt, which is on a higher ScreenGui, so players never saw it). It pops in with a short scale bounce and grows to the same readability scale as the receipt on landscape phones.
+- The shift summary (`SHIFT COMPLETE` / `SHIFT FAILED` / `SHIFT ENDED`) has a ✕ close button (44 px) and hides by itself after 15 s. Closing it no longer starts a shift; the next shift starts from the golden bell or the `PLAY ANOTHER SHIFT` button as before.
+
 ## 2026-11-08 — Fair short-cook timing, station camera, button roles, phone touch targets
 - Minigame timing: the Perfect window no longer collapses on fast cooks. Below 1.6 s every window widens by 1.6 / duration (cap ×2.5), so a 0.80 s Kitchen-4 cook keeps ~60–80 ms instead of ~30–40 ms. Default cooks are unchanged. The server and client share one tuning table in `RecipeCatalog.SkillTuning`.
 - Camera: inside kitchens the camera keeps 0.9 studs in front of walls, so standing at a station with the camera toward the street no longer shows a white band (the camera was sitting behind the tiled backsplash).
