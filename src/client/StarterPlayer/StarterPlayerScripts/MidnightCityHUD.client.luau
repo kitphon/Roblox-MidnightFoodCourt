@@ -192,7 +192,9 @@ local result=card(260,210,440,244);result.Name="ShiftResult";result.Visible=fals
 result.AnchorPoint=Vector2.new(.5,.5);result.Position=UDim2.fromOffset(480,332)
 local resultScale=Instance.new("UIScale");resultScale.Name="ReadabilityScale";resultScale.Parent=result
 local resultDismissed=false
-local resultTitle=text(result,"",20,10,400,50,32,C.gold)
+-- Centred between equal side insets so it never runs under the × close button (x 390); long titles shrink to fit.
+local resultTitle=text(result,"",54,10,332,50,32,C.gold);resultTitle.Name="ResultTitle"
+resultTitle.TextScaled=true;local resultTitleFit=Instance.new("UITextSizeConstraint");resultTitleFit.MaxTextSize=32;resultTitleFit.MinTextSize=20;resultTitleFit.Parent=resultTitle
 local resultCash=text(result,"",20,62,400,40,26,C.mint)
 local resultRecord=text(result,"",20,101,400,20,14,C.white);resultRecord.Name="ShiftRecord"
 local resultGoal=text(result,"",20,124,400,24,16,C.gold);resultGoal.Name="NextGoal"
@@ -201,7 +203,7 @@ resultNext.TextScaled=true;local resultNextFit=Instance.new("UITextSizeConstrain
 local acknowledge=Instance.new("TextButton");acknowledge.Name="Acknowledge";acknowledge.Position=UDim2.fromOffset(120,180);acknowledge.Size=UDim2.fromOffset(200,42);acknowledge.BackgroundColor3=C.mint;acknowledge.TextColor3=C.bg;acknowledge.Text="PLAY ANOTHER SHIFT";acknowledge.TextSize=16;acknowledge.Font=Enum.Font.BuilderSansBold;acknowledge.BorderSizePixel=0;acknowledge.Parent=result;rounded(acknowledge,10)
 -- Close button: the summary is informational, so players can dismiss it and start the next
 -- shift later from the golden bell. 44 canvas px keeps a usable touch target after phone scaling.
-local closeResult=Instance.new("TextButton");closeResult.Name="CloseResult";closeResult.Position=UDim2.fromOffset(390,6);closeResult.Size=UDim2.fromOffset(44,44);closeResult.BackgroundColor3=Color3.fromRGB(70,40,58);closeResult.TextColor3=C.white;closeResult.Text="✕";closeResult.TextSize=22;closeResult.Font=Enum.Font.BuilderSansBold;closeResult.BorderSizePixel=0;closeResult.ZIndex=3;closeResult.Parent=result;rounded(closeResult,22)
+local closeResult=Instance.new("TextButton");closeResult.Name="CloseResult";closeResult.Position=UDim2.fromOffset(390,6);closeResult.Size=UDim2.fromOffset(44,44);closeResult.BackgroundColor3=Color3.fromRGB(70,40,58);closeResult.TextColor3=C.white;closeResult.Text="×";closeResult.TextSize=24;closeResult.Font=Enum.Font.BuilderSansBold;closeResult.BorderSizePixel=0;closeResult.ZIndex=3;closeResult.Parent=result;rounded(closeResult,22)
 local RESULT_AUTO_HIDE=15
 local resultToken,resultWasVisible=0,false
 local startingNext=false
@@ -587,8 +589,17 @@ local function update()
   if e=="BLACKOUT" then play("Blackout",.92+danger*.035) elseif e=="WHISPER" then play("Static",.9+danger*.045) elseif e=="SHADOW" then play("Shadow",.88+danger*.05) end
  end
  local t=state:GetAttribute("Time") or 0
- clock.Text=string.format("%02d:%02d",math.floor(t/60),t%60);cash.Text=tostring(state:GetAttribute("Bank") or 0)
- local strikes=math.clamp(state:GetAttribute("Strikes") or 0,0,5);local lives={};for i=1,5 do lives[i]=i<=5-strikes and "♥" or "♡" end;hearts.Text=table.concat(lives,"")
+ local strikes=math.clamp(state:GetAttribute("Strikes") or 0,0,5)
+ -- Once the shift summary is gone, the old clock/hearts no longer mean anything: show a fresh,
+ -- dimmed bar until the next shift starts. A paused (closed mid-shift) clock is dimmed too.
+ local shiftOver=(phase=="Won" or phase=="Lost") and resultDismissed
+ if shiftOver then
+  clock.Text="--:--";strikes=0
+ else clock.Text=string.format("%02d:%02d",math.floor(t/60),t%60) end
+ local idle=phase~="Playing"
+ clock.TextTransparency=idle and .45 or 0;hearts.TextTransparency=idle and .45 or 0
+ cash.Text=tostring(state:GetAttribute("Bank") or 0)
+ local lives={};for i=1,5 do lives[i]=i<=5-strikes and "♥" or "♡" end;hearts.Text=table.concat(lives,"")
  -- Combo, stamps and repair/mistake feedback are shown by the MidnightGameplay notice lane.
  local n=state:GetAttribute("Combo") or 0
  soundscape(phase,e,t,n)
@@ -673,6 +684,8 @@ stockItem.Activated:Connect(function()
  update()
 end)
 state.AttributeChanged:Connect(update)
+-- Closing or auto-hiding the shift summary resets the top bar.
+result:GetPropertyChangedSignal("Visible"):Connect(function() if not result.Visible then update() end end)
 player:GetAttributeChangedSignal("ShopId"):Connect(function()
  shop=selectedShop();foodTheme=""
  refreshNearbyCookHighlight()

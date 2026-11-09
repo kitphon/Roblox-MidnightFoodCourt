@@ -90,9 +90,20 @@ local function walk(m,point)
  return true
 end
 -- Walk the sidewalk route from wherever the citizen is (out of a building first) to a point by the shop.
-local function walkOver(m,point)
- m:SetAttribute("Hurry",1.25)
- for _,p in City.PathFor(m,point) do
+-- maxSeconds (optional): a guest the shop is waiting for walks faster on a long route, up to MAX_HURRY,
+-- so a far-away pick (nearby citizens on their revisit cooldown) does not leave the kitchen idle.
+local MAX_HURRY,ARRIVE_SECONDS=2.2,8
+local function walkOver(m,point,maxSeconds)
+ local path=City.PathFor(m,point)
+ local hurry=1.25
+ if maxSeconds then
+  local from,length=m:GetPivot().Position,0
+  for _,p in path do length+=(p-from).Magnitude;from=p end
+  local pace=math.max(1,Catalog.Get("CustomerWalkSpeed",7))*(m:GetAttribute("VisitSpeed") or 1)
+  hurry=math.clamp(length/(pace*maxSeconds),1.25,MAX_HURRY)
+ end
+ m:SetAttribute("Hurry",hurry)
+ for _,p in path do
   if not walk(m,p) then return false end
  end
  m:SetAttribute("Hurry",nil)
@@ -226,7 +237,7 @@ function Flow.Spawn(shop,food,onArrive)
  shop.ArriveNow=arrive
  task.spawn(function()
   -- A cancelled walk still ends at the counter, so the order (and its patience timer) always starts.
-  local _=walkOver(m,stand.Position+outward*4) and walk(m,stand.Position)
+  local _=walkOver(m,stand.Position+outward*4,ARRIVE_SECONDS) and walk(m,stand.Position)
   arrive()
  end)
  return m

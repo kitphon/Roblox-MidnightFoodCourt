@@ -1,5 +1,11 @@
 # Change history
 
+## 2026-11-09 — Reopening keeps the interruption timer; far guests hurry; top bar resets after a shift
+- Closing the shop mid-shift remembers the calm time left before the next interruption, and reopening continues from there. An interruption cut short by closing comes back 8 s after reopening (`EventResumeMinimum`). Before, reopening reset the timer (+30 s warm-up), which let players dodge interruptions. File: `ShopService.luau`.
+- A guest the kitchen is waiting for walks faster on a long route (up to 2.2×), so the counter is reached in about 8 s even when nearby citizens are on their revisit cooldown. File: `CustomerFlow.luau`.
+- The top bar dims while the shop is not playing. After the shift summary closes it shows `--:--` and full hearts instead of the old clock and lost hearts. File: `MidnightCityHUD.client.luau`.
+- The shift summary title shrinks to fit beside the close button (`SHIFT ENDED • LET'S TRY AGAIN` used to run under it), and the close button shows `×` like the other windows (the ✕ glyph drew as a box).
+
 ## 2026-11-09 — Quick POUR release no longer dropped
 - Minigame reports (`CookSkill`) skip the server's 0.18 s gap between commands, so a quick POUR release, or one that arrives close behind the press because of lag, is no longer refused with `Please wait a moment` and left pouring until overflow. Minigame reports have their own flood cap (15 per second), and other commands are no longer blocked by them. File: `MidnightCityServer.server.luau`.
 

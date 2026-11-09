@@ -378,7 +378,12 @@ function Service.CloseShop(player,reason,takeaway)
  local pd=personal(player);local shop=pd and Service.Shops[pd.ShopId]
  if not shop or shop.Owner~=player then return false,"Owner only" end
  if shop.Phase=="Closed" then return true,"Shop is already closed" end
- if shop.Phase=="Playing" then shop.Time=math.max(0,math.ceil(shop.Ends-os.clock())) end
+ if shop.Phase=="Playing" then
+  shop.Time=math.max(0,math.ceil(shop.Ends-os.clock()))
+  -- Remember the calm time left (0 while an interruption is running), so closing and reopening
+  -- the shop cannot be used to skip or postpone interruptions.
+  shop.EventResume=shop.Event~="" and 0 or math.max(0,(shop.NextEvent or os.clock())-os.clock())
+ end
  shop.PartyRemaining=0
  shop.Phase="Closed";shop.Token+=1;shop.CloseReason=reason or "TEMPORARILY CLOSED";shop.Combo=0;shop.Event="";lights(shop,true);customer(shop,false)
  CustomerFlow.ReleaseLine(shop)
@@ -423,7 +428,12 @@ function Service.StartShift(player)
   data.Held="";data.Cooking="";data.CookEnd=0
  end
  -- A short warm-up before the first interruption of each shift (on top of the normal calm gap).
- shop.EventLevel=eventLevel(shop);shop.NextEvent=os.clock()+eventInterval(shop)+Catalog.Get("EventFirstDelay",30);shop.ChefAt=os.clock();shop.WaiterAt=os.clock()
+ shop.EventLevel=eventLevel(shop)
+ if resume and shop.EventResume then
+  -- Reopening continues the calm gap where it stopped; an interruption cut short by closing returns after a short walk-back.
+  shop.NextEvent=os.clock()+math.max(shop.EventResume,Catalog.Get("EventResumeMinimum",8))
+ else shop.NextEvent=os.clock()+eventInterval(shop)+Catalog.Get("EventFirstDelay",30) end
+ shop.EventResume=nil;shop.ChefAt=os.clock();shop.WaiterAt=os.clock()
  if shop.Customer then CustomerFlow.Clear(shop) end
  Experience.Tutorial(player,"Open")
  nextOrder(shop);cue(shop,"Start");Service.Sync(shop);return true,resume and "Shop reopened. Shift resumed." or "Shop is open."
