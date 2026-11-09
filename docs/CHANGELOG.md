@@ -5,6 +5,7 @@
 - A guest the kitchen is waiting for walks faster on a long route (up to 2.2×), so the counter is reached in about 8 s even when nearby citizens are on their revisit cooldown. File: `CustomerFlow.luau`.
 - The top bar dims while the shop is not playing. After the shift summary closes it shows `--:--` and full hearts instead of the old clock and lost hearts. File: `MidnightCityHUD.client.luau`.
 - The shift summary title shrinks to fit beside the close button (`SHIFT ENDED • LET'S TRY AGAIN` used to run under it), and the close button shows `×` like the other windows (the ✕ glyph drew as a box).
+- On phones the summary's close button stays at least 44 px (it rendered at 35 px), and the no-service title is now `SHIFT ENDED` so it fits beside it.
 
 ## 2026-11-09 — Quick POUR release no longer dropped
 - Minigame reports (`CookSkill`) skip the server's 0.18 s gap between commands, so a quick POUR release, or one that arrives close behind the press because of lag, is no longer refused with `Please wait a moment` and left pouring until overflow. Minigame reports have their own flood cap (15 per second), and other commands are no longer blocked by them. File: `MidnightCityServer.server.luau`.

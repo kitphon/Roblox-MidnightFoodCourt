@@ -616,7 +616,7 @@ local function update()
   end)
  elseif not result.Visible then resultToken+=1 end
  resultWasVisible=result.Visible
- resultTitle.Text=noService and "SHIFT ENDED • LET'S TRY AGAIN" or phase=="Won" and "SHIFT COMPLETE 🌙" or "SHIFT FAILED"
+ resultTitle.Text=noService and "SHIFT ENDED" or phase=="Won" and "SHIFT COMPLETE 🌙" or "SHIFT FAILED"
  resultCash.Text=noService and "No orders served" or ("$"..tostring(state:GetAttribute("Cash") or 0).."  •  "..tostring(served).." served")
  local upgradeNext=upgradeStepReady()
  if not startingNext then
@@ -768,6 +768,13 @@ Run.RenderStepped:Connect(function(dt)
  menuPanel.Position=UDim2.fromOffset(960-rightEdge,16+MENU_BUTTON.Y*menuButtonScale.Scale+8)
  -- Fit 244 canvas px of result panel inside the 640 canvas height with margin.
  resultScale.Scale=landscapeTouch and math.clamp(.8/sideScale,1,1.35) or 1
+ -- Keep the summary's close button at least 44 screen px on phones (the canvas shrinks it to ~35),
+ -- and give the title matching side insets so it never runs under the bigger button.
+ local closeSize=math.max(44,44/math.max(sideScale*resultScale.Scale,.01))
+ closeResult.Size=UDim2.fromOffset(closeSize,closeSize);closeResult.Position=UDim2.fromOffset(434-closeSize,6)
+ local closeCorner=closeResult:FindFirstChildOfClass("UICorner");if closeCorner then closeCorner.CornerRadius=UDim.new(.5,0) end
+ local titleInset=440-(434-closeSize)+4
+ resultTitle.Position=UDim2.fromOffset(titleInset,10);resultTitle.Size=UDim2.fromOffset(440-2*titleInset,50)
  -- The event card shares the MidnightGameplay notice lane spot and phone scale; a transient
  -- notice (sale, level up…) covers it briefly, then the disturbance shows again.
  eventScale.Scale=landscapeTouch and math.clamp(.75/sideScale,1,1.35) or 1
