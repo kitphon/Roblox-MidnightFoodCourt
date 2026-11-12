@@ -1,5 +1,32 @@
 # Change history
 
+## 2026-11-12 — Unique dish names and looks across themes
+- Renamed four cross-theme duplicate names without changing IDs: `BK_CHICKEN_RICE` Khao Man Gai, `BK_DUMPLINGS` Shrimp Shumai, `SK_DUMPLINGS` Flower Dumplings, `SK_LIME_SODA` Lime Splash Soda, `RD_CLUB` Diner Triple-Decker. Classic keeps Chicken Rice, Cozy Cafe keeps Club Sandwich, Neon Bangkok keeps Lime Soda.
+- New dedicated models: `XM_ROAST` Roast Dinner (whole roast bird, roast potatoes/carrots/peas, gravy, red-rim china plate) and `SK_CHICKEN` Grilled Chicken (gai yang skewers, banana leaf, sticky-rice basket, jaew dip). They previously shared one generic model.
+- `FoodDetails.Dress` adds a per-variant dressing pass, called from `FoodFactory.Build` after the base model, for all 30 derived recipes in the old duplicate groups (8 dumplings, 6 chicken rice, 4 shakes, 3 pizzas, sushi, matcha, papaya salad, basil rice, iced tea, cheeseburger, club, gingerbread, croissant, hot chocolate, lemonade, lime soda). Each variant changes at least two of vessel, garnish, toppings and colors. Recipe IDs, prices, unlock levels, minigames, cooking bays, stock IDs, server validation, `Profiles.Mutate` and Equip/Unequip are unchanged.
+- Fixed readability: gingerbread cookies and generic salad/soup bowls used Ball parts, which Roblox forces into uniform spheres (cookies were dots, bowls small balls); they now use sphere meshes with their intended sizes.
+- Result: 67 unique visual signatures for 67 recipes (was 37); exact-look duplicate groups 0 (was 17 groups / 47 IDs). Evidence in TESTING.md. Not saved or published.
+
+## 2026-11-11 — Theme/menu consistency audit (test only)
+- Verified all 11 themes build the same six-card/six-station contract and 3/4/5/6 unlock curve while retaining distinct rendered style signatures. All 67 recipes built with valid gameplay metadata; no game source or assets changed.
+- Recorded four duplicate player-facing names and substantial canonical-model reuse: 37 exact visual signatures for 67 recipes, with 47 IDs in 17 exact-look groups. Full evidence and testing limits are in TESTING.md.
+
+## 2026-11-11 — UX walkthrough (test only)
+- In a single-client 733×391 Studio touch emulator, one Noodles order progressed from open through cook and serve; the guide reached step 5. No game source or assets changed.
+- Reconfirmed the Upgrade Desk's 38 px purchase buttons, below the 44 px touch target. Details, test-tool routing limits, and sync checkpoint are in TESTING.md. No Save or Publish.
+
+## 2026-11-11 — Duplicate cook reports the refusal
+- `ShopService.interactCook` now passes through the crew lock's refusal. When a teammate is already cooking or holding the current order's dish, `InteractCook` returns `Ok=false` with the teammate/dish message instead of claiming the station activated. The prompt route still shows the notice to the player.
+- Source build/round-trip and a fresh three-player Studio Local Server regression passed: duplicate attempts while another player cooked or held the order returned `Ok=false`; after service, the next legitimate cook returned `Ok=true`. The user stopped Local Server and the final sync checkpoint passed. See TESTING.md.
+
+## 2026-11-11 — Three-player co-op QA (test only)
+- Studio Local Server with three clients passed crew join, role assignment, shared cooking lock, replicated dish handoff, Waiter serve, team signal, lock/rejoin and owner handover. No game source or assets changed.
+- Found a low-priority response mismatch: `InteractCook` returns success when the crew lock refuses a duplicate cook. Details and the incomplete Local Server Stop checkpoint are in TESTING.md.
+
+## 2026-11-11 — QA pass (test only)
+- Completed a first-shift sandbox run in the landscape touch emulator: two Noodles orders served, $115 earned, successful shift result, stock warning and Upgrade Desk prompt checked. No game source or assets changed.
+- Found touch targets below 44 px in the shift-result CTA (33.6 px) and Upgrade Desk purchase buttons (38 px). Details and remaining coverage are in TESTING.md.
+
 ## 2026-11-09 — Reopening keeps the interruption timer; far guests hurry; top bar resets after a shift
 - Closing the shop mid-shift remembers the calm time left before the next interruption, and reopening continues from there. An interruption cut short by closing comes back 8 s after reopening (`EventResumeMinimum`). Before, reopening reset the timer (+30 s warm-up), which let players dodge interruptions. File: `ShopService.luau`.
 - A guest the kitchen is waiting for walks faster on a long route (up to 2.2×), so the counter is reached in about 8 s even when nearby citizens are on their revisit cooldown. File: `CustomerFlow.luau`.

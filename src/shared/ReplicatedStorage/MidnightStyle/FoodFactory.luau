@@ -5,7 +5,8 @@ function F.Build(recipe,parent,name)
  if recipe.BaseId then
   local model=F.Build(Recipes.Get(recipe.BaseId),nil,name or recipe.Id)
   model:SetAttribute("RecipeId",recipe.Id)
-  -- Variants keep the same canonical geometry in icons, menus and carried meals.
+  -- Variants start from the base dish, then FoodDetails.Dress gives each theme its own
+  -- vessel/garnish/colors. Icons, menus, stations and carried meals all build through here.
   if recipe.Id=="OC_FISH_BURGER" then
    for _,part in model:GetDescendants() do if part:IsA("BasePart") and (part.Name=="GrilledPatty" or part.Name=="PattyTexture") then part.Color=Color3.fromRGB(220,167,84) end end
   end
@@ -15,6 +16,7 @@ function F.Build(recipe,parent,name)
    if part.Name=="Drink" or part.Name=="Lemonade" then part.Color=Color3.fromRGB(unpack(tint))
    elseif (recipe.Id=="BK_LIME_SODA" or recipe.Id=="SK_LIME_SODA") and part.Name=="LemonSliceRind" then part.Color=Color3.fromRGB(83,160,57) end
   end end end
+  Details.Dress(recipe,model)
   model.Parent=parent;return model
  end
  if Details.Supports(recipe.Id) then return Details.Build(recipe,parent,name,F.Build,Recipes) end
@@ -28,7 +30,8 @@ function F.Build(recipe,parent,name)
  end
  local root=p("Root",Vector3.new(.02,.02,.02),Vector3.zero,dark);root.Transparency=1;m.PrimaryPart=root
  local function ball(n,size,pos,c)
-  if recipe.Id=="NOODLES" or recipe.Id=="FRIED RICE" or recipe.Id=="RD_BURGER" or recipe.Id=="RD_HOT_DOG" or recipe.Id:match("^OC_") then
+  -- Ball parts are forced to a uniform sphere, so cookies and salad/soup bowls use sphere meshes to keep their real proportions.
+  if recipe.Id=="NOODLES" or recipe.Id=="FRIED RICE" or recipe.Id=="RD_BURGER" or recipe.Id=="RD_HOT_DOG" or recipe.Id:match("^OC_") or recipe.Shape=="Cookies" or recipe.Shape=="Salad" or recipe.Shape=="Soup" then
    local a=p(n,size,pos,c)
    local mesh=Instance.new("SpecialMesh");mesh.MeshType=Enum.MeshType.Sphere;mesh.Parent=a
    return a

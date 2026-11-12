@@ -473,7 +473,9 @@ local function cook(player,shop,food)
  if food==shop.Order then
   for member in pairs(shop.Members) do
    local other=member~=player and personal(member)
-   if other and (other.Cooking==food or other.Held==food) then tell(player,member.DisplayName.." is already making "..Recipes.Get(food).Name.." for this order");return end
+   if other and (other.Cooking==food or other.Held==food) then
+    return false,member.DisplayName.." is already making "..Recipes.Get(food).Name.." for this order"
+   end
   end
  end
  if not Inventory.Consume(shop,food) then
@@ -510,7 +512,8 @@ local function interactCook(player,shop,slot)
  if not shop.Members[player] then return false,"Join this kitchen first" end
  if not near(player,part) then return false,"Move closer to the cooking station" end
  if not hasClearInteractionPath(player,part) then return false,"Walk around the counter to use this station" end
- cook(player,shop,food)
+ local ok,message=cook(player,shop,food)
+ if ok==false then return false,message end
  return true,"Cooking station activated"
 end
 local function bind(shop,name,promptName,fn,requireClearPath)
