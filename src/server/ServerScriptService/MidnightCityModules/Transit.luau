@@ -50,7 +50,7 @@ local function dressMallStop(pad)
  local text=Instance.new("TextLabel");text.Size=UDim2.fromScale(1,1);text.BackgroundColor3=Color3.fromRGB(28,45,57);text.BackgroundTransparency=.08;text.Text="BUS • MALL\nSUPPLIES";text.TextColor3=Color3.fromRGB(166,242,208);text.TextScaled=true;text.Font=Enum.Font.BuilderSansBold;text.Parent=gui
 end
 local function makeBus(origin,id)
- local m=Instance.new("Model");m.Name="Shuttle_"..id;m.Parent=workspace.MidnightCity
+ local m=Instance.new("Model");m.Name="Shuttle_"..id
  local cf=CFrame.lookAt(origin,origin+Vector3.xAxis)
  local function p(n,size,offset,col,shape)
   local a=Instance.new("Part");a.Name=n;a.Size=size;a.CFrame=cf*CFrame.new(offset);a.Color=col;if n=="Window" or n=="Windshield" then a.Transparency=.45 end;a.Anchored=true;a.CanCollide=false;if shape then a.Shape=shape end;a.Parent=m;return a
@@ -59,22 +59,29 @@ local function makeBus(origin,id)
  local source=game:GetService("SoundService"):FindFirstChild("MK_BusHorn")
  if source then local horn=source:Clone();horn.Name="Horn";horn.RollOffMaxDistance=120;horn.Parent=root end
  
-p("Floor",Vector3.new(6,.5,12),Vector3.new(0,1,0),Color3.fromRGB(57,134,128))
- p("Roof",Vector3.new(6,.25,12),Vector3.new(0,6.6,0),Color3.fromRGB(37,87,86))
- for _,x in ipairs({-2.9,2.9}) do
-  p("SidePanel",Vector3.new(.2,2,12),Vector3.new(x,2.25,0),Color3.fromRGB(57,134,128))
-  for _,z in ipairs({-5.9,5.9}) do p("Pillar",Vector3.new(.2,5.2,.2),Vector3.new(x,3.9,z),Color3.fromRGB(57,134,128)) end
+ local function body(n,size,rest,col,shape)
+  local a=p(n,size,rest.Position,col,shape);a.Anchored=false
+  local weld=Instance.new("WeldConstraint");weld.Part0=root;weld.Part1=a;weld.Parent=a
+  return a
  end
- p("Windshield",Vector3.new(5.4,1.7,.1),Vector3.new(0,4.6,-6.05),Color3.fromRGB(151,207,219))
- for _,x in ipairs({-3.05,3.05}) do for _,z in ipairs({-3.8,-.9,2,4}) do p("Window",Vector3.new(.1,1.7,1.8),Vector3.new(x,4.6,z),Color3.fromRGB(151,207,219)) end end
- for _,x in ipairs({-3.05,3.05}) do for _,z in ipairs({-3.7,3.7}) do p("Wheel",Vector3.new(.55,2.1,2.1),Vector3.new(x,1.05,z),Color3.fromRGB(28,32,37),Enum.PartType.Cylinder) end end
- p("Destination",Vector3.new(4.6,.65,.1),Vector3.new(0,5.75,-6.06),Color3.fromRGB(21,35,42))
+ body("Floor",Vector3.new(6,.5,12),CFrame.new(0,1,0),Color3.fromRGB(57,134,128))
+ body("Roof",Vector3.new(6,.25,12),CFrame.new(0,6.6,0),Color3.fromRGB(37,87,86))
+ for _,x in ipairs({-2.9,2.9}) do
+  body("SidePanel",Vector3.new(.2,2,12),CFrame.new(x,2.25,0),Color3.fromRGB(57,134,128))
+  for _,z in ipairs({-5.9,5.9}) do body("Pillar",Vector3.new(.2,5.2,.2),CFrame.new(x,3.9,z),Color3.fromRGB(57,134,128)) end
+ end
+ body("Windshield",Vector3.new(5.4,1.7,.1),CFrame.new(0,4.6,-6.05),Color3.fromRGB(151,207,219))
+ for _,x in ipairs({-3.05,3.05}) do for _,z in ipairs({-3.8,-.9,2,4}) do body("Window",Vector3.new(.1,1.7,1.8),CFrame.new(x,4.6,z),Color3.fromRGB(151,207,219)) end end
+ for _,x in ipairs({-3.05,3.05}) do for _,z in ipairs({-3.7,3.7}) do body("Wheel",Vector3.new(.55,2.1,2.1),CFrame.new(x,1.05,z),Color3.fromRGB(28,32,37),Enum.PartType.Cylinder) end end
+ body("Destination",Vector3.new(4.6,.65,.1),CFrame.new(0,5.75,-6.06),Color3.fromRGB(21,35,42))
+ m.Parent=workspace.MidnightCity
  return m
 end
 local function offset(i) return CFrame.new((i%2==0 and 1 or -1)*1.25,4.3,((math.ceil(i/2)-1)*2)-.5) end
 local function release(passenger,stop)
  local p,char,root,hum=passenger.Player,passenger.Character,passenger.Root,passenger.Humanoid
  p:SetAttribute("InTransit",false)
+ if passenger.Weld then passenger.Weld:Destroy();passenger.Weld=nil end
  if root.Parent then root.Anchored=passenger.Anchored end
  if hum.Parent then hum.PlatformStand=passenger.PlatformStand end
  if p.Character==char and char.Parent and hum.Health>0 then char:PivotTo(stop.Pad.CFrame*CFrame.new((passenger.Index-2)*1.2,3,0)) end
@@ -101,10 +108,7 @@ local function drive(trip,point,stopAtEnd)
   travelled=math.min(delta.Magnitude,travelled+speed*dt)
   local pos=from+direction*travelled
   local cf=CFrame.lookAt(pos,pos+direction)
-  trip.Model:PivotTo(cf)
-  for _,passenger in ipairs(trip.Passengers) do
-   if passenger.Player.Character==passenger.Character and passenger.Root.Parent and passenger.Humanoid.Health>0 then passenger.Character:PivotTo(cf*offset(passenger.Index)) end
-  end
+  trip.Model.PrimaryPart.CFrame=cf
  end
  trip.Speed=stopAtEnd and 0 or speed
 end
@@ -154,7 +158,9 @@ function Transit.Travel(player,id)
  end
  local passenger={Player=player,Character=char,Root=root,Humanoid=hum,Anchored=root.Anchored,PlatformStand=hum.PlatformStand,Index=#trip.Passengers+1}
  table.insert(trip.Passengers,passenger)
- player:SetAttribute("InTransit",true);hum.PlatformStand=true;root.Anchored=true;char:PivotTo(trip.Model:GetPivot()*offset(passenger.Index))
+ player:SetAttribute("InTransit",true)
+ hum.PlatformStand=true;root.Anchored=false;char:PivotTo(trip.Model:GetPivot()*offset(passenger.Index))
+ local weld=Instance.new("WeldConstraint");weld.Name="TransitWeld";weld.Part0=trip.Model.PrimaryPart;weld.Part1=root;weld.Parent=root;passenger.Weld=weld
  return true,"Boarding shuttle to "..to.Name
 end
 -- Ambient traffic: cars loop along MainStreet and its outskirts, turning around far out in the haze. The server
@@ -328,7 +334,7 @@ function Transit.Start()
   end)
  end
  Players.PlayerRemoving:Connect(function(p)
-  for _,trip in pairs(Transit.Trips) do for _,passenger in ipairs(trip.Passengers) do if passenger.Player==p then if passenger.Root.Parent then passenger.Root.Anchored=passenger.Anchored end end end end
+  for _,trip in pairs(Transit.Trips) do for _,passenger in ipairs(trip.Passengers) do if passenger.Player==p then if passenger.Weld then passenger.Weld:Destroy() end;if passenger.Root.Parent then passenger.Root.Anchored=passenger.Anchored end end end end
  end)
 end
 return Transit

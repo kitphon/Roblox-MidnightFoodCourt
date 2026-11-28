@@ -123,6 +123,7 @@ function Style.Apply(shop)
  end
  -- Also covers newly purchased expansions when the equipped theme is unchanged.
  Renderer.MatchSurfaces(shop.Model)
+ Renderer.BuildDiningFloor(shop.Model,eq.Theme or "")
  local employees=shop.Model:FindFirstChild("Employees")
  local outfit=Catalog.Find(eq.StaffStyle)
  if employees then for _,m in employees:GetChildren() do

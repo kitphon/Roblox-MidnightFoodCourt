@@ -85,6 +85,37 @@ function R.MatchSurfaces(model)
  local dining=model:FindFirstChild("DiningExpansion")
  if dining then match(dining:FindFirstChild("ExpandedFloor"),floor) end
 end
+-- Continue the visible kitchen floor finish through a purchased Dining Area. The structural
+-- ExpandedFloor already matches ShopFloor, but ShopFloor is covered by this theme finish.
+function R.BuildDiningFloor(model,themeId)
+ local dining=model:FindFirstChild("DiningExpansion")
+ local floor=model:FindFirstChild("ShopFloor")
+ local expanded=dining and dining:FindFirstChild("ExpandedFloor")
+ if not dining or not floor or not expanded then return end
+ local old=dining:FindFirstChild("DiningFloorFinish");if old then old:Destroy() end
+ local folder=Instance.new("Folder");folder.Name="DiningFloorFinish";folder.Parent=dining
+ local f=Catalog.Finish(themeId)
+ local top=floor.Position.Y+floor.Size.Y/2+.03
+ local depth=19.4
+ local z0=floor.Position.Z-.25-depth/2
+ -- The main finish spans 31 studs and leaves a half-stud structural border. Start at that
+ -- visible edge, then retain the same half-stud border at the far side of the expansion.
+ local x0=floor.Position.X+15.5
+ local x1=x0+expanded.Size.X
+ if f.Checker then
+  local tileWidth,tileDepth=31/12,depth/8
+  local x=x0;local column=12
+  while x<x1-.001 do
+   local width=math.min(tileWidth,x1-x)
+   for row=0,7 do
+    part(folder,"DiningFloorTile",Vector3.new(width,.06,tileDepth),Vector3.new(x+width/2,top,z0+tileDepth*(row+.5)),(column+row)%2==0 and col(f.FloorColor) or col(f.Checker),Enum.Material.CeramicTiles)
+   end
+   x+=width;column+=1
+  end
+ else
+  part(folder,"DiningFloorFinish",Vector3.new(expanded.Size.X,.06,depth),Vector3.new((x0+x1)/2,top,floor.Position.Z-.25),col(f.FloorColor),Enum.Material[f.Floor])
+ end
+end
 function R.BuildMenu(model,themeId,parent)
  local skin=Catalog.Menu(themeId)
  local floor=model.ShopFloor

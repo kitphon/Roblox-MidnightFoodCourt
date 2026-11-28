@@ -451,8 +451,10 @@ function Flow.Depart(shop,food,onExit)
    if persona then local text=persona:FindFirstChildOfClass("TextLabel");if text then text.Text="Heading home together" end end
    task.spawn(function()
     local lane=(i-1)*1.9
-    local walked=walk(guest,stand.Position+outward*(4+lane))
-    if walked and shop.DepartureSerial==ticket then walk(guest,stand.Position+outward*(4+lane)+side*6) end
+    -- Step straight away from the counter, then resume the citizen's own city route.
+    -- The old extra +side leg sent every party left of the shop before City.Release
+    -- routed them back to the right, which made the whole group visibly loop around.
+    walk(guest,stand.Position+outward*(4+lane))
     if shop.DepartureSerial~=ticket then return end
     if guest.Parent and guest:IsDescendantOf(shop.Model) then
      if shop.Customer==guest then shop.Customer=nil end

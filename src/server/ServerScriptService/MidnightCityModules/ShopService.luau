@@ -625,6 +625,8 @@ local function refreshExpansion(shop)
   part("TableLeg",Vector3.new(.45,2.2,.45),Vector3.new(x,floor.Position.Y+1.1,floor.Position.Z),Color3.fromRGB(60,55,50),Enum.Material.Metal)
   for _,z in ipairs({-2.5,2.5}) do part("DiningSeat",Vector3.new(2,1.2,1.5),Vector3.new(x,floor.Position.Y+1,floor.Position.Z+z),Color3.fromRGB(68,119,107)) end
  end
+ Renderer.MatchSurfaces(shop.Model)
+ Renderer.BuildDiningFloor(shop.Model,shop.Model:GetAttribute("AppliedStyleTheme") or "")
 end
 
 -- Built from maintained source so every plot uses the same expanded layout.

@@ -1,5 +1,21 @@
 # Change history
 
+## 2026-11-20 — Stable shuttle riders
+- Player shuttles are now one welded physics assembly, and every passenger is temporarily welded to the same authoritative root for the trip. The server no longer teleports the bus body and each character separately every Heartbeat, removing the continuous shake and visible rider/body separation.
+- Arrival and interrupted-trip cleanup remove the temporary weld, restore the character's previous anchored/PlatformStand state and retain the existing fare, validation, traffic following and destination behavior. A connected single-client sandbox trip measured at most 0.0000342 studs of rider-to-bus drift across 370 rendered frames; no Save or Publish was performed.
+
+## 2026-11-20 — Dining Area floor continues the shop finish
+- The purchased Dining Area now receives the same visible theme floor finish as the main shop instead of only matching the hidden structural `ShopFloor`. Solid finishes keep the same color/material/height, and Retro Diner checker tiles continue into all three expansion widths.
+- Connected TEST Studio sandbox probes passed for the default finish and a 14-stud Retro Diner expansion. Source build/round-trip passed; no persistent scene/model, Save or Publish change.
+
+## 2026-11-14 — Dinner Party exit route
+- Removed the forced six-stud leftward leg from a fully served party's departure. Party guests now step straight away from the counter and immediately resume their city routes instead of walking left and then looping back right.
+- Connected Studio sandbox verification used a two-guest runtime party: both guests stayed clear of the former left detour, were released successfully and advanced the customer-flow callback. No scene asset, Save or Publish change.
+
+## 2026-11-12 — Independent theme/food regression (test only)
+- A fresh Studio runtime probe reconfirmed 11/11 theme contracts, 67/67 unique visual signatures, zero duplicate names/exact-look groups and 63 geometry signatures. Highest-risk food groups were visually reviewed again.
+- Rojo XML build, repository verification and the final 29-script Studio sync checkpoint passed. This retest changed no game source/assets and performed no Save or Publish; details and limits are in TESTING.md.
+
 ## 2026-11-12 — Unique dish names and looks across themes
 - Renamed four cross-theme duplicate names without changing IDs: `BK_CHICKEN_RICE` Khao Man Gai, `BK_DUMPLINGS` Shrimp Shumai, `SK_DUMPLINGS` Flower Dumplings, `SK_LIME_SODA` Lime Splash Soda, `RD_CLUB` Diner Triple-Decker. Classic keeps Chicken Rice, Cozy Cafe keeps Club Sandwich, Neon Bangkok keeps Lime Soda.
 - New dedicated models: `XM_ROAST` Roast Dinner (whole roast bird, roast potatoes/carrots/peas, gravy, red-rim china plate) and `SK_CHICKEN` Grilled Chicken (gai yang skewers, banana leaf, sticky-rice basket, jaew dip). They previously shared one generic model.
