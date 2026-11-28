@@ -1,5 +1,8 @@
 # Change history
 
+## 2026-11-28 — Pre-publish regression (test only)
+- Combined-build Studio sandbox pass: open shift, 4 orders cooked and served on three stations, shift end summary and top-bar reset, and a Shop 1 → Shop 4 shuttle ride with zero rider drift. No game-script errors. No source change. Not saved or published. Details in TESTING.md.
+
 ## 2026-11-20 — Stable shuttle riders
 - Player shuttles are now one welded physics assembly, and every passenger is temporarily welded to the same authoritative root for the trip. The server no longer teleports the bus body and each character separately every Heartbeat, removing the continuous shake and visible rider/body separation.
 - Arrival and interrupted-trip cleanup remove the temporary weld, restore the character's previous anchored/PlatformStand state and retain the existing fare, validation, traffic following and destination behavior. A connected single-client sandbox trip measured at most 0.0000342 studs of rider-to-bus drift across 370 rendered frames; no Save or Publish was performed.

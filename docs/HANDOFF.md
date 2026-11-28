@@ -1,6 +1,6 @@
 # Midnight Food Court — Current handoff
 Current root: D:/Roblox-game/Midnight_Food_court. Two-way script sync is now active; read SYNC.md. This supersedes the old unconnected Rojo server notes below.
-Updated 2026-11-20, Asia/Bangkok. Read alongside FEATURES, CHANGELOG and TESTING.
+Updated 2026-11-28, Asia/Bangkok. Read alongside FEATURES, CHANGELOG and TESTING.
 Evidence combines the user's earlier handoff, saved QA reports, and current Studio source inspection. Historical reports describe the state at their date; this document takes precedence for current navigation.
 
 ## Identity and current state
@@ -16,6 +16,7 @@ Evidence combines the user's earlier handoff, saved QA reports, and current Stud
 - Current access/early-tester list must be read from Dashboard; do not infer it from old Private/Playtesters/Limited badges.
 
 ## Latest completed work
+2026-11-28 pre-publish regression (test only): commits through `6139f55` played together in a single-client Studio sandbox. Open → 4 orders cooked/served on three stations → shift end summary and `--:--`/full-heart top-bar reset → Shop 1 → Shop 4 shuttle with 0 rider drift and clean weld removal. No game-script errors; strikes came from the test driver. Not re-run: Dining Area floor, party exit, crew. Ready for the user to Save and Publish to the TEST place; NOT SAVED/PUBLISHED. See TESTING.md.
 2026-11-20 shuttle shake/rider clipping fix COMPLETE (source only; NOT SAVED/PUBLISHED): the shuttle body is now one welded assembly and passengers are temporarily welded to its authoritative root instead of independently `PivotTo`-teleported every Heartbeat. A real sandbox Shop 1 → Shop 4 command trip measured 0.0000342-stud maximum rider/root drift across 370 rendered frames and zero floor/root error; the weld and PlatformStand cleaned up on arrival. XML build/source round-trip passed. PENDING: shared 2–4 passenger ride, disconnect/death mid-trip, network emulation, real phone/live. See TESTING.md.
 
 2026-11-20 Dining Area floor-finish continuity COMPLETE (source only; NOT SAVED/PUBLISHED): the expansion now builds the same visible per-theme floor layer as the shop, including continuous Retro Diner checker parity, rather than matching only the hidden structural floor. Default and 14-stud Retro runtime probes passed; XML build/source round-trip passed. No scene/model edit. See TESTING.md.
