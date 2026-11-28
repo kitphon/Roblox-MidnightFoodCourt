@@ -59,31 +59,101 @@ local function makeBus(origin,id)
  local source=game:GetService("SoundService"):FindFirstChild("MK_BusHorn")
  if source then local horn=source:Clone();horn.Name="Horn";horn.RollOffMaxDistance=120;horn.Parent=root end
  
- local function body(n,size,rest,col,shape)
-  local a=p(n,size,rest.Position,col,shape);a.Anchored=false
+ -- Everything is welded to the anchored root, so the bus moves as one assembly. Local -Z is the front.
+ local function body(n,size,x,y,z,col,mat,shape)
+  local a=p(n,size,Vector3.new(x,y,z),col,shape);a.Anchored=false;a.CanTouch=false;a.CanQuery=false
+  a.Material=mat or Enum.Material.SmoothPlastic
   local weld=Instance.new("WeldConstraint");weld.Part0=root;weld.Part1=a;weld.Parent=a
   return a
  end
- body("Floor",Vector3.new(6,.5,12),CFrame.new(0,1,0),Color3.fromRGB(57,134,128))
- body("Roof",Vector3.new(6,.25,12),CFrame.new(0,6.6,0),Color3.fromRGB(37,87,86))
- for _,x in ipairs({-2.9,2.9}) do
-  body("SidePanel",Vector3.new(.2,2,12),CFrame.new(x,2.25,0),Color3.fromRGB(57,134,128))
-  for _,z in ipairs({-5.9,5.9}) do body("Pillar",Vector3.new(.2,5.2,.2),CFrame.new(x,3.9,z),Color3.fromRGB(57,134,128)) end
+ local paint,stripe,roofCol=Color3.fromRGB(46,122,118),Color3.fromRGB(120,235,200),Color3.fromRGB(214,220,222)
+ local trim,tyre,chrome=Color3.fromRGB(32,36,42),Color3.fromRGB(24,26,30),Color3.fromRGB(176,184,190)
+ local glass=Color3.fromRGB(110,160,182)
+ local function pane(n,size,x,y,z) local g=body(n,size,x,y,z,glass,Enum.Material.Glass);g.Transparency=.55;return g end
+ -- Chassis, floor and wheels.
+ body("Undercarriage",Vector3.new(6,.5,13),0,1,0,trim)
+ body("Floor",Vector3.new(6,.3,13.4),0,1.45,0,Color3.fromRGB(92,96,104))
+ for _,x in ipairs({-1,1}) do
+  for _,z in ipairs({-4.6,4.6}) do
+   body("Wheel",Vector3.new(.7,2.2,2.2),x*2.95,1.1,z,tyre,nil,Enum.PartType.Cylinder)
+   body("Hubcap",Vector3.new(.08,1.2,1.2),x*3.32,1.1,z,chrome,Enum.Material.Metal,Enum.PartType.Cylinder)
+   body("ArchTrim",Vector3.new(.26,.25,2.7),x*3.12,2.32,z,trim)
+  end
+  -- Side skirts sit between and around the wheels; the upper body runs the full length.
+  body("SideSkirt",Vector3.new(.2,1.3,6.8),x*3.1,1.6,0,paint)
+  for _,z in ipairs({-6.4,6.4}) do body("SideSkirt",Vector3.new(.2,1.3,1.2),x*3.1,1.6,z,paint) end
+  body("SidePanel",Vector3.new(.2,1.15,14),x*3.1,2.825,0,paint)
+  body("Stripe",Vector3.new(.22,.16,14),x*3.11,3.42,0,stripe,Enum.Material.Neon)
+  -- Window band: pillars with glass panes between them.
+  local posts={-6.9,-3.3,-.1,3.1,6.9}
+  for _,z in ipairs(posts) do body("Pillar",Vector3.new(.24,3.9,.3),x*3.1,5.4,z,trim) end
+  for i=1,#posts-1 do
+   local a,b=posts[i]+.15,posts[i+1]-.15
+   pane("Window",Vector3.new(.08,3.6,b-a),x*3.12,5.35,(a+b)/2)
+  end
+  body("Mirror",Vector3.new(.25,.7,.12),x*3.55,4.7,-6.75,trim)
+  body("MirrorArm",Vector3.new(.45,.08,.08),x*3.32,4.95,-6.75,trim)
  end
- body("Windshield",Vector3.new(5.4,1.7,.1),CFrame.new(0,4.6,-6.05),Color3.fromRGB(151,207,219))
- for _,x in ipairs({-3.05,3.05}) do for _,z in ipairs({-3.8,-.9,2,4}) do body("Window",Vector3.new(.1,1.7,1.8),CFrame.new(x,4.6,z),Color3.fromRGB(151,207,219)) end end
- for _,x in ipairs({-3.05,3.05}) do for _,z in ipairs({-3.7,3.7}) do body("Wheel",Vector3.new(.55,2.1,2.1),CFrame.new(x,1.05,z),Color3.fromRGB(28,32,37),Enum.PartType.Cylinder) end end
- body("Destination",Vector3.new(4.6,.65,.1),CFrame.new(0,5.75,-6.06),Color3.fromRGB(21,35,42))
+ -- Front: bumper, grille, headlights, big windshield and a lit destination sign.
+ body("FrontPanel",Vector3.new(6.4,2,.25),0,2.4,-7,paint)
+ body("FrontBumper",Vector3.new(6.6,.5,.4),0,1.25,-7.15,trim)
+ body("Grille",Vector3.new(2.6,.5,.08),0,2.05,-7.15,trim)
+ for _,x in ipairs({-2.2,2.2}) do
+  local lamp=body("Headlight",Vector3.new(1,.45,.1),x,2.05,-7.16,Color3.fromRGB(255,244,214),Enum.Material.Neon)
+  local beam=Instance.new("SpotLight");beam.Face=Enum.NormalId.Front;beam.Range=26;beam.Angle=50;beam.Brightness=2.2;beam.Color=Color3.fromRGB(255,236,200);beam.Parent=lamp
+ end
+ pane("Windshield",Vector3.new(6,3.4,.1),0,5.15,-7)
+ body("Wiper",Vector3.new(1.8,.06,.06),-.9,3.55,-7.08,trim)
+ local sign=body("Destination",Vector3.new(5,.55,.1),0,7.05,-7.05,Color3.fromRGB(18,22,26))
+ local gui=Instance.new("SurfaceGui");gui.Face=Enum.NormalId.Front;gui.CanvasSize=Vector2.new(500,55);gui.LightInfluence=0;gui.Parent=sign
+ local label=Instance.new("TextLabel");label.Size=UDim2.fromScale(1,1);label.BackgroundTransparency=1;label.Text="MIDNIGHT SHUTTLE";label.TextColor3=Color3.fromRGB(255,176,72);label.TextScaled=true;label.Font=Enum.Font.Arcade;label.Parent=gui
+ -- Rear: panel, window and tail lights.
+ body("RearPanel",Vector3.new(6.4,2,.25),0,2.4,7,paint)
+ body("RearBumper",Vector3.new(6.6,.5,.4),0,1.25,7.15,trim)
+ pane("RearWindow",Vector3.new(5.6,3.4,.1),0,5.1,7)
+ body("RearCap",Vector3.new(6.4,.55,.25),0,7.05,7,paint)
+ for _,x in ipairs({-2.5,2.5}) do body("TailLight",Vector3.new(.8,.6,.1),x,2.4,7.16,Color3.fromRGB(220,40,48),Enum.Material.Neon) end
+ -- Curb-side door (right side) with a glass panel and a handle.
+ local door=body("Door",Vector3.new(.08,5.3,1.7),3.22,4.3,-5.05,Color3.fromRGB(70,100,110),Enum.Material.Glass);door.Transparency=.35
+ body("DoorSeam",Vector3.new(.1,5.3,.06),3.24,4.3,-5.05,trim)
+ -- Roof with an air-con unit and a warm interior strip light for the night city.
+ body("Roof",Vector3.new(6.4,.35,14.2),0,7.5,0,roofCol)
+ body("RoofTrim",Vector3.new(6.5,.12,14.3),0,7.3,0,trim)
+ body("AirCon",Vector3.new(2.6,.5,3),0,7.9,1.5,Color3.fromRGB(176,182,186))
+ local strip=body("CeilingLight",Vector3.new(.3,.06,10),0,7.28,0,Color3.fromRGB(255,226,180),Enum.Material.Neon)
+ local glow=Instance.new("PointLight");glow.Range=10;glow.Brightness=.8;glow.Color=Color3.fromRGB(255,220,170);glow.Parent=strip
+ for _,z in ipairs({-4.2,4.2}) do body("Pole",Vector3.new(.12,5.7,.12),0,4.4,z,chrome,Enum.Material.Metal) end
+ -- Forward-facing seats: two columns, three rows. Riders use the first four.
+ local seats={}
+ for _,z in ipairs({-2.2,.6,3.4}) do
+  for _,x in ipairs({-1.55,1.55}) do
+   local seat=Instance.new("Seat");seat.Name="RiderSeat";seat.Size=Vector3.new(2,.3,1.7);seat.CFrame=cf*CFrame.new(x,2.3,z)
+   seat.Color=Color3.fromRGB(128,50,60);seat.Material=Enum.Material.Fabric;seat.CanCollide=false;seat.CanTouch=false;seat.CanQuery=false;seat.Parent=m
+   local weld=Instance.new("WeldConstraint");weld.Part0=root;weld.Part1=seat;weld.Parent=seat
+   body("SeatBack",Vector3.new(2,1.9,.3),x,3.25,z+.85,Color3.fromRGB(128,50,60),Enum.Material.Fabric)
+   body("SeatLeg",Vector3.new(.3,.7,.3),x,1.8,z,trim)
+   table.insert(seats,seat)
+  end
+ end
  m.Parent=workspace.MidnightCity
- return m
+ return m,seats
 end
-local function offset(i) return CFrame.new((i%2==0 and 1 or -1)*1.25,4.3,((math.ceil(i/2)-1)*2)-.5) end
+-- Riders sit in a real Seat (sitting pose, about a stud of headroom for hats and hair). If a rider jumps off mid-trip, put them back.
+local function seat(passenger)
+ local hum,s=passenger.Humanoid,passenger.Seat
+ if not s or not s.Parent or not hum.Parent or hum.Health<=0 then return end
+ if hum.SeatPart==s then return end
+ passenger.Character:PivotTo(s.CFrame*CFrame.new(0,2.5,0))
+ s:Sit(hum)
+end
 local function release(passenger,stop)
  local p,char,root,hum=passenger.Player,passenger.Character,passenger.Root,passenger.Humanoid
  p:SetAttribute("InTransit",false)
- if passenger.Weld then passenger.Weld:Destroy();passenger.Weld=nil end
+ if passenger.SitWatch then passenger.SitWatch:Disconnect();passenger.SitWatch=nil end
+ local s=passenger.Seat
+ if s and s.Parent then local w=s:FindFirstChild("SeatWeld");if w then w:Destroy() end end
+ if hum.Parent then hum.Sit=false;hum.JumpPower=passenger.JumpPower;hum.JumpHeight=passenger.JumpHeight end
  if root.Parent then root.Anchored=passenger.Anchored end
- if hum.Parent then hum.PlatformStand=passenger.PlatformStand end
  if p.Character==char and char.Parent and hum.Health>0 then char:PivotTo(stop.Pad.CFrame*CFrame.new((passenger.Index-2)*1.2,3,0)) end
 end
 local function drive(trip,point,stopAtEnd)
@@ -153,14 +223,18 @@ function Transit.Travel(player,id)
  for _,t in pairs(Transit.Trips) do if t.Boarding and t.From==from and t.To==to and #t.Passengers<4 then trip=t;break end end
  if not trip then
   Transit.Serial+=1;trip={Id=Transit.Serial,From=from,To=to,Fare=fare,Boarding=true,Passengers={}}
-  trip.Model=makeBus(from.Road,trip.Id);Transit.Trips[trip.Id]=trip
+  trip.Model,trip.Seats=makeBus(from.Road,trip.Id);Transit.Trips[trip.Id]=trip
   task.spawn(run,trip)
  end
- local passenger={Player=player,Character=char,Root=root,Humanoid=hum,Anchored=root.Anchored,PlatformStand=hum.PlatformStand,Index=#trip.Passengers+1}
+ local passenger={Player=player,Character=char,Root=root,Humanoid=hum,Anchored=root.Anchored,JumpPower=hum.JumpPower,JumpHeight=hum.JumpHeight,Index=#trip.Passengers+1}
+ passenger.Seat=trip.Seats[passenger.Index]
  table.insert(trip.Passengers,passenger)
  player:SetAttribute("InTransit",true)
- hum.PlatformStand=true;root.Anchored=false;char:PivotTo(trip.Model:GetPivot()*offset(passenger.Index))
- local weld=Instance.new("WeldConstraint");weld.Name="TransitWeld";weld.Part0=trip.Model.PrimaryPart;weld.Part1=root;weld.Parent=root;passenger.Weld=weld
+ root.Anchored=false;hum.JumpPower=0;hum.JumpHeight=0
+ seat(passenger)
+ passenger.SitWatch=hum:GetPropertyChangedSignal("SeatPart"):Connect(function()
+  if player:GetAttribute("InTransit") and hum.SeatPart==nil then task.defer(seat,passenger) end
+ end)
  return true,"Boarding shuttle to "..to.Name
 end
 -- Ambient traffic: cars loop along MainStreet and its outskirts, turning around far out in the haze. The server
@@ -334,7 +408,7 @@ function Transit.Start()
   end)
  end
  Players.PlayerRemoving:Connect(function(p)
-  for _,trip in pairs(Transit.Trips) do for _,passenger in ipairs(trip.Passengers) do if passenger.Player==p then if passenger.Weld then passenger.Weld:Destroy() end;if passenger.Root.Parent then passenger.Root.Anchored=passenger.Anchored end end end end
+  for _,trip in pairs(Transit.Trips) do for _,passenger in ipairs(trip.Passengers) do if passenger.Player==p then if passenger.SitWatch then passenger.SitWatch:Disconnect();passenger.SitWatch=nil end;if passenger.Root.Parent then passenger.Root.Anchored=passenger.Anchored end end end end
  end)
 end
 return Transit

@@ -1,5 +1,9 @@
 # Change history
 
+## 2026-11-28 — A real-looking shuttle; riders sit inside
+- The shuttle is rebuilt as a proper city bus: full body with skirts and a neon stripe, glass windows and windshield, lit `MIDNIGHT SHUTTLE` sign, head/tail lights, bumpers, mirrors, door, roof air-con and a warm interior light. File: `Transit.luau`.
+- Riders now sit on forward-facing seats instead of standing welded in place, with about a stud of headroom, so heads and hats no longer poke through the roof. Jumping off mid-trip puts the rider back in the seat. Studio sandbox verified; not saved or published.
+
 ## 2026-11-28 — Pre-publish regression (test only)
 - Combined-build Studio sandbox pass: open shift, 4 orders cooked and served on three stations, shift end summary and top-bar reset, and a Shop 1 → Shop 4 shuttle ride with zero rider drift. No game-script errors. No source change. Not saved or published. Details in TESTING.md.
 
