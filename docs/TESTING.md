@@ -1,5 +1,10 @@
 # Test evidence and remaining verification
 
+## Publication v314 — 2026-11-29
+- Pre-publish: Studio listing PlaceId 120399989321685 / UniverseId 10772566896 in Edit mode, `sync_bridge.py check` SYNCED (29 scripts), `sceneDirty=false`, clean working tree at `012dbea`, 0 `QA_` objects. Studio source spot check: ShopSaves without ResetProgress, `ShopSaveGems=75`, the pack refund message, `Visuals.JOINTS`, `R.CrewApron`, `SuggestedRobux=89`.
+- The user published (File > Publish to Roblox). The agent's Studio window control was declined, so the agent did not click Publish. Creator Dashboard Version History with `Show published only` listed 314 (2026-11-29 14:04) above 305. After publish the sync check was still SYNCED (29).
+- Not yet verified: a live server join, in-game Buy prices, progress after a real leave/rejoin.
+
 ## Progress saves for everyone / Design Slot — 2026-11-29
 - Environment: connected TEST Studio (PlaceId 120399989321685 / UniverseId 10772566896), pre-edit `sync_bridge.py check` SYNCED (29). Single-client Studio Play, sandbox profile (session-only saves), phone Device Emulator view. A temporary server `QA_Save` Script called the real `ShopService.Command` / `ShopSaves.Command` and was removed on Stop (0 `QA_` in Edit).
 - Fresh profile without a slot: Coins 500→1200, Bank → 450, Kitchen upgrade 1 and a Chef hired. A simulated rejoin (`ShopSaves.Join` with the access cache cleared) kept every value. Before this change, that call reset them. `ShopProgressSaved=true`.

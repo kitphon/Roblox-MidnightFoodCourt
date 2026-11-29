@@ -1,5 +1,8 @@
 # Change history
 
+## 2026-11-29 — Published version 314
+- The user published the TEST place from Studio. Version History (published only) lists version 314 at 14:04 Bangkok time. It contains every 2026-11-29 change listed below. No live gameplay check yet.
+
 ## 2026-11-29 — Shop progress saves for everyone
 - Shop progress no longer resets on each visit. `ShopSaves.Join` used to wipe Coins, Bank, upgrades, employees, stock and career for anyone without the Save Slot. Cash, Style Coins, stock, upgrades, employees and level now save for every player.
 - The paid part is now only the **Design Slot**: save the shop's look (theme, decorations, equipped styles) and load it back. It costs 75 Gems (was 150 for the old Save Slot, which also kept progress). Earlier Save Slot buyers, by Gems or the legacy pass, keep the Design Slot. UI and messages now say Design Slot. With the user's approval, the legacy `Shop Save Slot` Game Pass (2053955069, 79 Robux) was taken off sale in Creator Dashboard, so nobody pays 79 Robux for what is now a 75-Gems item.
