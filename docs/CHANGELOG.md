@@ -1,5 +1,10 @@
 # Change history
 
+## 2026-11-29 — Crew aprons get real detail
+- Sakura/Midnight Crew aprons are rebuilt (`StyleRenderer.CrewApron`): tapered bib and flared skirt, dashed stitching, an embroidered motif (Sakura blossoms / Midnight moon and stars), neck straps with buttons over the shoulders into crossed back straps, a waist band with a two-loop back bow, a stitched two-section pocket with a pen, and a crew hem (Sakura two-tone ruffles / Midnight mint piping). The skirt flares slightly forward so walking legs do not poke through. Embroidery and stitching are SurfaceGui frames, so the apron stays around 26–37 parts.
+- The shop Preview for Crew items now shows copies of your own avatar wearing the real apron. Before, it showed staff dummies with the Cafe Team gear by mistake.
+- Files: `StyleRenderer.luau`, `StyleService.luau`, `MidnightStyleShop.client.luau`. Studio sandbox verified; not saved or published.
+
 ## 2026-11-29 — Paid style items look worth their price
 - Service effects: Star Service is now a sparkle fountain with popping, spinning stars; Heart Service a pink puff with swaying hearts; Golden Service no longer reuses the star — it plays a gold glow, a light flash and spinning gold coins that pop up and fall. Built by `StyleRenderer.ServiceBurst`; the shop Preview now replays the real effect instead of static `★ ★ ★` text, and the Golden Service card uses ✦.
 - Decorations: Aquarium is a walnut cabinet with a framed lit tank, sand, rocks, coral, swaying seaweed, four swimming fish and rising bubbles. Music Corner has wood speakers with pulsing cones, a spinning record console with tonearm, a record crate and a soft glow. Open Late sign is a neon-framed panel with a crescent moon and the owner's name (its description already promised the name).

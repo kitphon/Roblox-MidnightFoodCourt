@@ -81,40 +81,7 @@ local function teamLook(player,item,key)
  char:SetAttribute("CrewStyleKey",key)
  for _,v in char:GetChildren() do if v.Name=="StyleCrewApron" or v.Name=="StyleCrewBadge" then v:Destroy() end end
  if not item then return end
- local torso=char:FindFirstChild("UpperTorso") or char:FindFirstChild("Torso");if not torso then return end
- local lower=char:FindFirstChild("LowerTorso")
- -- Full crew apron: bib with piping and neck straps, waist band with a back bow, skirt with pocket, and a crew pin.
- local folder=Instance.new("Folder");folder.Name="StyleCrewApron"
- local main,accent=rgb(item.Color),rgb(item.Accent)
- local function piece(name,size,cf,color,weldTo,material,shape)
-  local p=Instance.new("Part");p.Name=name;p.Size=size;p.CFrame=cf;p.Color=color;p.Material=material or Enum.Material.Fabric
-  p.CanCollide=false;p.CanQuery=false;p.CanTouch=false;p.Massless=true;p.CastShadow=false;if shape then p.Shape=shape end;p.Parent=folder
-  local w=Instance.new("WeldConstraint");w.Part0=weldTo;w.Part1=p;w.Parent=p;return p
- end
- local X,Y,Z=torso.Size.X,torso.Size.Y,torso.Size.Z
- local front=-Z/2-.06
- local bibY=lower and -.05 or Y*.18
- local bibH=lower and Y*.82 or Y*.6
- local bib=piece("ApronBib",Vector3.new(X*.62,bibH,.08),torso.CFrame*CFrame.new(0,bibY,front),main,torso)
- for _,s in {-1,1} do
-  piece("ApronPiping",Vector3.new(.06,bibH,.09),bib.CFrame*CFrame.new(s*(X*.31-.03),0,-.005),accent,torso)
-  local top=bibY+bibH/2;local length=math.max(.2,Y/2-top+.06)
-  piece("ApronStrap",Vector3.new(.14,length,.06),torso.CFrame*CFrame.new(s*X*.26,top+length/2-.04,front+.02)*CFrame.Angles(0,0,s*math.rad(-12)),main,torso)
- end
- local waistY=lower and -Y/2+.08 or -Y*.15
- local band=piece("ApronBand",Vector3.new(X+.06,.16,Z+.06),torso.CFrame*CFrame.new(0,waistY,0),accent,torso)
- local bow=piece("ApronBow",Vector3.new(.55,.3,.08),band.CFrame*CFrame.new(0,0,Z/2+.07),accent,torso)
- for _,s in {-1,1} do piece("ApronTie",Vector3.new(.12,.5,.05),bow.CFrame*CFrame.new(s*.12,-.32,0)*CFrame.Angles(0,0,s*math.rad(12)),accent,torso) end
- local skirtParent=lower or torso
- local skirtH=lower and lower.Size.Y+.9 or Y*.55
- local skirtCF=lower and lower.CFrame*CFrame.new(0,-.3,-lower.Size.Z/2-.06) or torso.CFrame*CFrame.new(0,-Y/2-skirtH/2+Y*.2,front)
- local skirt=piece("ApronSkirt",Vector3.new(X*.9,skirtH,.08),skirtCF,main,skirtParent)
- piece("ApronHem",Vector3.new(X*.9,.1,.09),skirt.CFrame*CFrame.new(0,-skirtH/2+.05,-.005),accent,skirtParent)
- local pocket=piece("ApronPocket",Vector3.new(X*.42,skirtH*.28,.09),skirt.CFrame*CFrame.new(0,skirtH*.08,-.01),main:Lerp(Color3.new(1,1,1),.12),skirtParent)
- piece("ApronStitch",Vector3.new(X*.42,.05,.095),pocket.CFrame*CFrame.new(0,pocket.Size.Y/2-.04,0),accent,skirtParent)
- local pin=piece("StyleCrewBadge",Vector3.new(.05,.34,.34),bib.CFrame*CFrame.new(X*.17,bibH*.22,-.06)*CFrame.Angles(0,math.pi/2,0),accent,torso,Enum.Material.Neon,Enum.PartType.Cylinder)
- piece("BadgeCore",Vector3.new(.06,.2,.2),pin.CFrame,main,torso,Enum.Material.SmoothPlastic,Enum.PartType.Cylinder)
- folder.Parent=char
+ Renderer.CrewApron(char,item)
 end
 function Style.Apply(shop)
  local d=shop.Owner and Profiles.Get(shop.Owner)

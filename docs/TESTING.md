@@ -1,5 +1,12 @@
 # Test evidence and remaining verification
 
+## Crew apron detail — 2026-11-29
+- Environment: connected TEST Studio (PlaceId 120399989321685 / UniverseId 10772566896), pre-edit `sync_bridge.py check` SYNCED (29). Single-client Studio Play, sandbox profile, phone Device Emulator view. A temporary server `QA_Crew` Script granted packs and equipped through the real `Style.Command("StyleEquip")`. The user's R15 avatar was moved to a temporary lit QA platform for captures, with the HUD hidden. All `QA_` objects were removed (0 in Edit after Stop).
+- Visually checked: Sakura Crew on the R15 avatar from the front, close-up and back (blossoms, stitching, pocket with pen, ruffle hem, straps and buttons; the back bow is mostly hidden by this avatar's long hair). Midnight Crew on R15 (moon, stars, mint stitching and piping). Sakura on an R6 dummy from `CreateHumanoidModelFromDescription` (36 parts) fits the torso. The first build had a left-arm armband that stuck out as a block on the slim avatar arm, so it was removed.
+- Preview: simulated mouse clicks did not reach the Preview button in the emulator, so the button itself was not exercised. The exact avatar-copy code from the Preview ran on the client in Shop 1: both copies stood on the floor wearing the correct aprons.
+- Console: no game-script errors (known ConfigService fallbacks only).
+- Not tested: walking/emote animations with the apron (the avatar was anchored), Rthro and very wide/slim bodies, other players seeing it, real phone.
+
 ## Paid style item quality — 2026-11-29
 - Environment: connected `Midnight Food Court [TEST]`, PlaceId 120399989321685 / UniverseId 10772566896 confirmed (Studio listing and Edit `game.PlaceId/GameId`). Pre-edit `sync_bridge.py check` SYNCED (29). Two single-client Studio Play sessions, sandbox profile, phone Device Emulator view as left in Studio. A temporary server `QA_PaidItems` Script granted every pack with `Style.GrantPack`, hired Chef/Waiter/Technician through the real `Hire` command and equipped items through the real `Style.Command("StyleEquip")`; it was discarded on Stop (0 `QA_` leftovers in Edit).
 - Visually checked with Studio captures: Aquarium (fish, seaweed, lit tank), Music Corner speakers, Open Late sign with moon and owner name (first run showed the moon mirrored over the text; fixed and rechecked), Sushi/Cyber/Cafe staff gear on all three employees, the Sakura crew apron on the user's R15 avatar, the Golden Service glow/coins and the Heart Service pink puff.

@@ -846,6 +846,137 @@ function R.StaffGear(m,root,outfit,parent)
  gear.Parent=parent or m
  return gear
 end
+-- Player crew apron (TeamStyle) welded to an R15 or R6 character. Tapered bib and flared skirt, stitched
+-- edges and an embroidered crew motif (SurfaceGui frames, not extra parts), neck straps with buttons, crossed
+-- back straps, waist band with a bow, pocket with a pen and a crew hem (Sakura ruffles / Midnight piping).
+-- No armband: a box around the arm sticks out on slim avatar arms.
+local function guiOn(p,face)
+ local g=Instance.new("SurfaceGui");g.Face=face or Enum.NormalId.Front;g.SizingMode=Enum.SurfaceGuiSizingMode.PixelsPerStud;g.PixelsPerStud=80;g.Parent=p;return g
+end
+local function dot(g,x,y,w,h,color,round,rot)
+ local f=Instance.new("Frame");f.AnchorPoint=Vector2.new(.5,.5);f.BorderSizePixel=0;f.BackgroundColor3=color;f.Position=UDim2.fromOffset(x,y);f.Size=UDim2.fromOffset(w,h);f.Rotation=rot or 0
+ if round then local c=Instance.new("UICorner");c.CornerRadius=UDim.new(1,0);c.Parent=f end
+ f.Parent=g;return f
+end
+local function stitches(g,w,h,inset,color,skipTop)
+ local dash,gap=6,4
+ for x=inset+dash/2,w-inset-dash/2,dash+gap do
+  if not skipTop then dot(g,x,inset,dash,2,color) end
+  dot(g,x,h-inset,dash,2,color)
+ end
+ for y=inset+dash/2,h-inset-dash/2,dash+gap do dot(g,inset,y,2,dash,color);dot(g,w-inset,y,2,dash,color) end
+end
+local function blossom(g,x,y,d,petal,center)
+ for i=0,4 do local a=i*math.pi*2/5-math.pi/2;dot(g,x+math.cos(a)*d*.3,y+math.sin(a)*d*.3,d*.46,d*.46,petal,true) end
+ dot(g,x,y,d*.26,d*.26,center,true)
+end
+local function sparkle(g,x,y,s,color) dot(g,x,y,s,s*.34,color,true);dot(g,x,y,s*.34,s,color,true) end
+local function moon(g,x,y,d,color,bg)
+ dot(g,x,y,d,d,color,true);dot(g,x+d*.3,y-d*.16,d*.86,d*.86,bg,true)
+end
+function R.CrewApron(char,item,parent)
+ local torso=char:FindFirstChild("UpperTorso") or char:FindFirstChild("Torso");if not torso then return nil end
+ local lower=char:FindFirstChild("LowerTorso")
+ local folder=Instance.new("Folder");folder.Name="StyleCrewApron"
+ local main,accent=col(item.Color),col(item.Accent)
+ local sakura=item.Id=="team_sakura"
+ local cream=Color3.fromRGB(252,246,236)
+ local thread=sakura and cream or accent
+ local motifA=sakura and Color3.fromRGB(255,190,210) or accent
+ local function piece(name,size,cf,color,weldTo,material,class)
+  local p=Instance.new(class or "Part");p.Name=name;p.Size=size;p.CFrame=cf;p.Color=color;p.Material=material or Enum.Material.Fabric
+  p.Anchored=false;p.CanCollide=false;p.CanQuery=false;p.CanTouch=false;p.Massless=true;p.CastShadow=false;p.Parent=folder
+  local w=Instance.new("WeldConstraint");w.Part0=weldTo;w.Part1=p;w.Parent=p;return p
+ end
+ local function round(p,shape) local m=Instance.new("SpecialMesh");m.MeshType=shape or Enum.MeshType.Sphere;m.Parent=p;return p end
+ -- Panel with optional side wedges that widen it toward the bottom (right angle at the bottom, next to the panel).
+ local function panel(name,cf,w,h,taper,color,weldTo)
+  local p=piece(name,Vector3.new(w,h,.08),cf,color,weldTo)
+  if taper>0 then for _,s in {-1,1} do
+   piece(name.."Flare",Vector3.new(.08,h,taper),cf*CFrame.new(s*(w/2+taper/2),0,0)*CFrame.Angles(0,-s*math.pi/2,0),color,weldTo,nil,"WedgePart")
+  end end
+  return p
+ end
+ local X,Y,Z=torso.Size.X,torso.Size.Y,torso.Size.Z
+ local front=-Z/2-.05
+ local waist=lower and -Y/2+.1 or -Y*.1
+ local bibTop=Y/2-.14
+ local bibH=bibTop-waist
+ local bibW=X*.46
+ local bibCF=torso.CFrame*CFrame.new(0,(bibTop+waist)/2,front)
+ local bib=panel("ApronBib",bibCF,bibW,bibH,X*.06,main,torso)
+ piece("ApronBibHem",Vector3.new(bibW,.08,.09),bibCF*CFrame.new(0,bibH/2-.04,-.005),thread,torso)
+ do -- bib stitching and the crew motif
+  local g=guiOn(bib);local w,h=bibW*80,bibH*80
+  stitches(g,w,h,5,thread,true)
+  if sakura then
+   blossom(g,w*.5,h*.36,math.min(w,h)*.5,motifA,Color3.fromRGB(255,214,120))
+   blossom(g,w*.24,h*.62,math.min(w,h)*.22,cream,Color3.fromRGB(255,214,120))
+   blossom(g,w*.76,h*.58,math.min(w,h)*.18,motifA,Color3.fromRGB(255,214,120))
+  else
+   moon(g,w*.48,h*.36,math.min(w,h)*.42,Color3.fromRGB(255,226,140),main)
+   sparkle(g,w*.74,h*.22,math.min(w,h)*.16,accent);sparkle(g,w*.26,h*.58,math.min(w,h)*.12,accent);sparkle(g,w*.7,h*.6,math.min(w,h)*.09,cream)
+  end
+ end
+ -- Neck straps with buttons, over the shoulders into crossed back straps.
+ for _,s in {-1,1} do
+  local corner=Vector3.new(s*bibW*.4,bibTop,front)
+  local shoulder=Vector3.new(s*X*.3,Y/2,front+.03)
+  local len=(shoulder-corner).Magnitude+.08
+  local mid=(shoulder+corner)/2;local d=shoulder-corner
+  piece("ApronStrap",Vector3.new(.14,len,.06),torso.CFrame*CFrame.new(mid)*CFrame.Angles(0,0,math.atan2(-d.X,d.Y)),main,torso)
+  piece("StrapButton",Vector3.new(.05,.15,.15),torso.CFrame*CFrame.new(corner+Vector3.new(0,-.02,-.05))*CFrame.Angles(0,math.pi/2,0),thread,torso,Enum.Material.SmoothPlastic).Shape=Enum.PartType.Cylinder
+  piece("StrapShoulder",Vector3.new(.14,.05,Z+.12),torso.CFrame*CFrame.new(s*X*.3,Y/2+.02,0),main,torso)
+  local a,b=Vector3.new(s*X*.3,Y/2,Z/2+.04),Vector3.new(-s*X*.36,waist+.08,Z/2+.04)
+  local bd=a-b
+  piece("BackStrap",Vector3.new(.13,bd.Magnitude,.05),torso.CFrame*CFrame.new((a+b)/2+Vector3.new(0,0,s*.005))*CFrame.Angles(0,0,math.atan2(-bd.X,bd.Y)),main,torso)
+ end
+ -- Waist band and a back bow with two loops and tails.
+ local band=piece("ApronBand",Vector3.new(X+.06,.14,Z+.06),torso.CFrame*CFrame.new(0,waist,0),thread,torso)
+ local back=band.CFrame*CFrame.new(0,0,Z/2+.09)
+ round(piece("BowKnot",Vector3.new(.2,.18,.12),back,thread,torso))
+ for _,s in {-1,1} do
+  round(piece("BowLoop",Vector3.new(.42,.24,.08),back*CFrame.new(s*.22,.04,0)*CFrame.Angles(0,0,s*math.rad(-18)),thread,torso))
+  piece("BowTail",Vector3.new(.1,.5,.04),back*CFrame.new(s*.11,-.3,0)*CFrame.Angles(0,0,s*math.rad(14)),thread,torso)
+ end
+ -- Skirt hangs from the waist with a slight forward flare so walking legs do not poke through.
+ local skirtTo=lower or torso
+ local skirtH=lower and lower.Size.Y+1.0 or 1.6
+ local top=lower and lower.CFrame*CFrame.new(0,lower.Size.Y/2,-lower.Size.Z/2-.06) or torso.CFrame*CFrame.new(0,waist,front)
+ local skirtW=X*.72;local flare=X*.09
+ local skirtCF=top*CFrame.Angles(math.rad(7),0,0)*CFrame.new(0,-skirtH/2,0)
+ local skirt=panel("ApronSkirt",skirtCF,skirtW,skirtH,flare,main,skirtTo)
+ do
+  local g=guiOn(skirt);local w,h=skirtW*80,skirtH*80
+  stitches(g,w,h,6,thread,true)
+  if sakura then
+   for _,b in {{.18,.2,.15},{.84,.34,.12},{.2,.84,.1},{.78,.8,.13}} do blossom(g,w*b[1],h*b[2],w*b[3]*1.4,b[1]<.5 and motifA or cream,Color3.fromRGB(255,214,120)) end
+  else
+   for _,b in {{.16,.2,.1},{.85,.3,.08},{.12,.82,.07},{.88,.78,.09},{.5,.9,.06}} do sparkle(g,w*b[1],h*b[2],w*b[3]*1.6,b[3]>.08 and accent or cream) end
+  end
+ end
+ local pocketCF=skirtCF*CFrame.new(0,skirtH*.12,-.05)
+ local pocketW,pocketH=skirtW*.62,skirtH*.3
+ local pocket=piece("ApronPocket",Vector3.new(pocketW,pocketH,.04),pocketCF,main:Lerp(Color3.new(1,1,1),.14),skirtTo)
+ piece("PocketTrim",Vector3.new(pocketW,.06,.05),pocketCF*CFrame.new(0,pocketH/2-.03,0),thread,skirtTo)
+ do local g=guiOn(pocket);local w,h=pocketW*80,pocketH*80;stitches(g,w,h,4,thread,true)
+  for y=10,h-8,10 do dot(g,w/2,y,2,6,thread) end end
+ local pen=piece("PocketPen",Vector3.new(.42,.07,.07),pocketCF*CFrame.new(-pocketW*.3,pocketH*.38,.0)*CFrame.Angles(0,0,math.pi/2),Color3.fromRGB(36,38,46),skirtTo,Enum.Material.SmoothPlastic);pen.Shape=Enum.PartType.Cylinder
+ piece("PenCap",Vector3.new(.12,.085,.085),pen.CFrame*CFrame.new(.17,0,0),thread,skirtTo,Enum.Material.SmoothPlastic).Shape=Enum.PartType.Cylinder
+ -- Hem: Sakura gets a two-tone ruffle; Midnight a contrast piping band.
+ local hemW=skirtW+flare*2
+ if sakura then
+  local n=11
+  for i=0,n-1 do
+   local x=-hemW/2+hemW*(i+.5)/n
+   round(piece("HemRuffle",Vector3.new(hemW/n+.05,.2,.08),skirtCF*CFrame.new(x,-skirtH/2,-.01),i%2==0 and cream or motifA,skirtTo))
+  end
+ else
+  piece("HemPiping",Vector3.new(hemW,.1,.09),skirtCF*CFrame.new(0,-skirtH/2+.05,-.005),accent,skirtTo)
+ end
+ folder.Parent=parent or char
+ return folder
+end
 -- Service celebration (ShopEffect) above `top` (counter surface). Server plays it on each served order; the
 -- Style shop preview replays it locally. Returns after scheduling; everything cleans itself up.
 function R.ServiceBurst(parent,top,item)

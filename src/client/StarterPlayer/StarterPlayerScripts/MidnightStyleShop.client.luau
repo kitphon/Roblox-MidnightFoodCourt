@@ -319,12 +319,13 @@ preview=function(item,photoId)
  local slots={}
  if snapshot then for key,value in pairs(snapshot.Style.DecorSlots or {}) do slots[key]=value end end
  local staff
+ local crews={}
  local previewTheme
  if item then
   local entries=item.Items or {item.Id}
   for _,id in entries do local entry=Catalog.Find(id) or classicItem(id)
    if not entry then continue end
-   if entry.Kind=="Theme" then themeId=id;previewTheme=entry elseif entry.Kind=="Decoration" then slots[entry.Slot]=id elseif entry.Kind=="StaffStyle" or entry.Kind=="TeamStyle" then staff=entry end
+   if entry.Kind=="Theme" then themeId=id;previewTheme=entry elseif entry.Kind=="Decoration" then slots[entry.Slot]=id elseif entry.Kind=="StaffStyle" then staff=entry elseif entry.Kind=="TeamStyle" then table.insert(crews,entry) end
   end
   for _,p in shop:GetChildren() do if p:IsA("BasePart") then s.colors[p]=p.Color end end
   local storefront=shop:FindFirstChild("Storefront")
@@ -345,6 +346,27 @@ preview=function(item,photoId)
     local dummy=Instance.new("Part");dummy.Name="PreviewUniform";dummy.Anchored=true;dummy.CanCollide=false;dummy.CanQuery=false;dummy.Size=Vector3.new(1.8,2.4,.9);dummy.Position=shop.ShopFloor.Position+Vector3.new(i*3,2.9,-2);dummy.Color=Color3.fromRGB(unpack(staff.Color));dummy.Parent=s.scene
     local head=Instance.new("Part");head.Shape=Enum.PartType.Ball;head.Size=Vector3.new(1.3,1.3,1.3);head.Anchored=true;head.CanCollide=false;head.CanQuery=false;head.Position=dummy.Position+Vector3.new(0,1.9,0);head.Color=Color3.fromRGB(220,183,146);head.Parent=s.scene
     Renderer.StaffGear(nil,CFrame.new(dummy.Position-Vector3.new(0,2.3,0)),staff,s.scene) -- same gear the employees wear
+   end
+  end
+  -- Crew outfits: copies of the player's own avatar wearing the real apron (local only, removed with the scene).
+  local char=player.Character
+  if #crews>0 and char and char:FindFirstChild("HumanoidRootPart") then
+   local floor=shop.ShopFloor
+   for i,crew in crews do
+    local was=char.Archivable;char.Archivable=true;local copy=char:Clone();char.Archivable=was
+    if copy then
+     copy.Name="PreviewCrew"
+     for _,v in copy:GetDescendants() do
+      if v:IsA("Script") or v:IsA("LocalScript") or v.Name=="StyleCrewApron" or v:IsA("Tool") or v:IsA("Model") and v.Name=="MidnightHeldDish" then v:Destroy()
+      elseif v:IsA("BasePart") then v.Anchored=true;v.CanCollide=false;v.CanQuery=false end
+     end
+     local hum=copy:FindFirstChildOfClass("Humanoid");local hrp=copy:FindFirstChild("HumanoidRootPart")
+     if hum then hum.DisplayDistanceType=Enum.HumanoidDisplayDistanceType.None end
+     local lift=hum and hum.RigType==Enum.HumanoidRigType.R6 and 3 or (hum and hum.HipHeight or 2)+(hrp and hrp.Size.Y/2 or 1)
+     copy:PivotTo(CFrame.new(floor.Position+Vector3.new((i-(#crews+1)/2)*3.2,floor.Size.Y/2+lift,-2)))
+     Renderer.CrewApron(copy,crew)
+     copy.Parent=s.scene
+    end
    end
   end
   if item.Kind=="ShopEffect" then
