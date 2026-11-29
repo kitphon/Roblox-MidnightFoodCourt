@@ -1,5 +1,12 @@
 # Change history
 
+## 2026-11-29 — Style packs are cheaper than buying the items with Gems
+- New target prices (`SuggestedRobux`): Retro/Ocean/Bamboo/Space 89, Japanese Night 79, Neon Bangkok 99, Starter 49, Staff Outfit 59, Crew 49, Festival 129 Robux. Each is 22–31% below the same items at the best Gems rate (700 Gems for 249 Robux). Earlier, 8 of 10 packs cost more than buying the items with Gems. With the user's approval, the 10 Game Pass prices were changed to these targets in Creator Dashboard on 2026-11-29 (the Save Slot pass is unchanged). The game reads the live pass price, so the new prices apply without a publish.
+- Packs now contain only Gems items: Bamboo Garden swaps Plant Corner (a Coins item) for the Sakura Dumpling Mascot, and Starter swaps it for the Open Late sign.
+- The first unlock of a pack refunds the Gems price of items the player already owned, so overlapping packs (Cafe Team is in four) never charge twice. Re-checks on join do not refund again. The purchase notice says how many Gems came back.
+- Pack cards show what the pack is worth in Gems and, before purchase, how many items you own and the Gems you would get back.
+- Files: `StyleCatalog.luau`, `StyleService.luau`, `MidnightStyleShop.client.luau`. Studio sandbox verified; not saved or published.
+
 ## 2026-11-29 — Shop employees get real faces and uniforms
 - Chef, Waiter, Technician and Stocker NPCs are rebuilt (`WorkerVisuals.prepare`): faces (eyes with shine, brows, nose, smile, blush), ears, hair, neck, rounded shoulders, sleeves with cuffs, hands, socks and shoes, and hips. Each role has its own look: Chef in a double-breasted coat with neckerchief, long apron and a puffed pleated toque; Waiter in a navy vest with a white shirt, bow tie, gold buttons, long waist apron and a towel over the arm; Technician in blue coveralls with a zip, reflective stripes, tool belt, gloves and a hard hat with goggles; Stocker in a green polo, canvas apron with box cutter and a backwards cap.
 - Arms and legs now swing from shoulder and hip joints on both the server and the client smoothing. Carrying, cooking, serving and restocking hold the hands forward. Before, limbs spun around their own middle, and the client overwrote the server's carry/work pose. Idle employees breathe slightly.

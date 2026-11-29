@@ -51,7 +51,7 @@ Updated 2026-11-06. “Implemented” means present in Studio source; deployment
 | Cosmetics | Themes, uniforms, staff/team styles, effects, emotes, decor and packs. Premium Gems items: service effects with distinct bursts (star sparkle fountain, swaying hearts, gold glow with coins) that the shop Preview replays; animated Aquarium (swimming fish, bubbles, seaweed) and Music Corner (pulsing speakers, spinning record); Open Late neon sign with moon and owner name; staff gear (Sushi headband/collar, Cafe scarf/pocket/name tag, Cyber visor/headset/neon piping); crew aprons (tapered bib and flared skirt, stitching, Sakura blossom / Midnight moon-and-stars embroidery, button straps, crossed back straps, bow, pocket with pen, ruffle or piped hem) that the Preview shows on copies of your avatar. Decor lights turn off in a BLACKOUT |
 | Photo mode | Flexible camera and hidden NPC speech; world photo points stay on the left side of each shop, clear of the right-side Dining Area expansion |
 | Economy | Three balances presented by purpose: Cash (owner Bank), Style Coins (personal Coins), Premium Gems (optional premium Gems). Fresh/reset shops start with 100 Cash; saved balances are preserved. All 67 recipes have dish-specific 45–180 menu prices shown on the world menu board; sets sum the main and drink prices before normal gameplay bonuses |
-| Monetization | 11 Game Passes, three repeatable Gems products; platform IDs configured |
+| Monetization | 11 Game Passes, three repeatable Gems products; platform IDs configured. Style packs target 22–31% below their Gems value, refund Gems for already-owned items on first unlock, and show their Gems value on the card |
 | Save | Without a Save Slot each visit starts a fresh shop (Coins, Bank, upgrades, employees, stock and level reset; Gems, purchases and decorations stay). Save Slot unlocks permanently for 150 Gems and keeps shop progress automatically, plus one design Save/Load slot. Earlier 79-Robux pass buyers keep access |
 | Touch layout | On touch devices shop prompts use Roblox's tappable Default style; idle cooking stations expose no E/touch icon, and only the current actionable station is enabled after the wall check. Walking into fixtures stops instead of auto-jumping/climbing while manual Jump remains. Empty CARRYING is hidden. Landscape phones keep readable Order in the upper-left; Stock opens from the ≡ menu as a drawer in that same left lane instead of covering Top Stats. Carrying reserves the upper-right lane, while Guide / Task stay in separate bottom lanes clear of the thumbstick and jump button. KITCHEN, music and stock live in the top-right ≡ menu (44 px+ targets). Phone menus use a slim top bar and short multi-column cards |
 | Input/UI | Simplified management navigation, world-first Upgrade/Crew prompts, all player-facing text is English for every Roblox locale (the partial Thai localization was removed 2026-11-08), keyboard/touch/gamepad prompts where implemented, Shift camera lock, distinct equip states |
@@ -77,24 +77,24 @@ Updated 2026-11-06. “Implemented” means present in Studio source; deployment
 - Kitchen Crew popup was removed in favor of contextual Give dish on teammates.
 
 ## Monetization catalog (configured 2026-10-23)
-| ID key | Roblox ID | Robux |
-|---|---:|---:|
-| shop_save_slot | 2053955069 | 79 |
-| retro_collection | 2053841030 | 179 |
-| ocean_collection | 2053187069 | 179 |
-| garden_collection | 2053763008 | 169 |
-| space_collection | 2055622918 | 199 |
-| starter_style | 2054164967 | 69 |
-| signature_japan | 2052887087 | 199 |
-| signature_neon | 2053889058 | 199 |
-| outfit_collection | 2053079082 | 79 |
-| crew_collection | 2053955073 | 129 |
-| festival_collection | 2053925022 | 249 |
-| gems_100 | 3721643107 | 49 |
-| gems_300 | 3721643205 | 129 |
-| gems_700 | 3721643220 | 249 |
+| ID key | Roblox ID | Robux before | Robux now (Dashboard, 2026-11-29) | Gems value |
+|---|---:|---:|---:|---:|
+| shop_save_slot | 2053955069 | 79 | legacy | — |
+| retro_collection | 2053841030 | 179 | 89 | 320 |
+| ocean_collection | 2053187069 | 179 | 89 | 325 |
+| garden_collection | 2053763008 | 169 | 89 | 320 |
+| space_collection | 2055622918 | 199 | 89 | 335 |
+| starter_style | 2054164967 | 69 | 49 | 225 |
+| signature_japan | 2052887087 | 199 | 79 | 290 |
+| signature_neon | 2053889058 | 199 | 99 | 355 |
+| outfit_collection | 2053079082 | 79 | 59 | 215 |
+| crew_collection | 2053955073 | 129 | 49 | 195 |
+| festival_collection | 2053925022 | 249 | 129 | 495 |
+| gems_100 | 3721643107 | 49 | 49 | — |
+| gems_300 | 3721643205 | 129 | 129 | — |
+| gems_700 | 3721643220 | 249 | 249 | — |
 
-IDs/prices are recorded configuration, not a fresh storefront price check. First 11 are passes; last three developer products. Actual paid fulfillment has not been tested.
+IDs/prices are recorded configuration, not a fresh storefront price check. Target prices are in `StyleCatalog.SuggestedRobux`. The game shows the live Game Pass price, and Dashboard was set to match on 2026-11-29 (verified in the pass list). Gems products are unchanged. Packs contain only Gems items; the first unlock refunds the Gems of items already owned. First 11 are passes; last three developer products. Actual paid fulfillment has not been tested.
 
 ## Not implemented / not established
 - No in-game user image/video content feed described in the current build; Photo Mode alone is not a feed.

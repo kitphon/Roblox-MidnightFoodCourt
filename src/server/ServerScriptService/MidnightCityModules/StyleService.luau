@@ -58,11 +58,21 @@ function Style.UpdateIngredientGuides(model,themeId)
  end
  model:SetAttribute("IngredientGuideKey",key)
 end
+-- Unlocks a pack's items. The first grant of a pack refunds the Gems price of items the player already owned
+-- (bought alone or through another pack), so overlapping packs never charge twice. Re-grants (CheckPasses on
+-- every join) only re-add items.
 function Style.GrantPack(player,id)
  local pack=Catalog.Find(id);if not pack or not pack.Items then return false,"Unknown pack" end
  return Profiles.Mutate(player,function(d)
-  ensure(d);d.StylePacks[id]=true
-  for _,item in pack.Items do d.Owned[item]=true end
+  ensure(d)
+  local first=not d.StylePacks[id];local refund=0
+  for _,itemId in pack.Items do
+   local item=Catalog.Find(itemId)
+   if first and d.Owned[itemId] and item and type(item.Gems)=="number" then refund+=item.Gems end
+   d.Owned[itemId]=true
+  end
+  d.StylePacks[id]=true
+  if refund>0 then d.Gems+=refund;return true,pack.Name.." unlocked • +"..refund.." Gems back for items you already had" end
   return true,pack.Name.." unlocked"
  end)
 end
@@ -235,7 +245,7 @@ function Style.Start(service)
   if not purchased then return end
   for _,pack in Catalog.Packs do if pack.PassId==passId and passId>0 then
    local ok,owns=pcall(function() return Marketplace:UserOwnsGamePassAsync(player.UserId,passId) end)
-   if ok and owns and Profiles.Get(player) then Style.GrantPack(player,pack.Id);service.SyncPlayer(player);RS.MidnightNetwork.Notice:FireClient(player,pack.Name.." unlocked") end
+   if ok and owns and Profiles.Get(player) then local _,msg=Style.GrantPack(player,pack.Id);service.SyncPlayer(player);RS.MidnightNetwork.Notice:FireClient(player,msg or pack.Name.." unlocked") end
   end end
  end)
  for _,shop in service.Shops do

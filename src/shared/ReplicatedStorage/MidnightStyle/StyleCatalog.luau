@@ -28,19 +28,22 @@ Catalog.Items={
  {Id="team_sakura",Name="Sakura Crew",Kind="TeamStyle",Gems=75,Color={172,97,125},Accent={255,218,227},Description="Matching player aprons and crew badges."},
  {Id="team_midnight",Name="Midnight Crew",Kind="TeamStyle",Gems=75,Color={39,72,98},Accent={110,233,208},Description="Navy player aprons with mint crew badges."}
 }
--- Fill in PassId after creating passes in the published experience.
+-- Fill in PassId after creating passes in the published experience. Live prices come from the Game Pass on the
+-- Creator Dashboard; SuggestedRobux is the target price, set at least ~20% below buying the same items with the
+-- best Gems bundle (700 Gems for 249 Robux). Every item in a pack is a Gems item, and StyleService refunds the
+-- Gems of items a buyer already owns.
 Catalog.Packs={
- {Id="retro_collection",Name="Retro Diner Pack",PassId=0,SuggestedRobux=179,Items={"retro_diner","staff_barista","serve_gold","decor_speaker"},Description="Retro Diner + Cafe Team + Golden Service + Music Corner."},
- {Id="ocean_collection",Name="Ocean Breeze Pack",PassId=0,SuggestedRobux=179,Items={"ocean_breeze","staff_sushi","serve_hearts","decor_aquarium"},Description="Ocean Breeze + Sushi Team + Heart Service + Aquarium."},
- {Id="garden_collection",Name="Bamboo Garden Pack",PassId=0,SuggestedRobux=169,Items={"bamboo_garden","staff_barista","serve_stars","decor_plant"},Description="Bamboo Garden + Cafe Team + Star Service + Plant Corner."},
- {Id="space_collection",Name="Space Bistro Pack",PassId=0,SuggestedRobux=199,Items={"space_bistro","staff_cyber","serve_stars","decor_neon"},Description="Space Bistro + Cyber Team + Star Service + neon sign."},
+ {Id="retro_collection",Name="Retro Diner Pack",PassId=0,SuggestedRobux=89,Items={"retro_diner","staff_barista","serve_gold","decor_speaker"},Description="Retro Diner + Cafe Team + Golden Service + Music Corner."},
+ {Id="ocean_collection",Name="Ocean Breeze Pack",PassId=0,SuggestedRobux=89,Items={"ocean_breeze","staff_sushi","serve_hearts","decor_aquarium"},Description="Ocean Breeze + Sushi Team + Heart Service + Aquarium."},
+ {Id="garden_collection",Name="Bamboo Garden Pack",PassId=0,SuggestedRobux=89,Items={"bamboo_garden","staff_barista","serve_stars","front_sakura"},Description="Bamboo Garden + Cafe Team + Star Service + Sakura Dumpling Mascot."},
+ {Id="space_collection",Name="Space Bistro Pack",PassId=0,SuggestedRobux=89,Items={"space_bistro","staff_cyber","serve_stars","decor_neon"},Description="Space Bistro + Cyber Team + Star Service + neon sign."},
 
- {Id="starter_style",Name="Starter Style Pack",PassId=0,SuggestedRobux=69,Items={"cozy_cafe","staff_barista","decor_plant"},Description="Cozy Cafe + Cafe Team + Plant Corner."},
- {Id="signature_japan",Name="Japanese Night Pack",PassId=0,SuggestedRobux=199,Items={"japan_night","staff_sushi","serve_stars","decor_neon"},Description="Japanese Night + Sushi Team + Star Service + neon sign."},
- {Id="signature_neon",Name="Neon Bangkok Pack",PassId=0,SuggestedRobux=199,Items={"neon_bangkok","staff_cyber","serve_gold","decor_speaker"},Description="Neon Bangkok + Cyber Team + Golden Service + Music Corner."},
- {Id="outfit_collection",Name="Staff Outfit Collection",PassId=0,SuggestedRobux=79,Items={"staff_sushi","staff_barista","staff_cyber"},Description="All three employee outfit sets."},
- {Id="crew_collection",Name="Crew Collection",PassId=0,SuggestedRobux=129,Items={"team_sakura","team_midnight","serve_hearts"},Description="Two player crew sets + Heart Service."},
- {Id="festival_collection",Name="Festival Collection",PassId=0,SuggestedRobux=249,Items={"halloween","christmas","songkran","serve_stars"},Description="Three festival themes + Star Service. No expiry."}
+ {Id="starter_style",Name="Starter Style Pack",PassId=0,SuggestedRobux=49,Items={"cozy_cafe","staff_barista","decor_neon"},Description="Cozy Cafe + Cafe Team + Open Late sign."},
+ {Id="signature_japan",Name="Japanese Night Pack",PassId=0,SuggestedRobux=79,Items={"japan_night","staff_sushi","serve_stars","decor_neon"},Description="Japanese Night + Sushi Team + Star Service + neon sign."},
+ {Id="signature_neon",Name="Neon Bangkok Pack",PassId=0,SuggestedRobux=99,Items={"neon_bangkok","staff_cyber","serve_gold","decor_speaker"},Description="Neon Bangkok + Cyber Team + Golden Service + Music Corner."},
+ {Id="outfit_collection",Name="Staff Outfit Collection",PassId=0,SuggestedRobux=59,Items={"staff_sushi","staff_barista","staff_cyber"},Description="All three employee outfit sets."},
+ {Id="crew_collection",Name="Crew Collection",PassId=0,SuggestedRobux=49,Items={"team_sakura","team_midnight","serve_hearts"},Description="Two player crew sets + Heart Service."},
+ {Id="festival_collection",Name="Festival Collection",PassId=0,SuggestedRobux=129,Items={"halloween","christmas","songkran","serve_stars"},Description="Three festival themes + Star Service. No expiry."}
 }
 local Config=require(script.Parent.MonetizationConfig)
 for _,pack in Catalog.Packs do pack.PassId=Config.Passes[pack.Id] or 0 end

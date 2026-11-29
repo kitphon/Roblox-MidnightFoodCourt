@@ -1,5 +1,12 @@
 # Test evidence and remaining verification
 
+## Pack value and duplicate refund — 2026-11-29
+- Environment: connected TEST Studio (PlaceId 120399989321685 / UniverseId 10772566896), pre-edit `sync_bridge.py check` SYNCED (29). Single-client Studio Play, sandbox profile, phone Device Emulator view. A temporary server `QA_Packs` Script called the real `Style.Command` (`StyleBuy`, `StyleTestPack`, `StyleApplyPack`) and was removed on Stop (0 `QA_` in Edit).
+- Fresh profile: 0 → +200 Gems. Bought Cafe Team for 65 (135 left). Starter pack: `+65 Gems back` (200). Repeat Starter unlock: no refund (200). Bamboo Garden: +65 for Cafe Team only (265). Staff Outfit: +65 (330). Crew with nothing owned: no refund. Applying Bamboo Garden equipped the theme and placed the Sakura Dumpling Mascot.
+- Packs tab (client): every card showed `Worth N Gems` and, for unowned packs, the correct `You own k/n: +X Gems back`. The text fitted the phone layout in a capture.
+- Creator Dashboard (built-in browser, user signed in, UniverseId 10772566896 / `Midnight Food Court [TEST]` confirmed): set each pass on its Sales page, and each save showed `Pass updated successfully`. A reload of Monetization > Passes listed Festival 129, Crew 49, Staff Outfit 59, Neon Bangkok 99, Japanese Night 79, Starter 49, Space 89, Bamboo 89, Ocean 89, Retro 89. Managed pricing stayed Disabled, items stayed for sale, the Save Slot pass was untouched, and no Robux was spent.
+- Not tested: the in-game price button showing the new price (`GetProductInfoAsync` in a live server; Studio sandbox shows Test unlock), a real Game Pass purchase and its `PromptGamePassPurchaseFinished` notice (needs real Robux), and join-time `CheckPasses` for live owners.
+
 ## Employee NPC models — 2026-11-29
 - Environment: connected TEST Studio (PlaceId 120399989321685 / UniverseId 10772566896), pre-edit `sync_bridge.py check` SYNCED (29). Two single-client Studio Play sessions, sandbox profile, phone Device Emulator view, HUD hidden for captures. A temporary server `QA_Workers` Script hired all four employees through the real `Hire` command, ran `TutorialSkip` and opened the shop through `ToggleShop`. It was removed on Stop (0 `QA_` in Edit).
 - Visually checked: all four roles from the front (faces, hair, uniforms, hats), Sushi Team gear on all four new bodies, and a side view while working.

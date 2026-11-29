@@ -505,7 +505,13 @@ render=function()
   renderClassicItems()
  elseif currentTab=="Packs" then
   for _,pack in Catalog.Packs do
-   local f=card(pack)
+   local worth,back,have=0,0,0
+   for _,id in pack.Items do local entry=Catalog.Find(id);local gems=entry and entry.Gems or 0
+    worth+=gems;if own[id] then back+=gems;have+=1 end end
+   local note="Worth "..worth.." Gems."
+   if not snapshot.Style.PacksOwned[pack.Id] and back>0 then note..=" You own "..have.."/"..#pack.Items..": +"..back.." Gems back." end
+   local shown=table.clone(pack);shown.Description=pack.Description.." "..note
+   local f=card(shown)
    button(f,"Preview",12,238,(cardWidth-36)/2,40,function() preview(pack) end)
    if snapshot.Style.PacksOwned[pack.Id] then
     local active=true
