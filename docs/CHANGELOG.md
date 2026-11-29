@@ -1,5 +1,17 @@
 # Change history
 
+## 2026-11-29 — Gems themes look distinct inside and from the street
+- Floors (`Catalog.Finishes[].FloorPattern`, `StyleRenderer.floorPattern`): Japanese Night tatami mats, Bamboo Garden stepping-stone path with pebble borders and a moss edge, Ocean Breeze deck boards, Cozy Cafe round rug, Christmas plaid rug, Space Bistro glowing grid with a floor emblem, Neon Bangkok tile grid with neon strips, Songkran aqua tiles and Halloween old dark boards with broken planks. Grid and board patterns continue into the Dining Area expansion. Retro Diner keeps its checker floor.
+- Street view: the front end caps now carry each theme's feature, below the awning so it is visible from the street. Japanese Night: red and white chochin lanterns and RAMEN/OPEN banners. Bamboo Garden: stone lanterns and climbing bamboo. Space Bistro: SPACE/BISTRO neon signs, a rocket and a satellite dish. Ocean Breeze: life rings and anchors. Cozy Cafe: a COFFEE & TEA chalkboard. Christmas: candy-cane stripes and gift piles. Songkran: jasmine garlands and water jars. The existing Retro Diner (DINER/OPEN) and Neon Bangkok (EAT/24H) vertical signs moved below the awning, where they were hidden before.
+- Bamboo Garden interior: bamboo groves in both back corners and a shishi-odoshi water feature (stone basin, rocking bamboo spout, dripping water) on the left wall.
+- Free and Coins looks are unchanged. Files: `StyleCatalog.luau`, `StyleRenderer.luau`. Studio sandbox verified; not saved or published.
+
+## 2026-11-29 — Premium storefront mascots rebuilt
+- Sakura Dumpling Mascot (75 Gems): a round steamed bun with a pink-tipped pleat swirl, sitting in a slatted bamboo steamer. It has a kawaii face (eyes with shine, blush, open smile) and a waving arm. Cherry-blossom branches over both sign ends, twinkling fairy lights along the sign, a pink glow and drifting petals.
+- Cosmic Thai Tea Mascot (85 Gems): a clear cup showing Thai tea, a cream swirl and boba pearls, with a star-printed sleeve, a domed lid, a color-shifting neon straw and a kawaii face. A tilted orbit ring with three planets spins around it, twinkling stars surround it, and the sign ends carry neon star bursts.
+- The faces follow the curved surfaces. Motion only runs on live shops (shop cards stay still), and the lights obey BLACKOUT. The free Coins mascots are unchanged, so the Gems ones are clearly a step up. Storefront cards in the Style shop now frame the mascot close up.
+- Files: `StyleRenderer.luau`, `MidnightStyleShop.client.luau`. Studio sandbox verified; not saved or published.
+
 ## 2026-11-29 — Shop cards show the real outfits
 - Staff outfit cards (Sushi/Cafe/Cyber Team) in the Style shop now show the real Chef, Waiter and Technician wearing the outfit and its gear. Before, they showed box-and-ball dummies. Crew cards (Sakura/Midnight) show your own avatar wearing the real crew apron, falling back to the employees if your character has not loaded. The counter is hidden on these cards so the figures are fully visible.
 - The employee figure builder and staff recolor moved into the shared `StyleRenderer` (`WorkerFigure`, `StaffColors`) so the game and the shop cards use the same code. `WorkerVisuals` and `StyleService` call them, and in-game employees are unchanged. No new scripts or mappings.

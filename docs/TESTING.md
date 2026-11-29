@@ -1,5 +1,24 @@
 # Test evidence and remaining verification
 
+## Gems theme review and upgrade — 2026-11-29
+- Environment: connected TEST Studio (PlaceId 120399989321685 / UniverseId 10772566896), pre-edit `sync_bridge.py check` SYNCED (29). Studio Play sessions, sandbox profile, phone Device Emulator view, HUD hidden for captures. A temporary server `QA_Themes` Script marked all style items owned, set `Equipped.Theme` and called `Style.Apply`. It was removed on Stop (0 `QA_` in Edit).
+- Review before changes (captures inside and from the street): Coins themes only recolor the walls. Gems themes had 168–313 finish parts (default 137) with their own props, but from the street they differed only in awning and counter color. Four themes shared the same wood floor and four had plain floors. Bamboo Garden was the thinnest, and the Japanese lanterns were hidden behind the awning.
+- After changes: all 10 Gems themes plus Golden Hour and default applied with `pcall(Style.Apply)` = true in three Play sessions. Visually checked:
+  - Floors: tatami, stone path, aqua tile, plaid rug, round rug, old boards, neon grid, space grid.
+  - Street features: Japan lanterns and banners, Bamboo stone lanterns and bamboo, Space rocket and dish, Ocean rings and anchors, Songkran jars, Retro DINER sign, Neon frames.
+  - Bamboo interior: groves and water feature.
+- Problems found and fixed during the run: stepping stones were too pale; corner signs were behind the lit column, then behind the awning (moved outward and down); the Space floor planet glowed white; new Retro and Neon signs duplicated hidden existing ones (duplicates removed, originals moved).
+- Console: no game-script errors (known ConfigService fallbacks only).
+- Not tested: themes with the Dining Area expansion bought (dining floor pattern and right-side props hidden), BLACKOUT on the new lights, performance with patterned floors in four shops, real phone, live server. The Christmas, Cozy and Songkran street features were checked only in code and partial captures.
+
+## Premium storefront mascots — 2026-11-29
+- Environment: connected TEST Studio (PlaceId 120399989321685 / UniverseId 10772566896), pre-edit `sync_bridge.py check` SYNCED (29). Single-client Studio Play, sandbox profile, phone Device Emulator view. A temporary server `QA_Mascot` Script marked both mascots owned and placed them with the real `Style.Command("StylePlace","Front:<id>")`. It was removed on Stop (0 `QA_` in Edit).
+- Visually checked from the street in captures: Sakura Dumpling (bun, steamer slats, face, blossom branches, fairy lights, falling petals) and Cosmic Thai Tea (cup layers, lid, straw, face, orbit ring with planets, stars), both with the sign text.
+- Motion on the client: an orbit planet moved 3.45 studs in 1 s (the ring spins; the sample may include the 120-degree loop reset). The orbit segments were welded (unanchored) to the anchored root only on live shops.
+- Decor tab cards built both mascots (static) without errors. They were reframed twice until the mascot filled the card on the phone layout.
+- Console: no game-script errors (known ConfigService fallbacks only).
+- Not tested: the waving arm and fairy-light twinkle measured on the client (seen built, not timed), BLACKOUT on these lights, performance with all four shops using animated mascots, real phone, live server.
+
 ## Style shop staff/crew thumbnails — 2026-11-29
 - Environment: connected TEST Studio (PlaceId 120399989321685 / UniverseId 10772566896), pre-edit `sync_bridge.py check` SYNCED (29). Single-client Studio Play, sandbox profile, phone Device Emulator view. A temporary server `QA_Thumbs` Script hired all four employees through the real `Hire` command and equipped Cyber Team. It was removed on Stop (0 `QA_` in Edit).
 - Refactor check: the in-game employees built with the same part counts as before (Chef 55, Waiter 51, Technician 54, Stocker 46 including the outfit gear model). Cyber Team recolored all four and added 11-part gear.

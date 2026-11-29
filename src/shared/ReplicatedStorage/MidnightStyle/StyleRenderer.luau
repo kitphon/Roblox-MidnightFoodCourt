@@ -95,6 +95,69 @@ function R.MatchSurfaces(model)
 end
 -- Continue the visible kitchen floor finish through a purchased Dining Area. The structural
 -- ExpandedFloor already matches ShopFloor, but ShopFloor is covered by this theme finish.
+-- Themed floor patterns over the base floor finish. `pos(x,z)` returns the world point on the floor surface for
+-- local floor coordinates; x runs xa..xb and z runs za..zb. Rugs and paths only go on the main floor (`main`).
+local function floorPattern(folder,f,pos,xa,xb,za,zb,main)
+ local kind=f.FloorPattern;if not kind then return end
+ local w,d=xb-xa,zb-za
+ local function tile(name,sx,sz,x,z,color,material,h) local p=part(folder,name,Vector3.new(sx,h or .03,sz),pos(x,z)+Vector3.new(0,(h or .03)/2+.03,0),color,material);p.CastShadow=false;return p end
+ local function grid(cell,cellD,fn) local nx,nz=math.max(1,math.floor(w/cell+.5)),math.max(1,math.floor(d/cellD+.5));local cw,cd=w/nx,d/nz
+  for i=0,nx-1 do for j=0,nz-1 do fn(i,j,xa+cw*(i+.5),za+cd*(j+.5),cw,cd) end end end
+ local function lines(step,stepD,color,width,neonLines)
+  for x=xa+step,xb-.01,step do local p=tile("FloorLine",width,d,x,(za+zb)/2,color,neonLines and Enum.Material.Neon or Enum.Material.SmoothPlastic,.035);if neonLines then p:SetAttribute("PowerGlow",true) end end
+  for z=za+stepD,zb-.01,stepD do local p=tile("FloorLine",w,width,(xa+xb)/2,z,color,neonLines and Enum.Material.Neon or Enum.Material.SmoothPlastic,.035);if neonLines then p:SetAttribute("PowerGlow",true) end end
+ end
+ if kind=="Tatami" then
+  tile("TatamiBorder",w,d,(xa+xb)/2,(za+zb)/2,Color3.fromRGB(44,50,38),Enum.Material.Fabric,.02)
+  grid(3.9,1.95,function(i,j,x,z,cw,cd) tile("TatamiMat",cw-.14,cd-.14,x,z,Color3.fromRGB(204,192,134):Lerp(Color3.fromRGB(176,170,112),((i+j)%3)/3),Enum.Material.Fabric,.04) end)
+ elseif kind=="AquaTile" then
+  tile("TileGrout",w,d,(xa+xb)/2,(za+zb)/2,Color3.fromRGB(240,246,244),Enum.Material.SmoothPlastic,.02)
+  grid(2.6,2.4,function(i,j,x,z,cw,cd) tile("AquaTile",cw-.1,cd-.1,x,z,(i+j)%2==0 and Color3.fromRGB(86,190,214) or Color3.fromRGB(120,212,226),Enum.Material.CeramicTiles,.04) end)
+ elseif kind=="Deck" or kind=="OldBoards" then
+  local base=kind=="Deck" and Color3.fromRGB(196,170,134) or Color3.fromRGB(70,58,66)
+  tile("BoardGap",w,d,(xa+xb)/2,(za+zb)/2,base:Lerp(Color3.new(),.55),Enum.Material.WoodPlanks,.02)
+  local n=math.max(1,math.floor(d/.95+.5));local bd=d/n
+  for j=0,n-1 do
+   local z=za+bd*(j+.5);local shade=(j*7)%5/5
+   if kind=="OldBoards" and j%6==3 then
+    tile("BrokenBoard",w*.45,bd-.1,xa+w*.3,z,base:Lerp(Color3.new(),.35),Enum.Material.Wood,.04)
+    tile("Board",w*.5,bd-.1,xb-w*.25,z,base:Lerp(Color3.fromRGB(110,90,104),shade*.4),Enum.Material.Wood,.04)
+   else
+    tile("Board",w,bd-.1,(xa+xb)/2,z,base:Lerp(kind=="Deck" and Color3.fromRGB(226,206,170) or Color3.fromRGB(110,90,104),shade*.5),Enum.Material.Wood,.04)
+   end
+  end
+ elseif kind=="GridGlow" then
+  lines(31/8,19.4/6,col(f.Glow),.07,true)
+  if main then
+   local ring=part(folder,"FloorEmblem",Vector3.new(.04,5.2,5.2),pos((xa+xb)/2,-3)+Vector3.new(0,.07,0),col(f.Glow),Enum.Material.Neon);ring.Shape=Enum.PartType.Cylinder;ring.CFrame=CFrame.new(ring.Position)*CFrame.Angles(0,0,math.pi/2);ring:SetAttribute("PowerGlow",true);ring.CastShadow=false
+   local inner=part(folder,"FloorEmblem",Vector3.new(.05,4.8,4.8),ring.Position+Vector3.new(0,.01,0),Color3.fromRGB(30,30,52),Enum.Material.Metal);inner.Shape=Enum.PartType.Cylinder;inner.CFrame=CFrame.new(inner.Position)*CFrame.Angles(0,0,math.pi/2);inner.CastShadow=false
+   local planet=part(folder,"FloorEmblem",Vector3.new(.06,2.4,2.4),ring.Position+Vector3.new(0,.02,0),Color3.fromRGB(236,150,96),Enum.Material.SmoothPlastic);planet.Shape=Enum.PartType.Cylinder;planet.CFrame=CFrame.new(planet.Position)*CFrame.Angles(0,0,math.pi/2);planet.CastShadow=false
+  end
+ elseif kind=="NeonTile" then
+  lines(31/12,19.4/8,Color3.fromRGB(30,28,40),.06,false)
+  for _,z in {za+.35,zb-.35} do local p=tile("NeonStrip",w,.08,(xa+xb)/2,z,Color3.fromRGB(232,105,255),Enum.Material.Neon,.04);p:SetAttribute("PowerGlow",true) end
+  local p=tile("NeonStrip",w,.08,(xa+xb)/2,(za+zb)/2,col(f.Glow),Enum.Material.Neon,.04);p:SetAttribute("PowerGlow",true)
+ elseif kind=="Stone" and main then
+  -- Stepping-stone path through the aisle, pebble borders along the side walls.
+  for i,o in {{-12,-7},{-9.6,-6.2},{-7,-6.9},{-4.4,-6.1},{-1.8,-6.8},{.8,-6.1},{3.4,-6.8},{6,-6.1},{8.6,-6.9},{11.2,-6.2}} do
+   local s=part(folder,"SteppingStone",Vector3.new(1.9-(i%3)*.2,.08,1.4),pos(o[1],o[2])+Vector3.new(0,.07,0),Color3.fromRGB(84,88,82):Lerp(Color3.fromRGB(110,112,104),(i%3)/2),Enum.Material.Slate)
+   local sm=Instance.new("SpecialMesh");sm.MeshType=Enum.MeshType.Sphere;sm.Scale=Vector3.new(1,.4,1);sm.Parent=s;s.CastShadow=false
+  end
+  for _,x in {xa+.45,xb-.45} do tile("PebbleBorder",.8,d-.4,x,(za+zb)/2,Color3.fromRGB(176,170,156),Enum.Material.Pebble,.05) end
+  tile("MossEdge",w-1.8,.35,(xa+xb)/2,zb-.25,Color3.fromRGB(86,128,70),Enum.Material.Grass,.05)
+ elseif kind=="Rug" and main then
+  local rug=part(folder,"RoundRug",Vector3.new(.05,8.4,8.4),pos((xa+xb)/2,-4.2)+Vector3.new(0,.06,0),Color3.fromRGB(176,92,64),Enum.Material.Fabric);rug.Shape=Enum.PartType.Cylinder;rug.CFrame=CFrame.new(rug.Position)*CFrame.Angles(0,0,math.pi/2);rug.CastShadow=false
+  for k,colr in {Color3.fromRGB(236,214,170),Color3.fromRGB(150,70,52),Color3.fromRGB(236,214,170)} do
+   local ring=part(folder,"RugRing",Vector3.new(.06,8.4-k*1.9,8.4-k*1.9),rug.Position+Vector3.new(0,.005*k,0),colr,Enum.Material.Fabric);ring.Shape=Enum.PartType.Cylinder;ring.CFrame=CFrame.new(ring.Position)*CFrame.Angles(0,0,math.pi/2);ring.CastShadow=false
+  end
+ elseif kind=="Plaid" and main then
+  local cx,cz=(xa+xb)/2,-4.6
+  tile("PlaidRug",16,6,cx,cz,Color3.fromRGB(170,36,44),Enum.Material.Fabric,.04)
+  for k=-3,3 do tile("PlaidStripe",16,.28,cx,cz+k*.8,k%2==0 and Color3.fromRGB(34,92,60) or Color3.fromRGB(236,230,214),Enum.Material.Fabric,.05) end
+  for k=-7,7 do tile("PlaidStripe",.28,6,cx+k*1.05,cz,k%2==0 and Color3.fromRGB(34,92,60) or Color3.fromRGB(236,230,214),Enum.Material.Fabric,.055) end
+  tile("RugFringe",16.3,.18,cx,cz-3.05,Color3.fromRGB(236,230,214),Enum.Material.Fabric,.04);tile("RugFringe",16.3,.18,cx,cz+3.05,Color3.fromRGB(236,230,214),Enum.Material.Fabric,.04)
+ end
+end
 function R.BuildDiningFloor(model,themeId)
  local dining=model:FindFirstChild("DiningExpansion")
  local floor=model:FindFirstChild("ShopFloor")
@@ -122,6 +185,7 @@ function R.BuildDiningFloor(model,themeId)
   end
  else
   part(folder,"DiningFloorFinish",Vector3.new(expanded.Size.X,.06,depth),Vector3.new((x0+x1)/2,top,floor.Position.Z-.25),col(f.FloorColor),Enum.Material[f.Floor])
+  floorPattern(folder,f,function(x,z) return Vector3.new(x,top-.03,z) end,x0,x1,z0,z0+depth,false)
  end
 end
 function R.BuildMenu(model,themeId,parent)
@@ -174,6 +238,7 @@ end
 local function buildFinish(model,themeId,parent,at,wallTaken)
  local f=Catalog.Finish(themeId)
  local folder=Instance.new("Folder");folder.Name="ShopFinish";folder.Parent=parent
+ local live=folder:IsDescendantOf(workspace) -- animate only real shops, not shop-card thumbnails
  local trim,glow,light,facade=col(f.Trim),col(f.Glow),col(f.Light),col(f.FacadeColor)
  local metal,neon,wood=Enum.Material.Metal,Enum.Material.Neon,Enum.Material.Wood
  local dark=Color3.fromRGB(30,31,34)
@@ -194,6 +259,7 @@ local function buildFinish(model,themeId,parent,at,wallTaken)
   end end
  else
   part(folder,"FloorFinish",Vector3.new(31,.06,19.4),at(0,.03,-.25),col(f.FloorColor),Enum.Material[f.Floor])
+  floorPattern(folder,f,function(x,z) return at(x,0,z) end,-15.5,15.5,-9.95,9.45,true)
  end
  part(folder,"FloorNosing",Vector3.new(33.1,1.02,.12),at(0,-.49,-10.07),Color3.fromRGB(44,45,48),Enum.Material.Slate)
 
@@ -336,9 +402,9 @@ local function buildFinish(model,themeId,parent,at,wallTaken)
   local pink=Color3.fromRGB(232,105,255)
   for side,text in {[-1]="E\nA\nT",[1]="2\n4\nH"} do
    local color=side<0 and accent or pink
-   local made={glowSign(folder,"BladeSign",text,at(side*16,5.6,-10.2),Vector2.new(1.05,4),color)}
+   local made={glowSign(folder,"BladeSign",text,at(side*16.3,3.45,-10.3),Vector2.new(1.05,4),color)} -- below the awning, outside the corner column
    for _,bar in {{Vector3.new(1.15,.08,.08),Vector3.new(0,2.05,0)},{Vector3.new(1.15,.08,.08),Vector3.new(0,-2.05,0)},{Vector3.new(.08,4.1,.08),Vector3.new(-.56,0,0)},{Vector3.new(.08,4.1,.08),Vector3.new(.56,0,0)}} do
-    table.insert(made,lit(part(folder,"BladeNeon",bar[1],at(side*16,5.6,-10.28)+bar[2],color,neon)))
+    table.insert(made,lit(part(folder,"BladeNeon",bar[1],at(side*16.3,3.45,-10.38)+bar[2],color,neon)))
    end
    if side==1 then each(made,right) end
   end
@@ -469,7 +535,7 @@ local function buildFinish(model,themeId,parent,at,wallTaken)
   local hour=small(part(folder,"ClockHand",Vector3.new(.08,.5,.04),clock+Vector3.new(.15,.18,-.09),Color3.fromRGB(30,30,34)));hour.Rotation=Vector3.new(0,0,-40)
   local minute=small(part(folder,"ClockHand",Vector3.new(.06,.75,.04),clock+Vector3.new(-.28,.2,-.1),Color3.fromRGB(30,30,34)));minute.Rotation=Vector3.new(0,0,55)
   for side,text in {[-1]="D\nI\nN\nE\nR",[1]="O\nP\nE\nN"} do
-   local s=glowSign(folder,"BladeSign",text,at(side*16,5.6,-10.2),Vector2.new(1.05,4.6),side<0 and Color3.fromRGB(255,82,98) or Color3.fromRGB(110,236,230),Enum.Font.Cartoon)
+   local s=glowSign(folder,"BladeSign",text,at(side*16.25,3.45,-10.3),Vector2.new(.9,4.0),side<0 and Color3.fromRGB(255,82,98) or Color3.fromRGB(110,236,230),Enum.Font.Cartoon) -- below the awning, outside the corner column
    if side==1 then right(s) end
   end
   sideItem(function(side)
@@ -525,6 +591,32 @@ local function buildFinish(model,themeId,parent,at,wallTaken)
   for _,y in {9.75,10.55} do small(part(folder,"ScreenTie",Vector3.new(6.2,.08,.1),at(-11.25,y,9.06),Color3.fromRGB(70,52,32),Enum.Material.Fabric)) end
   small(upright(folder,"HangingPot",.6,.8,at(8,9.9,9.1),Color3.fromRGB(190,120,80)))
   for i=0,5 do local vine=small(part(folder,"Vine",Vector3.new(.12,1.4+i%3*.4,.12),at(7.6+i*.16,9.1-i%3*.2,9.0),leaf,Enum.Material.Grass));vine.Rotation=Vector3.new(0,0,(i-2.5)*6) end
+  -- Bamboo groves in the back corners (beside the stations) reaching the ceiling.
+  for _,side in {-1,1} do
+   local made={}
+   for i,o in {{0,0},{.5,.35},{-.3,.55},{.35,-.3},{.65,.75}} do
+    local h=9.6-(i%2)*.8
+    local base=at(side*(14.9-o[1]),0,8.6-o[2])
+    table.insert(made,small(upright(folder,"GroveBamboo",h,.26,base+Vector3.new(0,h/2,0),cane:Lerp(Color3.fromRGB(120,150,70),(i%3)/3),wood)))
+    for k=1,4 do table.insert(made,small(part(folder,"GroveNode",Vector3.new(.3,.06,.3),base+Vector3.new(0,k*2.1,0),cane:Lerp(Color3.new(),.25),wood))) end
+    for k=0,2 do local leaf=small(ball(folder,"GroveLeaf",Vector3.new(1.3,.2,.45),base+Vector3.new(-side*.5,h-.6-k*1.3,0),leaf,Enum.Material.Grass));leaf.Rotation=Vector3.new(0,k*50,-side*15);table.insert(made,leaf) end
+   end
+   small(part(folder,"GrovePebbles",Vector3.new(1.6,.08,1.6),at(side*14.6,.07,8.4),Color3.fromRGB(176,170,156),Enum.Material.Pebble))
+   if side==1 then each(made,right) end
+  end
+  -- Shishi-odoshi: a stone basin fed by a bamboo spout, with a rocking bamboo arm (left wall, front of the aisle).
+  do
+   local b=at(-14.6,0,-4.2)
+   small(part(folder,"BasinStones",Vector3.new(1.8,.3,2.4),b+Vector3.new(0,.15,0),Color3.fromRGB(120,124,118),Enum.Material.Slate))
+   small(upright(folder,"WaterBasin",.55,1.3,b+Vector3.new(0,.55,0),Color3.fromRGB(140,140,132),Enum.Material.Slate))
+   local water=small(upright(folder,"BasinWater",.04,1.1,b+Vector3.new(0,.83,0),Color3.fromRGB(110,180,200),Enum.Material.Glass));water.Transparency=.25
+   for _,dz in {-.7,.7} do small(upright(folder,"SpoutPost",1.6,.18,b+Vector3.new(.2,.8,dz),cane,wood)) end
+   local spout=small(cylinder(folder,"BambooSpout",1.6,.24,CFrame.new(b+Vector3.new(.2,1.45,0))*CFrame.Angles(0,math.pi/2,math.rad(-18)),cane,wood))
+   if live then loop(spout,true,1.6,{CFrame=spout.CFrame*CFrame.Angles(0,0,math.rad(-26))},true,Enum.EasingStyle.Quad,.6) end
+   local drip=small(ball(folder,"WaterDrip",Vector3.new(.12,.18,.12),b+Vector3.new(.2,1.0,-.6),Color3.fromRGB(170,220,240),Enum.Material.Glass))
+   if live then loop(drip,true,.7,{Position=b+Vector3.new(.2,.86,-.6),Transparency=1},false,Enum.EasingStyle.Quad) end
+   for k,o in {{.75,-1.0},{-.8,.9},{.7,1.05}} do small(ball(folder,"BasinRock",Vector3.new(.5,.36,.45),b+Vector3.new(o[1],.38,o[2]),Color3.fromRGB(96+k*10,100+k*8,96),Enum.Material.Slate)) end
+  end
   sideItem(function(side)
    return {small(part(folder,"MossPanel",Vector3.new(.08,2.6,4),at(side*15.44,6.8,0),Color3.fromRGB(70,118,58),Enum.Material.Grass)),
     small(part(folder,"MossFrame",Vector3.new(.1,2.9,.15),at(side*15.42,6.8,-2.05),Color3.fromRGB(80,58,36),wood)),
@@ -584,6 +676,128 @@ local function buildFinish(model,themeId,parent,at,wallTaken)
    local water=small(upright(folder,"BowlWater",.04,.7,stand+Vector3.new(i*.9,1.12,0),Color3.fromRGB(110,204,234),Enum.Material.Glass));water.Transparency=.2
   end
  end
+
+ -- Street-facing theme features on the front end caps (x = +-16, facing the street), so the theme reads from outside.
+ local function capSign(side,name,text,color,font)
+  local s=glowSign(folder,name,text,at(side*16.25,3.45,-10.3),Vector2.new(.9,4.0),color,font) -- outside the lit corner column, below the awning
+  s.Color=Color3.fromRGB(16,16,22)
+  return {s,lit(part(folder,name.."Frame",Vector3.new(1.02,4.14,.05),at(side*16.25,3.45,-10.25),color,neon))}
+ end
+ local function capEach(fn) for _,side in {-1,1} do local made=fn(side) or {};if side==1 then each(made,right) end end end
+ if themeId=="japan_night" then
+  capEach(function(side)
+   local made={}
+   for k,y in {8.7,6.6} do
+    local c=at(side*16,y,-10.75)
+    table.insert(made,small(part(folder,"ChochinCord",Vector3.new(.04,.5,.04),c+Vector3.new(0,1.05,0),Color3.fromRGB(30,24,22))))
+    table.insert(made,lit(ball(folder,"Chochin",Vector3.new(1.0,1.45,1.0),c,k==1 and Color3.fromRGB(214,50,44) or Color3.fromRGB(246,232,204),neon)))
+    for _,dy in {-.74,.74} do table.insert(made,small(upright(folder,"ChochinCap",.12,.58,c+Vector3.new(0,dy,0),Color3.fromRGB(30,24,22)))) end
+    for _,dy in {-.35,0,.35} do table.insert(made,small(upright(folder,"ChochinRib",.03,1.03-math.abs(dy)*.4,c+Vector3.new(0,dy,0),Color3.fromRGB(150,40,36)))) end
+   end
+   local banner=glowSign(folder,"NoboriBanner",side<0 and "R\nA\nM\nE\nN" or "O\nP\nE\nN",at(side*16,3.1,-10.24),Vector2.new(1.0,3.6),Color3.fromRGB(40,30,26),Enum.Font.Antique)
+   banner.Color=Color3.fromRGB(240,226,196);banner:FindFirstChildOfClass("SurfaceGui").LightInfluence=1
+   table.insert(made,banner)
+   return made
+  end)
+ elseif themeId=="bamboo_garden" then
+  capEach(function(side)
+   local made={}
+   -- Stone lantern (toro) in front of each end cap.
+   local b=at(side*16.1,-1,-11.3)
+   local stone,dark2=Color3.fromRGB(150,150,142),Color3.fromRGB(104,104,98)
+   table.insert(made,small(part(folder,"ToroBase",Vector3.new(1.2,.35,1.2),b+Vector3.new(0,.17,0),dark2,Enum.Material.Slate)))
+   table.insert(made,small(upright(folder,"ToroPost",1.6,.42,b+Vector3.new(0,1.15,0),stone,Enum.Material.Slate)))
+   table.insert(made,small(part(folder,"ToroShelf",Vector3.new(1.05,.22,1.05),b+Vector3.new(0,2.05,0),dark2,Enum.Material.Slate)))
+   table.insert(made,small(part(folder,"ToroLightBox",Vector3.new(.8,.75,.8),b+Vector3.new(0,2.55,0),stone,Enum.Material.Slate)))
+   table.insert(made,lit(part(folder,"ToroWindow",Vector3.new(.5,.42,.84),b+Vector3.new(0,2.55,0),Color3.fromRGB(255,214,140),neon)))
+   local roof=small(part(folder,"ToroRoof",Vector3.new(1.4,.3,1.4),b+Vector3.new(0,3.08,0),dark2,Enum.Material.Slate));table.insert(made,roof)
+   table.insert(made,small(ball(folder,"ToroFinial",Vector3.new(.32,.32,.32),b+Vector3.new(0,3.38,0),dark2,Enum.Material.Slate)))
+   -- Bamboo canes climbing the end cap with leaf sprays.
+   for i,o in {-.35,0,.35} do
+    local h=7.6+i*.6
+    table.insert(made,small(upright(folder,"CapBamboo",h,.22,at(side*16+o,h/2,-10.3),Color3.fromRGB(176,150,86):Lerp(Color3.fromRGB(120,150,70),i/3),wood)))
+    for k=1,3 do table.insert(made,small(ball(folder,"CapBambooLeaf",Vector3.new(.9,.18,.35),at(side*16+o+side*.35,h-k*1.6,-10.35),Color3.fromRGB(96,160,82),Enum.Material.Grass))) end
+   end
+   return made
+  end)
+ elseif themeId=="space_bistro" then
+  capEach(function(side)
+   local made=capSign(side,"SpaceBlade",side<0 and "S\nP\nA\nC\nE" or "B\nI\nS\nT\nR\nO",col(f.Glow),Enum.Font.SciFi)
+   -- Little rocket standing in front of the left cap, a satellite dish on the right.
+   local b=at(side*16.2,-1,-11.4)
+   if side<0 then
+    table.insert(made,small(upright(folder,"RocketBody",2.6,.9,b+Vector3.new(0,1.6,0),Color3.fromRGB(236,238,244),metal)))
+    table.insert(made,small(ball(folder,"RocketNose",Vector3.new(.9,1.2,.9),b+Vector3.new(0,3.1,0),Color3.fromRGB(226,70,70))))
+    table.insert(made,lit(ball(folder,"RocketWindow",Vector3.new(.42,.42,.1),b+Vector3.new(0,2.2,-.44),Color3.fromRGB(120,220,255),neon)))
+    for _,a in {0,2.1,4.2} do local fin=small(part(folder,"RocketFin",Vector3.new(.08,.9,.6),b+Vector3.new(math.cos(a)*.5,.6,math.sin(a)*.5),Color3.fromRGB(226,70,70)));fin.CFrame=CFrame.new(fin.Position)*CFrame.Angles(0,-a,0);table.insert(made,fin) end
+    table.insert(made,lit(ball(folder,"RocketFlame",Vector3.new(.55,.6,.55),b+Vector3.new(0,.15,0),Color3.fromRGB(255,170,60),neon)))
+   else
+    table.insert(made,small(upright(folder,"DishPost",1.8,.2,b+Vector3.new(0,.9,0),Color3.fromRGB(180,186,202),metal)))
+    local dish=small(ball(folder,"SatelliteDish",Vector3.new(1.6,.35,1.6),b+Vector3.new(0,2.0,0),Color3.fromRGB(220,224,236),metal));dish.CFrame=CFrame.new(dish.Position)*CFrame.Angles(math.rad(-35),0,0);table.insert(made,dish)
+    table.insert(made,lit(ball(folder,"DishBeacon",Vector3.new(.25,.25,.25),b+Vector3.new(0,2.45,-.35),col(f.Glow),neon)))
+   end
+   return made
+  end)
+ elseif themeId=="cozy_cafe" then
+  capEach(function(side)
+   if side>0 then return {} end
+   -- A-frame chalkboard on the pavement and a small potted olive tree.
+   local b=at(side*16.2,-1,-11.6)
+   local made={}
+   for _,s in {-1,1} do local leg=small(part(folder,"AFrameBoard",Vector3.new(1.5,2.3,.08),b+Vector3.new(0,1.12,s*.32),Color3.fromRGB(36,40,38)));leg.CFrame=CFrame.new(leg.Position)*CFrame.Angles(s*math.rad(-10),0,0);table.insert(made,leg) end
+   local chalk=glowSign(folder,"ChalkMenu","COFFEE\n& TEA",b+Vector3.new(0,1.25,-.46),Vector2.new(1.3,1.6),Color3.fromRGB(244,236,214),Enum.Font.Cartoon)
+   chalk.Color=Color3.fromRGB(36,40,38);chalk.CFrame=CFrame.new(chalk.Position)*CFrame.Angles(math.rad(10),0,0);table.insert(made,chalk)
+   return made
+  end)
+ elseif themeId=="ocean_breeze" then
+  capEach(function(side)
+   local made={}
+   local c=at(side*16,4.9,-10.3)
+   -- Life ring with rope wraps on each end cap, an anchor below.
+   for i=0,15 do
+    local a0,a1=i/16*math.pi*2,(i+1)/16*math.pi*2
+    local p0,p1=c+Vector3.new(math.cos(a0)*.55,math.sin(a0)*.55,0),c+Vector3.new(math.cos(a1)*.55,math.sin(a1)*.55,0)
+    local seg=small(part(folder,"LifeRing",Vector3.new(.26,.26,(p1-p0).Magnitude+.1),(p0+p1)/2,math.floor(i/2)%2==0 and Color3.fromRGB(232,72,60) or Color3.fromRGB(244,244,238)));seg.CFrame=CFrame.lookAt((p0+p1)/2,p1,Vector3.new(0,0,-1))
+    table.insert(made,seg)
+   end
+   local a=at(side*16,2.3,-10.3)
+   local navy=Color3.fromRGB(40,54,72)
+   table.insert(made,small(part(folder,"AnchorShank",Vector3.new(.16,1.8,.1),a,navy,metal)))
+   table.insert(made,small(part(folder,"AnchorStock",Vector3.new(.9,.14,.1),a+Vector3.new(0,.7,0),navy,metal)))
+   local eye=small(ball(folder,"AnchorEye",Vector3.new(.34,.34,.1),a+Vector3.new(0,1.02,0),navy,metal));table.insert(made,eye)
+   for _,s in {-1,1} do local arm=small(part(folder,"AnchorArm",Vector3.new(.7,.14,.1),a+Vector3.new(s*.3,-.78,0),navy,metal));arm.Rotation=Vector3.new(0,0,s*30);table.insert(made,arm) end
+   return made
+  end)
+ elseif themeId=="christmas" then
+  capEach(function(side)
+   local made={}
+   -- Candy-cane stripes up the end cap and a gift pile in front.
+   for i=0,10 do
+    local s=small(part(folder,"CandyStripe",Vector3.new(1.22,.32,.04),at(side*16,1+i*.85,-10.13),i%2==0 and Color3.fromRGB(226,52,58) or Color3.fromRGB(246,244,238)));s.Rotation=Vector3.new(0,0,side*18);table.insert(made,s)
+   end
+   local b=at(side*16.3,-1,-11.4)
+   for k,g in {{0,0,1.0,{214,50,56}},{.5,.3,.7,{40,120,74}},{-.35,.35,.55,{240,196,72}}} do
+    local box=small(part(folder,"GiftBox",Vector3.one*g[3],b+Vector3.new(g[1],g[3]/2+(k==3 and 1.0 or 0),g[2]),col(g[4])));table.insert(made,box)
+    table.insert(made,small(part(folder,"GiftRibbon",Vector3.new(g[3]+.02,g[3]+.02,.12),box.Position,Color3.fromRGB(250,232,170))))
+   end
+   return made
+  end)
+ elseif themeId=="songkran" then
+  capEach(function(side)
+   local made={}
+   -- Hanging jasmine garlands (phuang malai) and a water jar with a silver bowl.
+   for k,x in {-.3,.3} do
+    for i=0,8 do table.insert(made,small(ball(folder,"MalaiJasmine",Vector3.new(.24,.24,.24),at(side*16+x,5.8-i*.22,-10.3),i%4==3 and Color3.fromRGB(226,60,60) or Color3.fromRGB(248,246,236)))) end
+    table.insert(made,small(ball(folder,"MalaiRose",Vector3.new(.38,.38,.38),at(side*16+x,3.7,-10.3),Color3.fromRGB(214,40,60))))
+    table.insert(made,small(part(folder,"MalaiTassel",Vector3.new(.08,.6,.08),at(side*16+x,3.2,-10.3),Color3.fromRGB(244,207,72))))
+   end
+   local b=at(side*16.2,-1,-11.4)
+   table.insert(made,small(ball(folder,"WaterJar",Vector3.new(1.3,1.5,1.3),b+Vector3.new(0,.75,0),Color3.fromRGB(150,86,52),Enum.Material.Slate)))
+   local water=small(upright(folder,"JarWater",.05,.9,b+Vector3.new(0,1.48,0),Color3.fromRGB(110,204,234),Enum.Material.Glass));water.Transparency=.2;table.insert(made,water)
+   table.insert(made,small(ball(folder,"SilverBowl",Vector3.new(.7,.3,.7),b+Vector3.new(.3,1.6,0),Color3.fromRGB(214,218,224),Enum.Material.Foil)))
+   return made
+  end)
+ end
  -- An equipped Wall decoration (StyleCatalog slot "Wall") takes the back wall's upper-right zone.
  if wallTaken then
   for _,p in folder:GetChildren() do
@@ -641,24 +855,112 @@ function R.Build(model,themeId,slots,parent,name)
     part(folder,"MascotEggWhite",Vector3.new(1.7,.75,.35),mascotCenter+Vector3.new(.65,1.15,-.55),Color3.fromRGB(255,248,218))
     local yolk=part(folder,"MascotEggYolk",Vector3.new(.65,.65,.3),mascotCenter+Vector3.new(.65,1.2,-.75),Color3.fromRGB(255,171,43));yolk.Shape=Enum.PartType.Ball
     mascotFace(folder,mascotCenter,.58,mascotCenter.Z-.76)
-   elseif id=="front_sakura" then
-    part(folder,"DumplingMascot",Vector3.new(3.8,2.3,1.15),mascotCenter+Vector3.new(0,.25,0),Color3.fromRGB(255,233,210))
-    for _,x in {-1.05,-.52,0,.52,1.05} do local pleat=part(folder,"DumplingPleat",Vector3.new(.22,.75,.24),mascotCenter+Vector3.new(x,.95,-.5),c);pleat.Rotation=Vector3.new(0,0,x*18) end
-    mascotFace(folder,mascotCenter+Vector3.new(0,.15,0),.58,mascotCenter.Z-.64)
-    for _,x in {-6,6} do for i=1,5 do local a=i*math.pi*2/5
-     local petal=part(folder,"SakuraPetal",Vector3.new(.85,.85,.3),position+Vector3.new(x+math.cos(a)*.55,2+math.sin(a)*.55,0),c);petal.Shape=Enum.PartType.Ball;petal.CastShadow=false
-    end local center=part(folder,"BlossomCenter",Vector3.new(.45,.45,.35),position+Vector3.new(x,2,-.1),Color3.fromRGB(255,215,115));center.Shape=Enum.PartType.Ball end
-   elseif id=="front_cosmic" then
-    part(folder,"ThaiTeaCupMascot",Vector3.new(2.5,3.1,1.25),mascotCenter,Color3.fromRGB(240,151,57))
-    part(folder,"TeaMilkCap",Vector3.new(2.5,.6,1.3),mascotCenter+Vector3.new(0,1.05,0),Color3.fromRGB(255,239,202),Enum.Material.Neon)
-    local straw=part(folder,"CosmicStraw",Vector3.new(.2,2.1,.2),mascotCenter+Vector3.new(.65,1.75,.05),Color3.fromRGB(118,230,239),Enum.Material.Neon);straw.Rotation=Vector3.new(0,0,-12)
-    mascotFace(folder,mascotCenter,.48,mascotCenter.Z-.7)
-    for i=1,16 do local a=i*math.pi*2/16;local b=(i+1)*math.pi*2/16
-     local from=mascotCenter+Vector3.new(math.cos(a)*2.1,math.sin(a)*.45,math.sin(a)*.72)
-     local to=mascotCenter+Vector3.new(math.cos(b)*2.1,math.sin(b)*.45,math.sin(b)*.72)
-     local ring=part(folder,"PlanetRing",Vector3.new(.12,.12,(to-from).Magnitude+.04),(from+to)/2,Color3.fromRGB(130,221,234),Enum.Material.Neon);ring.CFrame=CFrame.lookAt((from+to)/2,to);ring.CastShadow=false
+   elseif id=="front_sakura" or id=="front_cosmic" then
+    -- Premium (Gems) mascots: rounded 3D characters with a kawaii face, lights and gentle motion.
+    local top=position.Y+1.1 -- top edge of the sign board
+    local ink=Color3.fromRGB(38,30,40)
+    local function weldTo(root,p) local w=Instance.new("WeldConstraint");w.Part0=root;w.Part1=p;w.Parent=p;p.Anchored=false;p.Massless=true;return p end
+    -- Face on the front (-Z) of an ellipsoid or cylinder: eyes with shine, blush and an open smile.
+    local function face(cx,cy,zAt,s,cheek) -- zAt(dx,dy): surface Z at that offset from (cx,cy)
+     for _,sx in {-1,1} do
+      small(ball(folder,"MascotEye",Vector3.new(.3,.42,.1)*s,Vector3.new(cx+sx*.55*s,cy+.18*s,zAt(sx*.55*s,.18*s)-.02),ink))
+      glow(ball(folder,"MascotEyeShine",Vector3.new(.12,.12,.06)*s,Vector3.new(cx+sx*.55*s-.07*s,cy+.28*s,zAt(sx*.48*s,.28*s)-.07),Color3.fromRGB(255,255,255)))
+      small(ball(folder,"MascotBlush",Vector3.new(.46,.22,.06)*s,Vector3.new(cx+sx*1.0*s,cy-.12*s,zAt(sx*1.0*s,-.12*s)+.01),cheek))
+     end
+     small(ball(folder,"MascotMouth",Vector3.new(.38,.24,.06)*s,Vector3.new(cx,cy-.24*s,zAt(0,-.24*s)-.01),Color3.fromRGB(110,36,52)))
+     small(ball(folder,"MascotTongue",Vector3.new(.2,.1,.07)*s,Vector3.new(cx,cy-.3*s,zAt(0,-.3*s)-.03),Color3.fromRGB(255,128,150)))
     end
-    for _,x in {-5,5} do local star=part(folder,"RoofStar",Vector3.new(.8,.8,.12),position+Vector3.new(x,2.1,0),Color3.fromRGB(248,213,119),Enum.Material.Neon);star.Rotation=Vector3.new(0,0,45) end
+    local function star(name,pos,size,color)
+     local a1=glow(part(folder,name,Vector3.new(size,size*.22,.06),pos,color));local a2=glow(part(folder,name,Vector3.new(size*.22,size,.06),pos,color))
+     local d1=glow(part(folder,name,Vector3.new(size*.55,size*.55,.05),pos,color));d1.Rotation=Vector3.new(0,0,45)
+     return {a1,a2,d1}
+    end
+    if id=="front_sakura" then
+     local dough=Color3.fromRGB(255,242,230);local blossom=Color3.fromRGB(255,170,205);local deep=Color3.fromRGB(226,96,150)
+     -- Bamboo steamer basket on the sign.
+     local steamC=Vector3.new(position.X,top+.42,position.Z)
+     upright(folder,"Steamer",.84,3.7,steamC,Color3.fromRGB(198,152,94),Enum.Material.Wood)
+     for _,y in {-.36,.36} do upright(folder,"SteamerBand",.1,3.78,steamC+Vector3.new(0,y,0),Color3.fromRGB(150,104,58),Enum.Material.Wood) end
+     for i=-3,3 do local x=i*.45;small(part(folder,"SteamerSlat",Vector3.new(.06,.62,.05),Vector3.new(steamC.X+x,steamC.Y,steamC.Z-math.sqrt(1.85^2-x^2)-.02),Color3.fromRGB(160,114,66),Enum.Material.Wood)) end
+     -- Soft bun with a pink-tipped pleat swirl on top.
+     local bunC=Vector3.new(position.X,top+.84+1.12,position.Z)
+     local rx,ry,rz=1.75,1.2,1.5
+     ball(folder,"DumplingMascot",Vector3.new(rx*2,ry*2,rz*2),bunC,dough)
+     for i=0,7 do
+      local ang=i*math.pi/4
+      local pleat=small(ball(folder,"DumplingPleat",Vector3.new(.75,.34,.38),bunC+Vector3.new(math.cos(ang)*.48,ry-.08,math.sin(ang)*.48),dough:Lerp(blossom,.35)))
+      pleat.CFrame=CFrame.new(pleat.Position)*CFrame.Angles(0,-ang,math.rad(18))
+     end
+     small(ball(folder,"DumplingKnot",Vector3.new(.5,.42,.5),bunC+Vector3.new(0,ry+.12,0),blossom))
+     face(bunC.X,bunC.Y-.05,function(dx,dy) return bunC.Z-rz*math.sqrt(math.max(.05,1-(dx/rx)^2-((dy-.05)/ry)^2)) end,1,Color3.fromRGB(255,150,170))
+     -- Little arms; the right one waves.
+     small(ball(folder,"MascotArm",Vector3.new(.62,.46,.46),bunC+Vector3.new(-rx+.05,-.25,-.35),dough))
+     local wave=small(ball(folder,"MascotArm",Vector3.new(.62,.46,.46),bunC+Vector3.new(rx-.1,.25,-.35),dough))
+     wave.CFrame=CFrame.new(wave.Position)*CFrame.Angles(0,0,math.rad(35))
+     loop(wave,live,.55,{CFrame=CFrame.new(wave.Position+Vector3.new(0,.1,0))*CFrame.Angles(0,0,math.rad(65))})
+     -- Cherry-blossom branches over each end of the sign, with fairy lights along the top.
+     for _,sx in {-1,1} do
+      local stem=Vector3.new(position.X+sx*5.6,top+.6,position.Z+.15)
+      local branch=small(part(folder,"BlossomBranch",Vector3.new(.16,2.0,.16),stem+Vector3.new(sx*.3,.6,0),Color3.fromRGB(96,62,48),Enum.Material.Wood));branch.Rotation=Vector3.new(0,0,-sx*22)
+      local twig=small(part(folder,"BlossomBranch",Vector3.new(.1,1.2,.1),stem+Vector3.new(sx*.05,1.05,0),Color3.fromRGB(96,62,48),Enum.Material.Wood));twig.Rotation=Vector3.new(0,0,sx*30)
+      for k,o in {{sx*.75,1.55,1},{sx*-.3,1.6,.8},{sx*.15,.75,.7},{sx*1.1,.9,.75}} do
+       local fc=stem+Vector3.new(o[1],o[2],-.12)
+       for j=1,5 do local ang=j*math.pi*2/5;small(ball(folder,"SakuraPetal",Vector3.new(.36,.36,.12)*o[3]*1.3,fc+Vector3.new(math.cos(ang),math.sin(ang),0)*.24*o[3]*1.3,k%2==0 and blossom or Color3.fromRGB(255,214,230))) end
+       glow(ball(folder,"BlossomCenter",Vector3.new(.16,.16,.14)*o[3]*1.3,fc+Vector3.new(0,0,-.05),Color3.fromRGB(255,214,110)))
+      end
+     end
+     for i=0,13 do
+      local bulb=glow(ball(folder,"FairyLight",Vector3.new(.16,.16,.16),Vector3.new(position.X-6.5+i,top+.1,position.Z-.14),i%2==0 and blossom or Color3.fromRGB(255,246,226)))
+      loop(bulb,live,1.1,{Transparency=.6},true,nil,(i%3)*.35)
+     end
+     local lamp=Instance.new("PointLight");lamp.Color=blossom;lamp.Range=12;lamp.Brightness=1.2;lamp:SetAttribute("PowerLight",true);lamp.Parent=folder:FindFirstChild("BlossomCenter")
+     -- Drifting petals.
+     local emitter=part(folder,"PetalEmitter",Vector3.new(13,.2,2.5),Vector3.new(position.X,top+3.6,position.Z-.4),blossom);emitter.Transparency=1
+     local petals=Instance.new("ParticleEmitter");petals.Texture="rbxasset://textures/particles/smoke_main.dds";petals.Color=ColorSequence.new(blossom,Color3.fromRGB(255,226,238))
+     petals.Size=NumberSequence.new(.22,.12);petals.Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,.2),NumberSequenceKeypoint.new(.8,.3),NumberSequenceKeypoint.new(1,1)})
+     petals.Lifetime=NumberRange.new(3,4.5);petals.Rate=4;petals.Speed=NumberRange.new(.3,.8);petals.Acceleration=Vector3.new(.4,-.9,-.2);petals.Rotation=NumberRange.new(0,360);petals.RotSpeed=NumberRange.new(-90,90)
+     petals.SpreadAngle=Vector2.new(60,60);petals.EmissionDirection=Enum.NormalId.Bottom;petals.LightInfluence=.4;petals.Enabled=live;petals.Parent=emitter
+    else -- front_cosmic
+     local tea=Color3.fromRGB(240,138,48);local cream=Color3.fromRGB(255,232,196);local cyan=Color3.fromRGB(118,230,239)
+     local cupC=Vector3.new(position.X,top+1.55,position.Z)
+     -- Clear cup with Thai tea, a cream swirl, boba pearls and a domed lid.
+     upright(folder,"TeaInside",2.5,1.86,cupC+Vector3.new(0,-.2,0),tea)
+     upright(folder,"TeaCream",.42,1.87,cupC+Vector3.new(0,1.02,0),cream)
+     upright(folder,"TeaSwirl",.16,1.88,cupC+Vector3.new(0,.72,0),tea:Lerp(cream,.5))
+     for i=0,6 do local ang=i*math.pi*2/7;small(ball(folder,"BobaPearl",Vector3.new(.34,.34,.34),cupC+Vector3.new(math.cos(ang)*.6,-1.25,math.sin(ang)*.6),Color3.fromRGB(46,28,24))) end
+     small(ball(folder,"BobaPearl",Vector3.new(.34,.34,.34),cupC+Vector3.new(0,-1.25,0),Color3.fromRGB(46,28,24)))
+     local glass=upright(folder,"ThaiTeaCupMascot",3.0,2.04,cupC,Color3.fromRGB(230,244,255),Enum.Material.Glass);glass.Transparency=.55;glass.CastShadow=false
+     upright(folder,"CupSleeve",.75,2.1,cupC+Vector3.new(0,-.75,0),c)
+     for _,x in {-.55,0,.55} do star("SleeveStar",Vector3.new(cupC.X+x,cupC.Y-.75,cupC.Z-math.sqrt(1.05^2-x^2)-.03),.2,cream) end
+     upright(folder,"LidRim",.12,2.14,cupC+Vector3.new(0,1.52,0),Color3.fromRGB(235,240,250))
+     local dome=ball(folder,"LidDome",Vector3.new(2.06,1.1,2.06),cupC+Vector3.new(0,1.55,0),Color3.fromRGB(235,245,255),Enum.Material.Glass);dome.Transparency=.5;dome.CastShadow=false
+     local straw=glow(part(folder,"CosmicStraw",Vector3.new(.24,3.0,.24),cupC+Vector3.new(.45,1.6,.1),cyan));straw.Rotation=Vector3.new(0,0,-14)
+     loop(straw,live,1.4,{Color=Color3.fromRGB(190,160,255)})
+     face(cupC.X,cupC.Y+.2,function(dx) return cupC.Z-math.sqrt(math.max(.05,1.02^2-dx^2))-.03 end,.9,Color3.fromRGB(255,140,120))
+     -- Tilted orbit ring with three planets; spinning 120 degrees per loop reads as a continuous orbit.
+     local orbitCF=CFrame.new(cupC+Vector3.new(0,.2,0))*CFrame.Angles(math.rad(-14),0,math.rad(12))
+     local orbit=part(folder,"OrbitRoot",Vector3.new(.1,.1,.1),cupC,cyan);orbit.CFrame=orbitCF;orbit.Transparency=1
+     local n,r=18,2.45
+     for i=0,n-1 do
+      local a0,a1=i/n*math.pi*2,(i+1)/n*math.pi*2
+      local p0,p1=orbitCF*Vector3.new(math.cos(a0)*r,0,math.sin(a0)*r),orbitCF*Vector3.new(math.cos(a1)*r,0,math.sin(a1)*r)
+      local seg=glow(part(folder,"PlanetRing",Vector3.new(.1,.1,(p1-p0).Magnitude+.03),(p0+p1)/2,cyan));seg.CFrame=CFrame.lookAt((p0+p1)/2,p1,orbitCF.UpVector)
+      if live then weldTo(orbit,seg) end
+     end
+     for k,colr in {Color3.fromRGB(255,196,90),Color3.fromRGB(190,160,255),Color3.fromRGB(255,140,170)} do
+      local ang=(k-1)*math.pi*2/3
+      local planet=small(ball(folder,"OrbitPlanet",Vector3.new(.42,.42,.42),orbitCF*Vector3.new(math.cos(ang)*r,0,math.sin(ang)*r),colr))
+      planet.Material=Enum.Material.Neon;planet:SetAttribute("PowerGlow",true)
+      if live then weldTo(orbit,planet) end
+     end
+     loop(orbit,live,4,{CFrame=orbitCF*CFrame.Angles(0,math.pi*2/3,0)},false,Enum.EasingStyle.Linear)
+     -- Twinkling stars around the cup and on the sign ends.
+     for k,o in {{-2.6,1.6},{2.8,2.2},{-3.2,-.2},{3.1,.4},{-1.8,2.9},{1.6,3.2}} do
+      for _,sp in star("TwinkleStar",cupC+Vector3.new(o[1],o[2],-.3),.34,Color3.fromRGB(255,236,170)) do loop(sp,live,.9+k*.12,{Transparency=.75},true,nil,k*.2) end
+     end
+     for _,x in {-5,5} do star("RoofStar",position+Vector3.new(x,2.1,0),.85,Color3.fromRGB(248,213,119)) end
+     local lamp=Instance.new("PointLight");lamp.Color=Color3.fromRGB(170,150,255);lamp.Range=12;lamp.Brightness=1.3;lamp:SetAttribute("PowerLight",true);lamp.Parent=straw
+    end
    end
   elseif id=="decor_plant" then
    for _,x in {-.9,.9} do

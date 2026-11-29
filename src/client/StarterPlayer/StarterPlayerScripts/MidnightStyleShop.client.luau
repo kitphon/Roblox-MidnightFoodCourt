@@ -170,7 +170,7 @@ local function thumbnail(parent,item,width)
  elseif item.Kind=="Decoration" then
   target=item.Slot=="Front" and Vector3.new(0,15,-11.3) or item.Slot=="Patio" and Vector3.new(30,2,1) or item.Slot=="Entrance" and Vector3.new(-19,1,-7) or Vector3.new(8,7,9)
   from=target+Vector3.new(8,6,-11)
-  if item.Slot=="Front" then from=target+Vector3.new(12,7,-23) end
+  if item.Slot=="Front" then target=Vector3.new(0,16.6,-11.3);from=target+Vector3.new(2.6,.9,-7.2) end -- close on the mascot above the sign
  elseif item.Kind=="ShopEffect" then
   local icon=text(parent,item.Id=="serve_hearts" and "♥" or item.Id=="serve_gold" and "✦" or "★",12,15,width,100,60,Color3.fromRGB(unpack(item.Color)));icon.TextXAlignment=Enum.TextXAlignment.Center;v.Visible=false
  end
