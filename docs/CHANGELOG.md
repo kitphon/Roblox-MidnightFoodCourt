@@ -1,5 +1,11 @@
 # Change history
 
+## 2026-11-29 — Phones stay in landscape
+- `MidnightCityHUD` sets `PlayerGui.ScreenOrientation` to `LandscapeSensor`, so phones no longer turn the game to portrait (they can still flip between the two landscape sides). It re-applies the value whenever it changes, because spawning copies the place's `StarterGui.ScreenOrientation=Sensor` back. The StarterGui scene property was left unchanged to avoid a scene export. Studio verified; not saved or published.
+
+## 2026-11-29 — Published version 322
+- The user published the TEST place from Studio. Version History (published only) lists version 322 (7:56 PM Bangkok time) above 314. It contains the shop thumbnails (`77784fc`), premium mascots and Gems themes (`7685214`) and the client-side decor performance work with the BLACKOUT restyle fix (`d8125d5`). No live gameplay check yet.
+
 ## 2026-11-29 — Restyle during a BLACKOUT
 - `StyleService.Apply`: when the theme changes while the storefront power is off (`StorefrontPower=false`), the new theme's pendant `ShopLight`s start disabled. Before, they came on in the dark until power was restored. Studio sandbox verified; not saved or published.
 

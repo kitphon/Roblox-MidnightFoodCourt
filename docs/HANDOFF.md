@@ -10,12 +10,15 @@ Evidence combines the user's earlier handoff, saved QA reports, and current Stud
 - Creator Dashboard: https://create.roblox.com/dashboard/creations/experiences/10772566896/overview
 - The similarly named private experience on the Studio home screen is a different experience. Do not switch to it.
 - Current Studio source inspected on 2026-10-24: 29 Lua source containers in ServerScriptService, StarterPlayerScripts and MidnightStyle.
-- Latest publish: version 314, 2026-11-29 at 14:04 Bangkok time, published by the user from Studio (File > Publish to Roblox) and verified with Version History > Show published only (previous published version: 305). Before publishing, Studio held commit `012dbea` (sync SYNCED 29, SceneDirty false, 0 QA leftovers; today's changes spot-checked in Studio source). Access settings were not changed.
+- Latest publish: version 322, 2026-11-29 at 7:56 PM Bangkok time, published by the user from Studio at commit `d8125d5` and verified with Version History > Show published only (previous published version: 314).
+- Earlier publish: version 314, 2026-11-29 at 14:04 Bangkok time, published by the user from Studio (File > Publish to Roblox) and verified with Version History > Show published only (previous published version: 305). Before publishing, Studio held commit `012dbea` (sync SYNCED 29, SceneDirty false, 0 QA leftovers; today's changes spot-checked in Studio source). Access settings were not changed.
 - Flags on ServerScriptService.MidnightCityModules: StudioUsesDataStore=true, StudioPurchaseSimulation=true.
 - Simulation overrides Studio cloud profiles; Stop + Play resets sandbox purchases. Live Roblox Player ignores this simulation flag.
 - Current access/early-tester list must be read from Dashboard; do not infer it from old Private/Playtesters/Limited badges.
 
 ## Latest completed work
+2026-11-29 landscape lock COMPLETE (source only; NOT PUBLISHED after v322): phones stay in landscape through `PlayerGui.ScreenOrientation=LandscapeSensor` in `MidnightCityHUD`. PENDING: check on a real phone after Publish.
+2026-11-29 PUBLISHED v322 (user published from Studio; verified in Dashboard published-only list): includes shop thumbnails, premium mascots, distinct Gems themes, client-side decor animations and floor canvases, and the BLACKOUT restyle fix (commits 77784fc through d8125d5). PENDING live checks: phone FPS with decorated shops, a second player seeing decor animations and serve effects, in-game Buy prices, leave/rejoin progress.
 2026-11-29 recheck COMPLETE (source only; NOT SAVED/PUBLISHED after v314): themes with the Dining Area bought, BLACKOUT on all themes and client-side animations all pass in the sandbox. Fixed pendant lights turning on when the theme changes during a BLACKOUT.
 2026-11-29 decor performance COMPLETE (source only; NOT SAVED/PUBLISHED after v314): decor animations and serve bursts run on clients instead of the server, and floor patterns are drawn on one SurfaceGui per floor. Sandbox verified. PENDING: real phone and multiplayer check after Publish.
 2026-11-29 performance check (test only): with all four shops fully decorated, shop parts rose 65% but Studio client FPS stayed within about 8% of the light setup (only the owned animated shop dipped). Studio emulator numbers are relative; a low-end phone test is still PENDING.

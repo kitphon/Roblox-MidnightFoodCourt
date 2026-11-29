@@ -1,5 +1,15 @@
 # Test evidence and remaining verification
 
+## Landscape lock on phones — 2026-11-29
+- Environment: connected TEST Studio, single-client Studio Play with the phone Device Emulator. Edit `StarterGui.ScreenOrientation` is `Sensor`.
+- The first version set the value once at script start; after spawn it read `Sensor` again. With the re-apply guard it read `LandscapeSensor` after spawn, after forcing `Sensor` on the client, and after a server `LoadCharacter` respawn. Console: no game-script errors.
+- Not tested: a real phone held in portrait (the Studio emulator does not rotate from a sensor).
+
+## Publication v322 — 2026-11-29
+- Pre-publish: Studio in Edit mode on PlaceId 120399989321685 / UniverseId 10772566896, `sync_bridge.py check` SYNCED (29 scripts) at commit `d8125d5`, clean working tree, 0 `QA_` objects.
+- The user published from Studio; the agent did not click Publish. The first check of Creator Dashboard Version History showed 322 saved but `Show published only` still listed 314. After the user published again, `Show published only` listed 322 above 314. The sync check stayed SYNCED (29).
+- Not yet verified: a live server join, client animations and serve effects seen by a second player, real phone FPS, in-game Buy prices, progress after a real leave/rejoin.
+
 ## Dining Area, BLACKOUT and client animation recheck — 2026-11-29
 - Environment: connected TEST Studio, two single-client Studio Play sessions, sandbox profile. Temporary `QA_Dining`/`QA_Dining2` server Scripts, a `QA_DiningFn` BindableFunction and `QA_Results`/`QA_Flag` folders, all gone after Stop (0 `QA_` in Edit).
 - Dining Area level 3 bought through `ShopService.Command("Upgrade","Space")`, then all 10 Gems themes applied (`pcall(Style.Apply)` = true). The dining floor carries the pattern on one SurfaceGui (Ocean, Space, Japan, Neon, Halloween, Songkran), Retro keeps its 72 checker tiles, and Bamboo, Cozy and Christmas use a plain finish there because their stone path and rugs stay in the main room. Captures from the street: Japanese tatami and Space grid continue into the dining area; the right end-cap lantern sits at the corner and does not clash with the dining posts.

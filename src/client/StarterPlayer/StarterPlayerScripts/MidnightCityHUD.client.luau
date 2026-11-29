@@ -5,6 +5,13 @@ local Run=game:GetService("RunService")
 local SoundService=game:GetService("SoundService")
 local CAS=game:GetService("ContextActionService")
 local player=Players.LocalPlayer
+-- Phones always play in landscape (either side); the HUD has no portrait layout.
+-- Spawning copies StarterGui's Sensor value back, so re-apply whenever it changes.
+do
+ local gui=player:WaitForChild("PlayerGui")
+ local function landscape() if gui.ScreenOrientation~=Enum.ScreenOrientation.LandscapeSensor then gui.ScreenOrientation=Enum.ScreenOrientation.LandscapeSensor end end
+ gui:GetPropertyChangedSignal("ScreenOrientation"):Connect(landscape);landscape()
+end
 local state=player:WaitForChild("MidnightState")
 local icons=game.ReplicatedStorage:WaitForChild("MidnightIcons")
 local Recipes=require(game.ReplicatedStorage:WaitForChild("MidnightStyle"):WaitForChild("RecipeCatalog"))
