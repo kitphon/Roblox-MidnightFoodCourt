@@ -611,7 +611,10 @@ task.spawn(function()
      local style=model:FindFirstChild(name)
      if style and style:GetAttribute("GlowPower")~=power then
       style:SetAttribute("GlowPower",power)
-      for _,p in style:GetDescendants() do if p:GetAttribute("PowerGlow") then p.Material=power and Enum.Material.Neon or Enum.Material.SmoothPlastic end end
+      for _,p in style:GetDescendants() do
+       if p:GetAttribute("PowerGlow") then p.Material=power and Enum.Material.Neon or Enum.Material.SmoothPlastic
+       elseif p:IsA("Light") and p:GetAttribute("PowerLight") then p.Enabled=power end
+      end
      end
     end
    end

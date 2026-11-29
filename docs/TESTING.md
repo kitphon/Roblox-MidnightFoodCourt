@@ -1,5 +1,20 @@
 # Test evidence and remaining verification
 
+## Paid style item quality — 2026-11-29
+- Environment: connected `Midnight Food Court [TEST]`, PlaceId 120399989321685 / UniverseId 10772566896 confirmed (Studio listing and Edit `game.PlaceId/GameId`). Pre-edit `sync_bridge.py check` SYNCED (29). Two single-client Studio Play sessions, sandbox profile, phone Device Emulator view as left in Studio. A temporary server `QA_PaidItems` Script granted every pack with `Style.GrantPack`, hired Chef/Waiter/Technician through the real `Hire` command and equipped items through the real `Style.Command("StyleEquip")`; it was discarded on Stop (0 `QA_` leftovers in Edit).
+- Visually checked with Studio captures: Aquarium (fish, seaweed, lit tank), Music Corner speakers, Open Late sign with moon and owner name (first run showed the moon mirrored over the text; fixed and rechecked), Sushi/Cyber/Cafe staff gear on all three employees, the Sakura crew apron on the user's R15 avatar, the Golden Service glow/coins and the Heart Service pink puff.
+- Not visually verified: the heart/star glyphs. Studio captures do not draw BillboardGuis (employee name tags are missing too). Checked on the client instead: six ♥ billboards replicated, grew to 30–46 px, rose and faded. The record console sits behind the crate in the capture angle.
+- Client-side `ServiceBurst` (all three effects) and `StaffGear` with a preview parent ran without error. The Style shop Preview UI was not driven, so the looping preview has not been seen on screen.
+- BLACKOUT: with `StorefrontPower=false` the client set the Open Late `PointLight` Enabled=false and `GlowPower=false`; the attribute was restored.
+- Console: no game-script errors; only the known ConfigService fallbacks.
+- Not tested: R6 crew apron, Rthro/odd body proportions, multiplayer replication cost of the fish/record tweens, real phone, Midnight crew apron visually (equipped without error), real purchases. No Robux was spent.
+
+## Creator Dashboard artwork and version — 2026-11-29
+
+- Authenticated Codex browser, UniverseId 10772566896 and PlaceId 120399989321685. Saved the v2 icon and verified the v2 Experience Detail Page thumbnail remained listed after reload. Public page rendering and moderation were not verified.
+- Version History with Show published only selected listed version 305 at 21:27 on 2026-11-28 (Bangkok). No new Studio Save or Publish and no live gameplay test in this session.
+- Local bridge started. Final checkpoint remains pending: Studio MCP reported `Place is not open` and the sync check returned `Studio did not answer the live audit`. Open the TEST Place in Edit mode, reconcile pending scripts if any, review/export any flagged scene changes and rerun the check. No source or scene edits were made in this session.
+
 ## Shuttle model and seated riders — 2026-11-28
 - Report (user): the bus did not look realistic, and riders' heads went through the roof.
 - Cause: riders were welded standing (PlatformStand) with the root 4.3 studs above the road, while the roof was at 6.6, so a standing avatar's head reached the roof (measured head clearance −0.01 before the fix). The old body was a floor, a roof, low side panels and four posts.

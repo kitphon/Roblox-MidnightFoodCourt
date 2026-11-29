@@ -1,8 +1,16 @@
 local Catalog=require(script.Parent.StyleCatalog)
 local Recipes=require(script.Parent.RecipeCatalog)
 local FoodFactory=require(script.Parent.FoodFactory)
+local Tween=game:GetService("TweenService")
 local R={}
 local function col(rgb) return Color3.fromRGB(unpack(rgb)) end
+-- Endless ambient motion for premium decor. Only animates live shops (not thumbnail/viewport builds).
+local function loop(p,live,time,props,reverses,style,delay)
+ if not live then return end
+ Tween:Create(p,TweenInfo.new(time,style or Enum.EasingStyle.Sine,Enum.EasingDirection.InOut,-1,reverses~=false,delay or 0),props):Play()
+end
+-- Premium neon parts dim during a power cut like the theme lights (PowerGlow), and never cast shadows.
+local function glow(p) p.Material=Enum.Material.Neon;p.CastShadow=false;p:SetAttribute("PowerGlow",true);return p end
 local function part(parent,name,size,pos,color,material)
  local p=Instance.new("Part");p.Name=name;p.Size=size;p.Position=pos;p.Color=color;p.Material=material or Enum.Material.SmoothPlastic;p.Anchored=true;p.CanCollide=false;p.CanTouch=false;p.CanQuery=false;p.Parent=parent;return p
 end
@@ -590,6 +598,8 @@ function R.Build(model,themeId,slots,parent,name)
  local floor=model.ShopFloor
  local origin=floor.Position+Vector3.new(0,floor.Size.Y/2,0)
  local function at(x,y,z) return origin+Vector3.new(x,y,z) end
+ local live=folder:IsDescendantOf(workspace)
+ local function small(p) p.CastShadow=false;return p end
  local item=Catalog.Find(themeId)
  do -- Every theme, including the empty/default and legacy color themes, uses canonical dishes.
   local shownSlots={}
@@ -657,18 +667,119 @@ function R.Build(model,themeId,slots,parent,name)
     local leaf=part(folder,"PlantLeaves",Vector3.new(1.4,1,1.4),base+Vector3.new(x,2,0),c);leaf.Shape=Enum.PartType.Ball
    end
   elseif id=="decor_aquarium" then
-   part(folder,"TankStand",Vector3.new(4,1.7,1.8),base+Vector3.new(0,.85,0),Color3.fromRGB(42,54,62))
-   local glass=part(folder,"AquariumGlass",Vector3.new(4,2,1.8),base+Vector3.new(0,2.7,0),c,Enum.Material.Glass);glass.Transparency=.45
-   for i=-1,1 do local fish=part(folder,"Fish",Vector3.new(.45,.25,.16),base+Vector3.new(i,2.7+i*.3,-.4),Color3.fromRGB(255,184,86));fish.Shape=Enum.PartType.Ball end
-   part(folder,"TankLid",Vector3.new(4.2,.2,2),base+Vector3.new(0,3.8,0),Color3.fromRGB(33,48,58))
-  elseif id=="decor_neon" then
-   sign(folder,"PersonalSign","OPEN LATE",base,Vector2.new(5,1.4),c)
-  elseif id=="decor_speaker" then
-   for _,x in {-1.3,1.3} do
-    part(folder,"Speaker",Vector3.new(1.3,2.4,1.1),base+Vector3.new(x,1.2,0),Color3.fromRGB(32,35,45))
-    for _,y in {.65,1.65} do local cone=part(folder,"SpeakerCone",Vector3.new(.8,.8,.13),base+Vector3.new(x,y,-.6),c);cone.Shape=Enum.PartType.Ball end
+   local walnut=Color3.fromRGB(64,45,34);local brass=Color3.fromRGB(188,156,98);local frame=Color3.fromRGB(28,34,40)
+   part(folder,"TankStand",Vector3.new(4.2,1.7,1.9),base+Vector3.new(0,.85,0),walnut,Enum.Material.Wood)
+   for _,x in {-1.03,1.03} do
+    part(folder,"StandDoor",Vector3.new(1.9,1.1,.06),base+Vector3.new(x,.8,-.97),walnut:Lerp(Color3.fromRGB(120,90,66),.25),Enum.Material.Wood)
+    part(folder,"StandKnob",Vector3.new(.12,.12,.08),base+Vector3.new(x-math.sign(x)*.78,.9,-1.02),brass,Enum.Material.Metal)
    end
-   part(folder,"RecordDesk",Vector3.new(1.2,1.3,1.4),base+Vector3.new(0,.65,0),c)
+   part(folder,"StandTop",Vector3.new(4.4,.14,2.05),base+Vector3.new(0,1.77,0),brass,Enum.Material.Metal)
+   local tank=base+Vector3.new(0,2.84,0) -- inside 3.9 x 1.9 x 1.7
+   local water=part(folder,"AquariumWater",Vector3.new(3.9,1.86,1.7),tank,c,Enum.Material.Glass);water.Transparency=.62;water.CastShadow=false
+   for _,x in {-1.98,1.98} do for _,z in {-.88,.88} do part(folder,"TankFrame",Vector3.new(.08,2.06,.08),tank+Vector3.new(x,0,z),frame,Enum.Material.Metal) end end
+   for _,y in {-1.01,1.01} do for _,z in {-.88,.88} do part(folder,"TankFrame",Vector3.new(4.04,.08,.08),tank+Vector3.new(0,y,z),frame,Enum.Material.Metal) end end
+   part(folder,"AquariumSand",Vector3.new(3.88,.26,1.68),tank+Vector3.new(0,-.8,0),Color3.fromRGB(226,204,150),Enum.Material.Sand)
+   for i,r in {{-1.35,.42,.2},{-.95,.3,-.35},{1.25,.5,.25},{.7,.26,-.4}} do small(ball(folder,"TankRock",Vector3.new(r[2]*1.4,r[2],r[2]*1.2),tank+Vector3.new(r[1],-.62+r[2]/2,r[3]),Color3.fromRGB(96+i*8,102+i*6,110),Enum.Material.Slate)) end
+   for i,x in {-1.6,-.35,.95,1.6} do
+    local h=.8+(i%2)*.35
+    local weed=small(part(folder,"Seaweed",Vector3.new(.12,h,.08),tank+Vector3.new(x,-.67+h/2,.35-(i%2)*.55),Color3.fromRGB(62,168,96),Enum.Material.Grass))
+    loop(weed,live,1.6+i*.3,{Orientation=Vector3.new(0,0,7+i)})
+   end
+   for i,x in {-.6,1.15} do small(ball(folder,"Coral",Vector3.new(.34,.34,.34),tank+Vector3.new(x,-.55,.5-i*.6),i==1 and Color3.fromRGB(255,120,140) or Color3.fromRGB(255,170,90))) end
+   -- Fish: an anchored body with welded fins/eye/stripe; each swims across, turns and swims back.
+   for i,spec in {{Color3.fromRGB(255,150,55),.35,-.35},{Color3.fromRGB(255,214,70),.05,.25},{Color3.fromRGB(85,170,255),-.25,-.05},{Color3.fromRGB(255,110,150),.45,.4}} do
+    local y,z=spec[2],spec[3]
+    local body=small(ball(folder,"Fish",Vector3.new(.2,.32,.52),tank+Vector3.new(-1.3+i*.6,y,z),spec[1]))
+    body.CFrame=CFrame.lookAt(body.Position,body.Position+Vector3.new(i%2==0 and 1 or -1,0,0))
+    local function fin(name,size,offset,color,angle)
+     local p=small(part(folder,name,size,Vector3.zero,color));p.CFrame=body.CFrame*CFrame.new(offset)*CFrame.Angles(angle or 0,0,0)
+     local w=Instance.new("WeldConstraint");w.Part0=body;w.Part1=p;w.Parent=p;p.Anchored=false;p.Massless=true;return p
+    end
+    fin("FishTail",Vector3.new(.05,.3,.22),Vector3.new(0,0,.33),spec[1]:Lerp(Color3.new(1,1,1),.25),math.rad(45))
+    fin("FishFin",Vector3.new(.04,.14,.16),Vector3.new(0,.17,.02),spec[1]:Lerp(Color3.new(1,1,1),.25),math.rad(30))
+    fin("FishStripe",Vector3.new(.215,.26,.05),Vector3.new(0,0,-.02),Color3.fromRGB(250,248,240))
+    for _,s in {-1,1} do fin("FishEye",Vector3.new(.02,.07,.07),Vector3.new(s*.1,.04,-.17),Color3.fromRGB(20,24,30)) end
+    if live then task.spawn(function()
+     local a,b=tank+Vector3.new(-1.45,y,z),tank+Vector3.new(1.45,y,z)
+     local toB=i%2==0;task.wait(i*.7)
+     while body.Parent do
+      local from,to=toB and a or b,toB and b or a
+      local bob=Vector3.new(0,(math.random()-.5)*.25,0)
+      Tween:Create(body,TweenInfo.new(.45,Enum.EasingStyle.Quad),{CFrame=CFrame.lookAt(body.Position,body.Position+(to-from))}):Play();task.wait(.5)
+      Tween:Create(body,TweenInfo.new(3.2+i*.35,Enum.EasingStyle.Sine),{CFrame=CFrame.lookAt(to+bob,to+bob+(to-from))}):Play();task.wait(3.3+i*.35+math.random()*1.2)
+      toB=not toB
+     end
+    end) end
+   end
+   -- Bubbler stone with rising bubbles that restart at the bottom every cycle.
+   local stone=tank+Vector3.new(1.62,-.62,-.45)
+   small(ball(folder,"Bubbler",Vector3.new(.28,.18,.28),stone,Color3.fromRGB(70,82,92),Enum.Material.Slate))
+   for i=1,5 do
+    local bubble=small(ball(folder,"Bubble",Vector3.new(.09,.09,.09)*(1+i%3*.35),stone+Vector3.new((i%2-.5)*.08,.1,0),Color3.fromRGB(235,250,255),Enum.Material.Glass));bubble.Transparency=.35
+    loop(bubble,live,1.8,{Position=stone+Vector3.new((i%3-1)*.12,1.55,0),Transparency=.8},false,Enum.EasingStyle.Linear,i*.36)
+   end
+   part(folder,"TankLid",Vector3.new(4.16,.2,1.92),tank+Vector3.new(0,1.13,0),frame,Enum.Material.Metal)
+   local strip=glow(part(folder,"TankLight",Vector3.new(3.6,.05,.2),tank+Vector3.new(0,1.0,-.4),c:Lerp(Color3.new(1,1,1),.45)))
+   local lamp=Instance.new("PointLight");lamp.Color=c;lamp.Range=9;lamp.Brightness=1.3;lamp:SetAttribute("PowerLight",true);lamp.Parent=strip
+   local plate=sign(folder,"AquariumPlate","REEF",base+Vector3.new(0,1.52,-.96),Vector2.new(1.1,.26),Color3.fromRGB(46,34,26));plate.Color=brass;plate.Material=Enum.Material.Metal
+  elseif id=="decor_neon" then
+   local owner=model:GetAttribute("StyleOwnerName")
+   local backer=part(folder,"PersonalSign",Vector3.new(5.6,1.95,.1),base,Color3.fromRGB(14,16,24),Enum.Material.Glass);backer.Transparency=.15
+   for _,x in {-2.55,2.55} do for _,y in {-.75,.75} do part(folder,"SignStandoff",Vector3.new(.12,.12,.14),base+Vector3.new(x,y,.08),Color3.fromRGB(190,196,204),Enum.Material.Metal) end end
+   local tubes={}
+   for _,bar in {{Vector3.new(5.3,.07,.07),Vector3.new(0,.85,-.07)},{Vector3.new(5.3,.07,.07),Vector3.new(0,-.85,-.07)},{Vector3.new(.07,1.7,.07),Vector3.new(-2.65,0,-.07)},{Vector3.new(.07,1.7,.07),Vector3.new(2.65,0,-.07)}} do
+    table.insert(tubes,glow(part(folder,"SignTube",bar[1],base+bar[2],c)))
+   end
+   -- The sign faces -Z, so its left edge (as read) is world +X.
+   local moon=glow(ball(folder,"SignMoon",Vector3.new(.62,.62,.06),base+Vector3.new(2.05,.3,-.08),Color3.fromRGB(255,224,130)))
+   small(ball(folder,"SignMoonShade",Vector3.new(.52,.52,.06),base+Vector3.new(1.88,.38,-.1),Color3.fromRGB(14,16,24)))
+   for i,p in {{1.62,.62},{2.35,-.3},{1.75,-.45}} do glow(ball(folder,"SignStar",Vector3.new(.1,.1,.05),base+Vector3.new(p[1],p[2],-.08),Color3.fromRGB(255,240,200))) end
+   local gui=Instance.new("SurfaceGui");gui.Face=Enum.NormalId.Front;gui.SizingMode=Enum.SurfaceGuiSizingMode.PixelsPerStud;gui.PixelsPerStud=50;gui.LightInfluence=0;gui.Parent=backer
+   local main=Instance.new("TextLabel");main.BackgroundTransparency=1;main.Position=UDim2.fromScale(.24,.1);main.Size=UDim2.fromScale(.72,owner and .55 or .8);main.Text="OPEN LATE";main.TextColor3=c;main.Font=Enum.Font.GothamBlack;main.TextScaled=true;main.Parent=gui
+   local stroke=Instance.new("UIStroke");stroke.Color=c:Lerp(Color3.new(1,1,1),.55);stroke.Thickness=2;stroke.Parent=main
+   if owner then
+    local name=Instance.new("TextLabel");name.BackgroundTransparency=1;name.Position=UDim2.fromScale(.24,.64);name.Size=UDim2.fromScale(.72,.26);name.Text=(owner:sub(1,18)):upper().."'S";name.TextColor3=Color3.fromRGB(255,236,200);name.Font=Enum.Font.GothamBold;name.TextScaled=true;name.Parent=gui
+   end
+   local lamp=Instance.new("PointLight");lamp.Color=c;lamp.Range=10;lamp.Brightness=1.1;lamp:SetAttribute("PowerLight",true);lamp.Parent=tubes[1]
+   loop(moon,live,2.4,{Color=Color3.fromRGB(255,200,90)})
+   loop(stroke,live,1.8,{Transparency=.6})
+  elseif id=="decor_speaker" then
+   local walnut=Color3.fromRGB(70,48,34);local black=Color3.fromRGB(22,23,28)
+   for _,x in {-1.45,1.45} do
+    local cab=base+Vector3.new(x,1.25,0)
+    part(folder,"Speaker",Vector3.new(1.3,2.5,1.1),cab,walnut,Enum.Material.Wood)
+    part(folder,"SpeakerBaffle",Vector3.new(1.12,2.3,.06),cab+Vector3.new(0,0,-.57),black,Enum.Material.Fabric)
+    for _,f in {{-.45,.42,.36},{.55,.26,.2}} do
+     local center=cab+Vector3.new(0,f[1],-.6)
+     small(cylinder(folder,"SpeakerSurround",.06,f[2]*2+.12,CFrame.new(center)*CFrame.Angles(0,math.pi/2,0),Color3.fromRGB(150,156,166),Enum.Material.Metal))
+     local cone=small(cylinder(folder,"SpeakerCone",.08,f[2]*2,CFrame.new(center+Vector3.new(0,0,-.02))*CFrame.Angles(0,math.pi/2,0),Color3.fromRGB(40,42,50)))
+     local cap=small(ball(folder,"SpeakerCap",Vector3.new(f[3],f[3],.1),center+Vector3.new(0,0,-.06),c))
+     loop(cone,live,.23,{CFrame=cone.CFrame*CFrame.new(.04,0,0)})
+     loop(cap,live,.23,{Position=cap.Position+Vector3.new(0,0,-.05)})
+    end
+    glow(part(folder,"SpeakerLED",Vector3.new(.9,.04,.04),cab+Vector3.new(0,-1.12,-.61),c))
+   end
+   -- Record console: spinning platter (120-degree repeating spin reads as continuous), tonearm, crate of records.
+   local desk=base+Vector3.new(0,.6,0)
+   part(folder,"RecordDesk",Vector3.new(1.5,1.2,1.3),desk,walnut,Enum.Material.Wood)
+   glow(part(folder,"DeskLED",Vector3.new(1.4,.05,.05),desk+Vector3.new(0,-.5,-.66),c))
+   part(folder,"Turntable",Vector3.new(1.45,.16,1.2),desk+Vector3.new(0,.68,0),Color3.fromRGB(34,36,42),Enum.Material.Metal)
+   local spin=CFrame.new(desk+Vector3.new(-.12,.8,0))*CFrame.Angles(0,0,math.pi/2)
+   local record=small(cylinder(folder,"Record",.05,.92,spin,Color3.fromRGB(16,16,20)))
+   for k=0,2 do
+    local mark=small(part(folder,"RecordShine",Vector3.new(.058,.06,.3),Vector3.zero,Color3.fromRGB(70,72,84)));mark.CFrame=spin*CFrame.Angles(k*math.pi*2/3,0,0)*CFrame.new(0,0,.24)
+    local w=Instance.new("WeldConstraint");w.Part0=record;w.Part1=mark;w.Parent=mark;mark.Anchored=false;mark.Massless=true
+   end
+   local label=small(cylinder(folder,"RecordLabel",.055,.3,spin,c));local w=Instance.new("WeldConstraint");w.Part0=record;w.Part1=label;w.Parent=label;label.Anchored=false;label.Massless=true
+   loop(record,live,.65,{CFrame=spin*CFrame.Angles(math.pi*2/3,0,0)},false,Enum.EasingStyle.Linear)
+   local arm=small(part(folder,"Tonearm",Vector3.new(.05,.05,.62),desk+Vector3.new(.45,.9,.05),Color3.fromRGB(200,204,212),Enum.Material.Metal));arm.Orientation=Vector3.new(0,-28,0)
+   small(upright(folder,"TonearmBase",.12,.16,desk+Vector3.new(.55,.84,.3),Color3.fromRGB(200,204,212),Enum.Material.Metal))
+   local crate=base+Vector3.new(0,.3,-1.05)
+   part(folder,"RecordCrate",Vector3.new(1.1,.6,.55),crate,Color3.fromRGB(150,108,70),Enum.Material.WoodPlanks)
+   for k,tint in {c,Color3.fromRGB(240,200,90),Color3.fromRGB(230,90,90),Color3.fromRGB(90,200,230)} do small(part(folder,"RecordSleeve",Vector3.new(.9,.82,.04),crate+Vector3.new(0,.3,-.18+k*.09),tint)) end
+   local notes=Instance.new("ParticleEmitter");notes.Name="MusicGlow";notes.Texture="rbxasset://textures/particles/sparkles_main.dds";notes.Color=ColorSequence.new(c,Color3.fromRGB(255,240,210));notes.LightEmission=1
+   notes.Size=NumberSequence.new({NumberSequenceKeypoint.new(0,.25),NumberSequenceKeypoint.new(1,0)});notes.Transparency=NumberSequence.new(.2,1);notes.Lifetime=NumberRange.new(1.4,2);notes.Rate=4
+   notes.Speed=NumberRange.new(.8,1.4);notes.SpreadAngle=Vector2.new(25,25);notes.EmissionDirection=Enum.NormalId.Top;notes.Enabled=live;notes.Parent=record
   end
  end
  R.BuildMenu(model,themeId,folder)
@@ -688,5 +799,109 @@ function R.Wearable(parent,item,anchor,s,lift)
  if m.Glow then local light=Instance.new("PointLight");light.Color=col(m.Glow);light.Brightness=1.4;light.Range=7*k;light.Parent=p end
  p.Parent=parent
  return {p}
+end
+-- Employee outfit gear (StaffStyle). Worker NPCs (ShopService spawnWorker): head ball 1.4 at y 4.2 above the
+-- WorkerRoot foot, body 1.8x2x1 at y 2.5 (front face z -.5). Parts are anchored and follow the worker's PivotTo.
+function R.StaffGear(m,root,outfit,parent)
+ local gear=Instance.new("Model");gear.Name="StyleAccessory"
+ local main,accent=col(outfit.Color),col(outfit.Accent)
+ local function bit(name,size,cf,color,material,shape)
+  local p=Instance.new("Part");p.Name=name;p.Size=size;p.CFrame=root*cf;p.Color=color;p.Material=material or Enum.Material.SmoothPlastic
+  p.Anchored=true;p.CanCollide=false;p.CanQuery=false;p.CanTouch=false;p.CastShadow=false;if shape then p.Shape=shape end
+  p:SetAttribute("WorkerRest",cf);p:SetAttribute("WorkerGroup","Body") -- client smoothing places it with the body
+  p.Parent=gear;return p
+ end
+ -- Curved band around the head: `count` tangent segments from angle `from` to `to` (0 = facing front).
+ local function band(name,y,radius,from,to,count,thick,color,material)
+  local step=math.rad(to-from)/count
+  for i=0,count-1 do
+   local a=math.rad(from)+step*(i+.5)
+   bit(name,Vector3.new(2*radius*math.sin(step/2)+.03,thick,.1),CFrame.new(math.sin(a)*radius,y,-math.cos(a)*radius)*CFrame.Angles(0,-a,0),color,material)
+  end
+ end
+ if outfit.Id=="staff_sushi" then
+  band("Hachimaki",4.45,.7,0,360,14,.2,accent,Enum.Material.Fabric)
+  bit("HachimakiSun",Vector3.new(.06,.26,.26),CFrame.new(0,4.45,-.76)*CFrame.Angles(0,math.pi/2,0),Color3.fromRGB(205,40,48),nil,Enum.PartType.Cylinder)
+  bit("HachimakiKnot",Vector3.new(.24,.22,.12),CFrame.new(0,4.45,.77),accent,Enum.Material.Fabric)
+  for _,s in {-1,1} do
+   bit("HachimakiTail",Vector3.new(.1,.5,.05),CFrame.new(s*.12,4.15,.8)*CFrame.Angles(0,0,s*.35),accent,Enum.Material.Fabric)
+   bit("HappiCollar",Vector3.new(.2,1.15,.06),CFrame.new(s*.32,2.95,-.54)*CFrame.Angles(0,0,s*math.rad(-22)),accent,Enum.Material.Fabric)
+  end
+ elseif outfit.Id=="staff_cyber" then
+  band("CyberVisor",4.3,.72,-55,55,5,.2,accent,Enum.Material.Neon)
+  bit("Earpiece",Vector3.new(.12,.3,.3),CFrame.new(.72,4.2,0),Color3.fromRGB(30,32,42),Enum.Material.Metal,Enum.PartType.Cylinder)
+  bit("MicBoom",Vector3.new(.05,.05,.55),CFrame.new(.66,4.0,-.3)*CFrame.Angles(0,math.rad(-25),0),Color3.fromRGB(30,32,42),Enum.Material.Metal)
+  bit("MicTip",Vector3.new(.1,.1,.1),CFrame.new(.55,3.98,-.55),accent,Enum.Material.Neon,Enum.PartType.Ball)
+  for _,s in {-1,1} do bit("CyberPiping",Vector3.new(.06,1.9,.04),CFrame.new(s*.86,2.5,-.52),accent,Enum.Material.Neon) end
+  bit("CyberChest",Vector3.new(1.2,.06,.04),CFrame.new(0,3.25,-.52),accent,Enum.Material.Neon)
+ else -- staff_barista (Cafe Team)
+  bit("ScarfKnot",Vector3.new(.3,.3,.3),CFrame.new(0,3.38,-.64),accent,Enum.Material.Fabric,Enum.PartType.Ball)
+  for _,s in {-1,1} do bit("ScarfEnd",Vector3.new(.18,.45,.05),CFrame.new(s*.1,3.05,-.62)*CFrame.Angles(0,0,s*.25),accent,Enum.Material.Fabric) end
+  bit("ChestPocket",Vector3.new(.36,.36,.05),CFrame.new(.6,3.0,-.53),main:Lerp(Color3.new(1,1,1),.2),Enum.Material.Fabric)
+  bit("Pen",Vector3.new(.06,.3,.06),CFrame.new(.52,3.2,-.57),Color3.fromRGB(40,40,46))
+  bit("NameTag",Vector3.new(.5,.2,.04),CFrame.new(-.6,3.15,-.53),Color3.fromRGB(250,244,228))
+  bit("NameTagStripe",Vector3.new(.5,.05,.045),CFrame.new(-.6,3.22,-.535),main)
+  bit("BeanPin",Vector3.new(.16,.22,.06),CFrame.new(-.6,2.85,-.54),Color3.fromRGB(96,58,36))
+ end
+ gear.Parent=parent or m
+ return gear
+end
+-- Service celebration (ShopEffect) above `top` (counter surface). Server plays it on each served order; the
+-- Style shop preview replays it locally. Returns after scheduling; everything cleans itself up.
+function R.ServiceBurst(parent,top,item)
+ local color=col(item.Color)
+ local anchor=Instance.new("Part");anchor.Name="ServiceCelebration";anchor.Size=Vector3.new(.1,.1,.1);anchor.Position=top+Vector3.new(0,.6,0);anchor.Transparency=1;anchor.Anchored=true;anchor.CanCollide=false;anchor.CanQuery=false;anchor.CanTouch=false;anchor.Parent=parent
+ -- Short particle burst: the emitter runs briefly (Enabled replicates; Emit() would only show on the server).
+ local function burst(rate,speed,spread,size,life,colors,duration)
+  local e=Instance.new("ParticleEmitter");e.Texture="rbxasset://textures/particles/sparkles_main.dds";e.LightEmission=1;e.LightInfluence=0
+  e.Color=ColorSequence.new(colors[1],colors[2]);e.Size=NumberSequence.new({NumberSequenceKeypoint.new(0,size),NumberSequenceKeypoint.new(1,0)})
+  e.Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,0),NumberSequenceKeypoint.new(.7,.2),NumberSequenceKeypoint.new(1,1)})
+  e.Lifetime=NumberRange.new(life*.7,life);e.Speed=NumberRange.new(speed*.6,speed);e.SpreadAngle=Vector2.new(spread,spread);e.Acceleration=Vector3.new(0,-4,0)
+  e.RotSpeed=NumberRange.new(-180,180);e.Rate=rate;e.EmissionDirection=Enum.NormalId.Top;e.Parent=anchor
+  task.delay(duration or .25,function() e.Enabled=false end)
+ end
+ local function glyph(text,size,offset,rise,sway,delay)
+  local g=Instance.new("BillboardGui");g.Size=UDim2.fromOffset(4,4);g.StudsOffset=offset;g.AlwaysOnTop=true;g.LightInfluence=0;g.Parent=anchor
+  local label=Instance.new("TextLabel");label.Size=UDim2.fromScale(1,1);label.BackgroundTransparency=1;label.Text=text;label.TextColor3=color;label.TextScaled=true;label.Font=Enum.Font.GothamBlack;label.Parent=g
+  local stroke=Instance.new("UIStroke");stroke.Color=Color3.new(1,1,1);stroke.Thickness=2;stroke.Transparency=.3;stroke.Parent=label
+  task.delay(delay,function()
+   Tween:Create(g,TweenInfo.new(.25,Enum.EasingStyle.Back,Enum.EasingDirection.Out),{Size=UDim2.fromOffset(size,size)}):Play()
+   Tween:Create(g,TweenInfo.new(1.15,Enum.EasingStyle.Quad,Enum.EasingDirection.Out),{StudsOffset=offset+rise}):Play()
+   if sway~=0 then Tween:Create(label,TweenInfo.new(.38,Enum.EasingStyle.Sine,Enum.EasingDirection.InOut,2,true),{Rotation=sway}):Play() end
+   Tween:Create(label,TweenInfo.new(.5,Enum.EasingStyle.Linear,Enum.EasingDirection.In,0,false,.7),{TextTransparency=1}):Play()
+   Tween:Create(stroke,TweenInfo.new(.5,Enum.EasingStyle.Linear,Enum.EasingDirection.In,0,false,.7),{Transparency=1}):Play()
+  end)
+ end
+ local life=1.6
+ if item.Id=="serve_hearts" then
+  -- Heart Service: a soft pink puff, then hearts that float up and sway side to side.
+  burst(40,5,30,.45,1,{color,Color3.fromRGB(255,220,232)},.3)
+  for i=1,6 do glyph("♥",30+(i%3)*8,Vector3.new((i-3.5)*.55,0,0),Vector3.new((i-3.5)*.25,2.4+(i%2)*.7,0),i%2==0 and 14 or -14,i*.07) end
+ elseif item.Id=="serve_gold" then
+  -- Golden Service: an expanding gold glow, a light flash and spinning coins that pop up and fall back.
+  local gold=Color3.fromRGB(255,196,64)
+  burst(70,9,22,.6,1.1,{gold,Color3.fromRGB(255,245,200)},.3)
+  local glowBall=Instance.new("Part");glowBall.Name="GoldGlow";glowBall.Shape=Enum.PartType.Ball;glowBall.Size=Vector3.new(.6,.6,.6);glowBall.Position=top+Vector3.new(0,.6,0)
+  glowBall.Material=Enum.Material.Neon;glowBall.Color=gold;glowBall.Transparency=.35;glowBall.Anchored=true;glowBall.CanCollide=false;glowBall.CanQuery=false;glowBall.CanTouch=false;glowBall.CastShadow=false;glowBall.Parent=anchor
+  Tween:Create(glowBall,TweenInfo.new(.55,Enum.EasingStyle.Quad,Enum.EasingDirection.Out),{Size=Vector3.new(3.6,3.6,3.6),Transparency=1}):Play()
+  local flash=Instance.new("PointLight");flash.Color=gold;flash.Range=14;flash.Brightness=4;flash.Parent=anchor
+  Tween:Create(flash,TweenInfo.new(.8,Enum.EasingStyle.Quad,Enum.EasingDirection.Out),{Brightness=0}):Play()
+  for i=1,9 do
+   local a=i/9*math.pi*2;local out=Vector3.new(math.cos(a),0,math.sin(a))*(1.1+(i%3)*.4)
+   local coin=Instance.new("Part");coin.Name="GoldCoin";coin.Shape=Enum.PartType.Cylinder;coin.Size=Vector3.new(.08,.46,.46);coin.Material=Enum.Material.Foil;coin.Color=gold
+   coin.Anchored=true;coin.CanCollide=false;coin.CanQuery=false;coin.CanTouch=false;coin.CastShadow=false;coin.CFrame=CFrame.new(top+Vector3.new(0,.3,0));coin.Parent=anchor
+   local peak=top+out*.55+Vector3.new(0,2.2+(i%2)*.6,0)
+   Tween:Create(coin,TweenInfo.new(.45,Enum.EasingStyle.Quad,Enum.EasingDirection.Out),{CFrame=CFrame.new(peak)*CFrame.Angles(0,a,math.pi)}):Play()
+   task.delay(.45,function() if coin.Parent then Tween:Create(coin,TweenInfo.new(.6,Enum.EasingStyle.Quad,Enum.EasingDirection.In),{CFrame=CFrame.new(top+out+Vector3.new(0,.1,0))*CFrame.Angles(0,a*2,math.pi*2),Transparency=1}):Play() end end)
+  end
+  life=1.8
+ else
+  -- Star Service: a bright sparkle fountain and stars that pop, fan out and spin.
+  burst(55,8,35,.5,.9,{color,Color3.fromRGB(255,255,230)},.25)
+  for i=1,5 do glyph("★",34+(i==3 and 14 or 0),Vector3.new(0,.2,0),Vector3.new((i-3)*.9,2.2+math.abs(i-3)*-.25+.6,0),0,0) end
+  for _,g in anchor:GetChildren() do if g:IsA("BillboardGui") then local l=g:FindFirstChildOfClass("TextLabel");if l then Tween:Create(l,TweenInfo.new(1.1,Enum.EasingStyle.Quad,Enum.EasingDirection.Out),{Rotation=200}):Play() end end end
+ end
+ task.delay(life,function() anchor:Destroy() end)
+ return life
 end
 return R

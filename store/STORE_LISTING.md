@@ -51,7 +51,7 @@ Files in `store/images/` (see its README). Upload order suggestion:
 - Recommended icon: `icon_512_v2.png` (512×512); keep `icon_512.png` as the real-gameplay alternative. Upload separately under Places → Icon (Roblox applies rounded corners).
 - Thumbnails: 1920×1080 (16:9). Avoid misleading content, prices/"FREE ROBUX", or Roblox logos.
 
-Upload status on 2026-11-02: prepared locally but not uploaded. Windows Computer Use stopped when it could not verify the current Chrome URL, so Creator Dashboard was not changed.
+Upload status on 2026-11-29: the v2 icon was saved and the v2 thumbnail was uploaded to the Experience Detail Page. Public rendering and moderation remain unverified.
 
 ## Social links / update notes (optional)
 First public update note:

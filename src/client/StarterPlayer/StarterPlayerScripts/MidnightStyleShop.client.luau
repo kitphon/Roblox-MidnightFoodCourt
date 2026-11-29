@@ -144,7 +144,7 @@ local function thumbnail(parent,item,width)
   from=target+Vector3.new(8,6,-11)
   if item.Slot=="Front" then from=target+Vector3.new(12,7,-23) end
  elseif item.Kind=="ShopEffect" then
-  local icon=text(parent,item.Id=="serve_hearts" and "♥" or "★",12,15,width,100,60,Color3.fromRGB(unpack(item.Color)));icon.TextXAlignment=Enum.TextXAlignment.Center;v.Visible=false
+  local icon=text(parent,item.Id=="serve_hearts" and "♥" or item.Id=="serve_gold" and "✦" or "★",12,15,width,100,60,Color3.fromRGB(unpack(item.Color)));icon.TextXAlignment=Enum.TextXAlignment.Center;v.Visible=false
  end
  local camera=Instance.new("Camera");camera.CFrame=CFrame.lookAt(from,target);camera.FieldOfView=48;camera.Parent=v;v.CurrentCamera=camera
 end
@@ -344,12 +344,15 @@ preview=function(item,photoId)
    for i=-1,1 do
     local dummy=Instance.new("Part");dummy.Name="PreviewUniform";dummy.Anchored=true;dummy.CanCollide=false;dummy.CanQuery=false;dummy.Size=Vector3.new(1.8,2.4,.9);dummy.Position=shop.ShopFloor.Position+Vector3.new(i*3,2.9,-2);dummy.Color=Color3.fromRGB(unpack(staff.Color));dummy.Parent=s.scene
     local head=Instance.new("Part");head.Shape=Enum.PartType.Ball;head.Size=Vector3.new(1.3,1.3,1.3);head.Anchored=true;head.CanCollide=false;head.CanQuery=false;head.Position=dummy.Position+Vector3.new(0,1.9,0);head.Color=Color3.fromRGB(220,183,146);head.Parent=s.scene
+    Renderer.StaffGear(nil,CFrame.new(dummy.Position-Vector3.new(0,2.3,0)),staff,s.scene) -- same gear the employees wear
    end
   end
   if item.Kind=="ShopEffect" then
-   local anchor=Instance.new("Part");anchor.Size=Vector3.new(.1,.1,.1);anchor.Transparency=1;anchor.Anchored=true;anchor.CanCollide=false;anchor.Position=shop.CounterTop.Position+Vector3.new(0,2,0);anchor.Parent=s.scene
-   local g=Instance.new("BillboardGui");g.Size=UDim2.fromOffset(180,55);g.AlwaysOnTop=true;g.Parent=anchor
-   local l=text(g,item.Id=="serve_hearts" and "♥  ♥  ♥" or "★  ★  ★",0,0,180,55,36,Color3.fromRGB(unpack(item.Color)));l.TextXAlignment=Enum.TextXAlignment.Center
+   -- Replay the real service celebration locally while the preview is open.
+   local scene,counter=s.scene,shop.CounterTop
+   task.spawn(function()
+    while scene.Parent do Renderer.ServiceBurst(scene,counter.Position+Vector3.new(0,counter.Size.Y/2,0),item);task.wait(2.4) end
+   end)
   end
  end
  previewTitle.Text=item and ("PREVIEW · "..item.Name) or "PHOTO MODE"

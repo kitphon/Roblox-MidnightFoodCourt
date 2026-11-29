@@ -82,10 +82,39 @@ local function teamLook(player,item,key)
  for _,v in char:GetChildren() do if v.Name=="StyleCrewApron" or v.Name=="StyleCrewBadge" then v:Destroy() end end
  if not item then return end
  local torso=char:FindFirstChild("UpperTorso") or char:FindFirstChild("Torso");if not torso then return end
- local apron=Instance.new("Part");apron.Name="StyleCrewApron";apron.Size=Vector3.new(torso.Size.X*.92,torso.Size.Y*.9,.13);apron.Color=rgb(item.Color);apron.CanCollide=false;apron.CanQuery=false;apron.Massless=true;apron.CFrame=torso.CFrame*CFrame.new(0,-.08,-torso.Size.Z/2-.16);apron.Parent=char
- local weld=Instance.new("WeldConstraint");weld.Part0=torso;weld.Part1=apron;weld.Parent=apron
- local badge=Instance.new("Part");badge.Name="StyleCrewBadge";badge.Size=Vector3.new(.25,.25,.05);badge.Color=rgb(item.Accent);badge.Material=Enum.Material.Neon;badge.CanCollide=false;badge.CanQuery=false;badge.Massless=true;badge.CFrame=apron.CFrame*CFrame.new(.25,.3,-.1);badge.Parent=char
- local w=Instance.new("WeldConstraint");w.Part0=apron;w.Part1=badge;w.Parent=badge
+ local lower=char:FindFirstChild("LowerTorso")
+ -- Full crew apron: bib with piping and neck straps, waist band with a back bow, skirt with pocket, and a crew pin.
+ local folder=Instance.new("Folder");folder.Name="StyleCrewApron"
+ local main,accent=rgb(item.Color),rgb(item.Accent)
+ local function piece(name,size,cf,color,weldTo,material,shape)
+  local p=Instance.new("Part");p.Name=name;p.Size=size;p.CFrame=cf;p.Color=color;p.Material=material or Enum.Material.Fabric
+  p.CanCollide=false;p.CanQuery=false;p.CanTouch=false;p.Massless=true;p.CastShadow=false;if shape then p.Shape=shape end;p.Parent=folder
+  local w=Instance.new("WeldConstraint");w.Part0=weldTo;w.Part1=p;w.Parent=p;return p
+ end
+ local X,Y,Z=torso.Size.X,torso.Size.Y,torso.Size.Z
+ local front=-Z/2-.06
+ local bibY=lower and -.05 or Y*.18
+ local bibH=lower and Y*.82 or Y*.6
+ local bib=piece("ApronBib",Vector3.new(X*.62,bibH,.08),torso.CFrame*CFrame.new(0,bibY,front),main,torso)
+ for _,s in {-1,1} do
+  piece("ApronPiping",Vector3.new(.06,bibH,.09),bib.CFrame*CFrame.new(s*(X*.31-.03),0,-.005),accent,torso)
+  local top=bibY+bibH/2;local length=math.max(.2,Y/2-top+.06)
+  piece("ApronStrap",Vector3.new(.14,length,.06),torso.CFrame*CFrame.new(s*X*.26,top+length/2-.04,front+.02)*CFrame.Angles(0,0,s*math.rad(-12)),main,torso)
+ end
+ local waistY=lower and -Y/2+.08 or -Y*.15
+ local band=piece("ApronBand",Vector3.new(X+.06,.16,Z+.06),torso.CFrame*CFrame.new(0,waistY,0),accent,torso)
+ local bow=piece("ApronBow",Vector3.new(.55,.3,.08),band.CFrame*CFrame.new(0,0,Z/2+.07),accent,torso)
+ for _,s in {-1,1} do piece("ApronTie",Vector3.new(.12,.5,.05),bow.CFrame*CFrame.new(s*.12,-.32,0)*CFrame.Angles(0,0,s*math.rad(12)),accent,torso) end
+ local skirtParent=lower or torso
+ local skirtH=lower and lower.Size.Y+.9 or Y*.55
+ local skirtCF=lower and lower.CFrame*CFrame.new(0,-.3,-lower.Size.Z/2-.06) or torso.CFrame*CFrame.new(0,-Y/2-skirtH/2+Y*.2,front)
+ local skirt=piece("ApronSkirt",Vector3.new(X*.9,skirtH,.08),skirtCF,main,skirtParent)
+ piece("ApronHem",Vector3.new(X*.9,.1,.09),skirt.CFrame*CFrame.new(0,-skirtH/2+.05,-.005),accent,skirtParent)
+ local pocket=piece("ApronPocket",Vector3.new(X*.42,skirtH*.28,.09),skirt.CFrame*CFrame.new(0,skirtH*.08,-.01),main:Lerp(Color3.new(1,1,1),.12),skirtParent)
+ piece("ApronStitch",Vector3.new(X*.42,.05,.095),pocket.CFrame*CFrame.new(0,pocket.Size.Y/2-.04,0),accent,skirtParent)
+ local pin=piece("StyleCrewBadge",Vector3.new(.05,.34,.34),bib.CFrame*CFrame.new(X*.17,bibH*.22,-.06)*CFrame.Angles(0,math.pi/2,0),accent,torso,Enum.Material.Neon,Enum.PartType.Cylinder)
+ piece("BadgeCore",Vector3.new(.06,.2,.2),pin.CFrame,main,torso,Enum.Material.SmoothPlastic,Enum.PartType.Cylinder)
+ folder.Parent=char
 end
 function Style.Apply(shop)
  local d=shop.Owner and Profiles.Get(shop.Owner)
@@ -118,6 +147,7 @@ function Style.Apply(shop)
    if prompt then prompt.ObjectText=Recipes.Get(Recipes.Theme(eq.Theme)[slot]).Name end
   end
   local old=shop.Model:FindFirstChild("ShopStyle");if old then old:Destroy() end
+  shop.Model:SetAttribute("StyleOwnerName",shop.Owner and shop.Owner.DisplayName or nil) -- Open Late sign shows the owner
   Renderer.Build(shop.Model,eq.Theme,slots)
   Renderer.PaintStorefront(shop.Model,eq.Theme or "")
  end
@@ -136,14 +166,7 @@ function Style.Apply(shop)
     if p.Name=="Body" or p.Name:find("Arm") or p.Name:find("Apron") or p.Name=="ToolBelt" then p.Color=outfit and rgb(outfit.Color) or p:GetAttribute("UniformBaseColor")
     elseif p.Name=="Neckerchief" or p.Name=="SafetyStripe" or p.Name=="BowTie" then p.Color=outfit and rgb(outfit.Accent) or p:GetAttribute("UniformBaseColor") end
    end end
-   if outfit then
-    local accessory=Instance.new("Part");accessory.Name="StyleAccessory";accessory.Anchored=true;accessory.CanCollide=false;accessory.CanQuery=false;accessory.Color=rgb(outfit.Accent)
-    local offset
-    if outfit.Id=="staff_sushi" then accessory.Size=Vector3.new(1.5,.18,1.5);offset=Vector3.new(0,4.7,0)
-    elseif outfit.Id=="staff_cyber" then accessory.Size=Vector3.new(1.35,.22,.13);offset=Vector3.new(0,4.3,-.74);accessory.Material=Enum.Material.Neon
-    else accessory.Size=Vector3.new(.4,.4,.1);offset=Vector3.new(.4,3,-.63) end
-    accessory.CFrame=m.PrimaryPart.CFrame*CFrame.new(offset);accessory.Parent=m
-   end
+   if outfit then Renderer.StaffGear(m,m.PrimaryPart.CFrame,outfit) end
   end
  end end
  for p in pairs(shop.Members) do
@@ -156,15 +179,8 @@ function Style.Burst(shop)
  local d=shop.Owner and Profiles.Get(shop.Owner);local item=d and Catalog.Find(d.Equipped.ShopEffect)
  if not item then return end
  local counter=shop.Model.CounterTop
- local anchor=Instance.new("Part");anchor.Name="ServiceCelebration";anchor.Size=Vector3.new(.1,.1,.1);anchor.Position=counter.Position+Vector3.new(0,1,0);anchor.Transparency=1;anchor.Anchored=true;anchor.CanCollide=false;anchor.CanQuery=false;anchor.Parent=shop.Model
- for i=1,5 do
-  local g=Instance.new("BillboardGui");g.Size=UDim2.fromOffset(34,34);g.StudsOffset=Vector3.new((i-3)*.7,0,0);g.AlwaysOnTop=true;g.Parent=anchor
-  local label=Instance.new("TextLabel");label.Size=UDim2.fromScale(1,1);label.BackgroundTransparency=1;label.Text=item.Id=="serve_hearts" and "♥" or "★";label.TextColor3=rgb(item.Color);label.TextSize=28;label.Font=Enum.Font.GothamBold;label.Parent=g
-  Tween:Create(g,TweenInfo.new(1.2),{StudsOffset=g.StudsOffset+Vector3.new(0,2+i*.2,0)}):Play()
-  Tween:Create(label,TweenInfo.new(1.2),{TextTransparency=1}):Play()
- end
+ Renderer.ServiceBurst(shop.Model,counter.Position+Vector3.new(0,counter.Size.Y/2,0),item)
  for p in pairs(shop.Members) do RS.MidnightFeedback:FireClient(p,"Style:"..item.Id) end
- task.delay(1.4,function() anchor:Destroy() end)
 end
 function Style.Snapshot(player)
  local d=Profiles.Get(player);if not d then return nil end;ensure(d)

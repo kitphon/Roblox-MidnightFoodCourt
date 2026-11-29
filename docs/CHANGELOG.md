@@ -1,5 +1,16 @@
 # Change history
 
+## 2026-11-29 — Paid style items look worth their price
+- Service effects: Star Service is now a sparkle fountain with popping, spinning stars; Heart Service a pink puff with swaying hearts; Golden Service no longer reuses the star — it plays a gold glow, a light flash and spinning gold coins that pop up and fall. Built by `StyleRenderer.ServiceBurst`; the shop Preview now replays the real effect instead of static `★ ★ ★` text, and the Golden Service card uses ✦.
+- Decorations: Aquarium is a walnut cabinet with a framed lit tank, sand, rocks, coral, swaying seaweed, four swimming fish and rising bubbles. Music Corner has wood speakers with pulsing cones, a spinning record console with tonearm, a record crate and a soft glow. Open Late sign is a neon-framed panel with a crescent moon and the owner's name (its description already promised the name).
+- Staff outfits: Sushi Team adds a hachimaki headband and happi collar; Cafe Team a scarf, pocket with pen, name tag and bean pin; Cyber Team a neon visor, earpiece with mic and neon piping. Gear follows the client's employee smoothing. Preview dummies wear the same gear.
+- Crew outfits (Sakura/Midnight): the flat slab is replaced by a full apron — bib with piping and neck straps, waist band with back bow, skirt with hem and stitched pocket, and a crew pin.
+- New decor lights switch off during a BLACKOUT (`PowerLight`). Files: `StyleRenderer.luau`, `StyleService.luau`, `MidnightStyleShop.client.luau`, `MidnightGameplay.client.luau`. Prices and pack contents are unchanged. Studio sandbox verified; not saved or published.
+
+## 2026-11-29 — Creator Dashboard artwork
+
+- Saved the v2 icon and uploaded the v2 Experience Detail Page thumbnail to the TEST start place. Creator Dashboard confirmed version 305 was already published on 2026-11-28.
+
 ## 2026-11-28 — A real-looking shuttle; riders sit inside
 - The shuttle is rebuilt as a proper city bus: full body with skirts and a neon stripe, glass windows and windshield, lit `MIDNIGHT SHUTTLE` sign, head/tail lights, bumpers, mirrors, door, roof air-con and a warm interior light. File: `Transit.luau`.
 - Riders now sit on forward-facing seats instead of standing welded in place, with about a stud of headroom, so heads and hats no longer poke through the roof. Jumping off mid-trip puts the rider back in the seat. Studio sandbox verified; not saved or published.
