@@ -138,11 +138,7 @@ function Style.Apply(shop)
   if m:GetAttribute("StaffStyleKey")~=outfitKey and m.PrimaryPart then
    m:SetAttribute("StaffStyleKey",outfitKey)
    local oldAccessory=m:FindFirstChild("StyleAccessory");if oldAccessory then oldAccessory:Destroy() end
-   for _,p in m:GetChildren() do if p:IsA("BasePart") then
-    if not p:GetAttribute("UniformBaseColor") then p:SetAttribute("UniformBaseColor",p.Color) end
-    if p.Name=="Body" or p.Name:find("Arm") or p.Name:find("Apron") or p.Name=="ToolBelt" then p.Color=outfit and rgb(outfit.Color) or p:GetAttribute("UniformBaseColor")
-    elseif p.Name=="Neckerchief" or p.Name=="SafetyStripe" or p.Name=="BowTie" then p.Color=outfit and rgb(outfit.Accent) or p:GetAttribute("UniformBaseColor") end
-   end end
+   Renderer.StaffColors(m,outfit)
    if outfit then Renderer.StaffGear(m,m.PrimaryPart.CFrame,outfit) end
   end
  end end

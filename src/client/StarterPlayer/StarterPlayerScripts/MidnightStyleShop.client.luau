@@ -131,14 +131,42 @@ local function thumbnail(parent,item,width)
  Renderer.Build(model,theme and theme.Id,slots)
  local target=Vector3.new(0,3,0);local from=Vector3.new(32,25,-35)
  if item.Kind=="StaffStyle" or item.Kind=="TeamStyle" then
-  for i=-1,1 do
-   local c=Color3.fromRGB(unpack(item.Color))
-   p("Uniform",Vector3.new(2,2.5,1),Vector3.new(i*3,2.6,-3),c)
-   local head=p("Head",Vector3.new(1.4,1.4,1.4),Vector3.new(i*3,4.5,-3),Color3.fromRGB(220,181,144));head.Shape=Enum.PartType.Ball
-   p("Hat",Vector3.new(1.6,i==-1 and 1 or .35,1.6),Vector3.new(i*3,5.5,-3),i==-1 and Color3.fromRGB(240,235,218) or i==1 and Color3.fromRGB(247,192,57) or c)
-   p("Apron",Vector3.new(1.5,1.6,.12),Vector3.new(i*3,2.3,-3.6),Color3.fromRGB(unpack(item.Accent)))
+  local crewShown=false
+  -- Hide the counter and its finish (stone top, front panel, LED) so the figures stay in full view.
+  for _,d in model:GetDescendants() do if d:IsA("BasePart") and d.Name:sub(1,7)=="Counter" then d.Transparency=1 end end
+  if item.Kind=="TeamStyle" then
+   -- The player's own avatar wearing the real crew apron (same builder as in game).
+   local char=player.Character;local hrp=char and char:FindFirstChild("HumanoidRootPart")
+   if hrp then
+    local was=char.Archivable;char.Archivable=true;local copy=char:Clone();char.Archivable=was
+    if copy then
+     for _,d in copy:GetDescendants() do
+      if d:IsA("Script") or d:IsA("LocalScript") or d.Name=="StyleCrewApron" or d:IsA("Tool") or d:IsA("Model") and d.Name=="MidnightHeldDish" then d:Destroy()
+      elseif d:IsA("BasePart") then d.Anchored=true end
+     end
+     local hum=copy:FindFirstChildOfClass("Humanoid")
+     if hum then hum.DisplayDistanceType=Enum.HumanoidDisplayDistanceType.None end
+     local lift=hum and hum.RigType==Enum.HumanoidRigType.R6 and 3 or (hum and hum.HipHeight or 2)+hrp.Size.Y/2
+     copy:PivotTo(CFrame.new(0,.5+lift,-3));copy.Parent=model
+     Renderer.CrewApron(copy,item)
+     target=Vector3.new(0,.5+lift+.1,-3);from=target+Vector3.new(1.7,.6,-6.2)
+     crewShown=true
+    end
+   end
   end
-  target=Vector3.new(0,3,-3);from=Vector3.new(10,8,-18)
+  if not crewShown then
+   -- Chef, Waiter and Technician as they appear in the shop, in the outfit (crew cards fall back to these).
+   local outfit=item.Kind=="StaffStyle" and item or nil
+   for i,kind in {"Chef","Waiter","Technician"} do
+    local m=Instance.new("Model");m.Name=kind
+    local root=Instance.new("Part");root.Name="WorkerRoot";root.Size=Vector3.new(.05,.05,.05);root.Transparency=1;root.Anchored=true;root.CFrame=CFrame.new((i-2)*3,.5,-3);root.Parent=m;m.PrimaryPart=root
+    Renderer.WorkerFigure(m,root,kind)
+    Renderer.StaffColors(m,outfit)
+    if outfit then Renderer.StaffGear(m,root.CFrame,outfit) end
+    m.Parent=model
+   end
+   target=Vector3.new(0,3.4,-3);from=Vector3.new(1.8,4.4,-11.2)
+  end
  elseif item.Kind=="Decoration" then
   target=item.Slot=="Front" and Vector3.new(0,15,-11.3) or item.Slot=="Patio" and Vector3.new(30,2,1) or item.Slot=="Entrance" and Vector3.new(-19,1,-7) or Vector3.new(8,7,9)
   from=target+Vector3.new(8,6,-11)

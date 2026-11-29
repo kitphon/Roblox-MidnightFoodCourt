@@ -1,5 +1,10 @@
 # Change history
 
+## 2026-11-29 — Shop cards show the real outfits
+- Staff outfit cards (Sushi/Cafe/Cyber Team) in the Style shop now show the real Chef, Waiter and Technician wearing the outfit and its gear. Before, they showed box-and-ball dummies. Crew cards (Sakura/Midnight) show your own avatar wearing the real crew apron, falling back to the employees if your character has not loaded. The counter is hidden on these cards so the figures are fully visible.
+- The employee figure builder and staff recolor moved into the shared `StyleRenderer` (`WorkerFigure`, `StaffColors`) so the game and the shop cards use the same code. `WorkerVisuals` and `StyleService` call them, and in-game employees are unchanged. No new scripts or mappings.
+- Files: `StyleRenderer.luau`, `WorkerVisuals.luau`, `StyleService.luau`, `MidnightStyleShop.client.luau`. Studio sandbox verified; not saved or published.
+
 ## 2026-11-29 — Published version 314
 - The user published the TEST place from Studio. Version History (published only) lists version 314 at 14:04 Bangkok time. It contains every 2026-11-29 change listed below. No live gameplay check yet.
 

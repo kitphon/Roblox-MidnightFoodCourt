@@ -1,5 +1,12 @@
 # Test evidence and remaining verification
 
+## Style shop staff/crew thumbnails — 2026-11-29
+- Environment: connected TEST Studio (PlaceId 120399989321685 / UniverseId 10772566896), pre-edit `sync_bridge.py check` SYNCED (29). Single-client Studio Play, sandbox profile, phone Device Emulator view. A temporary server `QA_Thumbs` Script hired all four employees through the real `Hire` command and equipped Cyber Team. It was removed on Stop (0 `QA_` in Edit).
+- Refactor check: the in-game employees built with the same part counts as before (Chef 55, Waiter 51, Technician 54, Stocker 46 including the outfit gear model). Cyber Team recolored all four and added 11-part gear.
+- Thumbnails (client, Staff & Crew tab): visually checked in captures. Sushi, Cafe and Cyber cards show the three real employees in the outfit; Sakura and Midnight crew cards show the avatar in the apron. The first pass was too far away and the counter finish (CounterStone/CounterFront/CounterEdge/CounterLED) covered the bodies. After hiding those parts and moving the cameras closer, the figures were fully visible; the crew framing was raised once so the head is not cropped.
+- Console: no game-script errors (known ConfigService fallbacks only).
+- Not tested: desktop card size, an R6 avatar on the crew card, the fallback when no character has loaded, live server.
+
 ## Publication v314 — 2026-11-29
 - Pre-publish: Studio listing PlaceId 120399989321685 / UniverseId 10772566896 in Edit mode, `sync_bridge.py check` SYNCED (29 scripts), `sceneDirty=false`, clean working tree at `012dbea`, 0 `QA_` objects. Studio source spot check: ShopSaves without ResetProgress, `ShopSaveGems=75`, the pack refund message, `Visuals.JOINTS`, `R.CrewApron`, `SuggestedRobux=89`.
 - The user published (File > Publish to Roblox). The agent's Studio window control was declined, so the agent did not click Publish. Creator Dashboard Version History with `Show published only` listed 314 (2026-11-29 14:04) above 305. After publish the sync check was still SYNCED (29).
