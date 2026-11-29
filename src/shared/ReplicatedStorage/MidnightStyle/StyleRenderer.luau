@@ -2,12 +2,54 @@ local Catalog=require(script.Parent.StyleCatalog)
 local Recipes=require(script.Parent.RecipeCatalog)
 local FoodFactory=require(script.Parent.FoodFactory)
 local Tween=game:GetService("TweenService")
+local Run=game:GetService("RunService")
 local R={}
 local function col(rgb) return Color3.fromRGB(unpack(rgb)) end
 -- Endless ambient motion for premium decor. Only animates live shops (not thumbnail/viewport builds).
+-- On the server the motion is only described in attributes (AnimTime, AnimTo_<Property>, ...); every client plays it
+-- locally (R.StartClientAnimations), so no per-frame property changes are replicated.
 local function loop(p,live,time,props,reverses,style,delay)
  if not live then return end
+ if Run:IsServer() then
+  p:SetAttribute("AnimTime",time);p:SetAttribute("AnimReverses",reverses~=false)
+  p:SetAttribute("AnimStyle",(style or Enum.EasingStyle.Sine).Name);p:SetAttribute("AnimDelay",delay or 0)
+  for key,value in props do p:SetAttribute("AnimTo_"..key,value) end
+  return
+ end
  Tween:Create(p,TweenInfo.new(time,style or Enum.EasingStyle.Sine,Enum.EasingDirection.InOut,-1,reverses~=false,delay or 0),props):Play()
+end
+-- Aquarium fish: swim across, turn, swim back (client only; the server marks the body with SwimA/SwimB).
+function R.Swim(body,a,b,i)
+ task.spawn(function()
+  local toB=i%2==0;task.wait(i*.7)
+  while body.Parent do
+   local from,to=toB and a or b,toB and b or a
+   local bob=Vector3.new(0,(math.random()-.5)*.25,0)
+   Tween:Create(body,TweenInfo.new(.45,Enum.EasingStyle.Quad),{CFrame=CFrame.lookAt(body.Position,body.Position+(to-from))}):Play();task.wait(.5)
+   Tween:Create(body,TweenInfo.new(3.2+i*.35,Enum.EasingStyle.Sine),{CFrame=CFrame.lookAt(to+bob,to+bob+(to-from))}):Play();task.wait(3.3+i*.35+math.random()*1.2)
+   toB=not toB
+  end
+ end)
+end
+local animated=setmetatable({},{__mode="k"})
+local function playAnim(inst)
+ if animated[inst] then return end
+ local time=inst:GetAttribute("AnimTime")
+ if time then
+  animated[inst]=true
+  local props={}
+  for key,value in inst:GetAttributes() do local prop=key:match("^AnimTo_(.+)$");if prop then props[prop]=value end end
+  local style=Enum.EasingStyle[inst:GetAttribute("AnimStyle") or "Sine"] or Enum.EasingStyle.Sine
+  Tween:Create(inst,TweenInfo.new(time,style,Enum.EasingDirection.InOut,-1,inst:GetAttribute("AnimReverses")==true,inst:GetAttribute("AnimDelay") or 0),props):Play()
+ elseif inst:GetAttribute("SwimA") then
+  animated[inst]=true
+  R.Swim(inst,inst:GetAttribute("SwimA"),inst:GetAttribute("SwimB"),inst:GetAttribute("SwimIndex") or 1)
+ end
+end
+-- Client: play every described decor animation under `container` now and as shops restyle.
+function R.StartClientAnimations(container)
+ for _,d in container:GetDescendants() do playAnim(d) end
+ container.DescendantAdded:Connect(playAnim)
 end
 -- Premium neon parts dim during a power cut like the theme lights (PowerGlow), and never cast shadows.
 local function glow(p) p.Material=Enum.Material.Neon;p.CastShadow=false;p:SetAttribute("PowerGlow",true);return p end
@@ -96,66 +138,89 @@ end
 -- Continue the visible kitchen floor finish through a purchased Dining Area. The structural
 -- ExpandedFloor already matches ShopFloor, but ShopFloor is covered by this theme finish.
 -- Themed floor patterns over the base floor finish. `pos(x,z)` returns the world point on the floor surface for
--- local floor coordinates; x runs xa..xb and z runs za..zb. Rugs and paths only go on the main floor (`main`).
+-- local floor coordinates; x runs xa..xb and z runs za..zb. Tiles, mats, boards and grid lines are drawn as frames on
+-- one SurfaceGui canvas (one part) rather than as separate parts. Rugs and paths only go on the main floor (`main`).
 local function floorPattern(folder,f,pos,xa,xb,za,zb,main)
  local kind=f.FloorPattern;if not kind then return end
  local w,d=xb-xa,zb-za
- local function tile(name,sx,sz,x,z,color,material,h) local p=part(folder,name,Vector3.new(sx,h or .03,sz),pos(x,z)+Vector3.new(0,(h or .03)/2+.03,0),color,material);p.CastShadow=false;return p end
- local function grid(cell,cellD,fn) local nx,nz=math.max(1,math.floor(w/cell+.5)),math.max(1,math.floor(d/cellD+.5));local cw,cd=w/nx,d/nz
-  for i=0,nx-1 do for j=0,nz-1 do fn(i,j,xa+cw*(i+.5),za+cd*(j+.5),cw,cd) end end end
- local function lines(step,stepD,color,width,neonLines)
-  for x=xa+step,xb-.01,step do local p=tile("FloorLine",width,d,x,(za+zb)/2,color,neonLines and Enum.Material.Neon or Enum.Material.SmoothPlastic,.035);if neonLines then p:SetAttribute("PowerGlow",true) end end
-  for z=za+stepD,zb-.01,stepD do local p=tile("FloorLine",w,width,(xa+xb)/2,z,color,neonLines and Enum.Material.Neon or Enum.Material.SmoothPlastic,.035);if neonLines then p:SetAttribute("PowerGlow",true) end end
+ local function canvas(name,pps,lightInfluence)
+  -- A Top-face SurfaceGui spans the part's Z (width) by X (height); turn the part 90 degrees so GUI x runs along world X.
+  local p=part(folder,name,Vector3.new(d,.02,w),pos((xa+xb)/2,(za+zb)/2)+Vector3.new(0,.07,0),Color3.new(),Enum.Material.SmoothPlastic)
+  p.CFrame=CFrame.new(p.Position)*CFrame.Angles(0,math.pi/2,0);p.Transparency=1;p.CastShadow=false
+  local g=Instance.new("SurfaceGui");g.Face=Enum.NormalId.Top;g.SizingMode=Enum.SurfaceGuiSizingMode.PixelsPerStud;g.PixelsPerStud=pps;g.LightInfluence=lightInfluence or 1;g.Parent=p
+  return g,w*pps,d*pps
+ end
+ local function rect(g,x,y,rw,rh,color) local fr=Instance.new("Frame");fr.BorderSizePixel=0;fr.BackgroundColor3=color;fr.Position=UDim2.fromOffset(x,y);fr.Size=UDim2.fromOffset(rw,rh);fr.Parent=g;return fr end
+ local function grid(g,pw,ph,cell,cellD,gap,fn)
+  local nx,nz=math.max(1,math.floor(w/cell+.5)),math.max(1,math.floor(d/cellD+.5));local cw,cd=pw/nx,ph/nz
+  for i=0,nx-1 do for j=0,nz-1 do fn(i,j,cw*i+gap/2,cd*j+gap/2,cw-gap,cd-gap) end end
+ end
+ local function gridLines(g,pw,ph,step,stepD,color,width)
+  local nx,nz=math.max(1,math.floor(w/step+.5)),math.max(1,math.floor(d/stepD+.5))
+  for i=1,nx-1 do rect(g,pw*i/nx-width/2,0,width,ph,color) end
+  for j=1,nz-1 do rect(g,0,ph*j/nz-width/2,pw,width,color) end
  end
  if kind=="Tatami" then
-  tile("TatamiBorder",w,d,(xa+xb)/2,(za+zb)/2,Color3.fromRGB(44,50,38),Enum.Material.Fabric,.02)
-  grid(3.9,1.95,function(i,j,x,z,cw,cd) tile("TatamiMat",cw-.14,cd-.14,x,z,Color3.fromRGB(204,192,134):Lerp(Color3.fromRGB(176,170,112),((i+j)%3)/3),Enum.Material.Fabric,.04) end)
+  local g,pw,ph=canvas("TatamiFloor",12)
+  rect(g,0,0,pw,ph,Color3.fromRGB(44,50,38))
+  grid(g,pw,ph,3.9,1.95,2,function(i,j,x,y,cw,ch) rect(g,x,y,cw,ch,Color3.fromRGB(204,192,134):Lerp(Color3.fromRGB(176,170,112),((i+j)%3)/3)) end)
  elseif kind=="AquaTile" then
-  tile("TileGrout",w,d,(xa+xb)/2,(za+zb)/2,Color3.fromRGB(240,246,244),Enum.Material.SmoothPlastic,.02)
-  grid(2.6,2.4,function(i,j,x,z,cw,cd) tile("AquaTile",cw-.1,cd-.1,x,z,(i+j)%2==0 and Color3.fromRGB(86,190,214) or Color3.fromRGB(120,212,226),Enum.Material.CeramicTiles,.04) end)
+  local g,pw,ph=canvas("AquaTileFloor",12)
+  rect(g,0,0,pw,ph,Color3.fromRGB(240,246,244))
+  grid(g,pw,ph,2.6,2.4,1.5,function(i,j,x,y,cw,ch) rect(g,x,y,cw,ch,(i+j)%2==0 and Color3.fromRGB(86,190,214) or Color3.fromRGB(120,212,226)) end)
  elseif kind=="Deck" or kind=="OldBoards" then
   local base=kind=="Deck" and Color3.fromRGB(196,170,134) or Color3.fromRGB(70,58,66)
-  tile("BoardGap",w,d,(xa+xb)/2,(za+zb)/2,base:Lerp(Color3.new(),.55),Enum.Material.WoodPlanks,.02)
-  local n=math.max(1,math.floor(d/.95+.5));local bd=d/n
+  local tint=kind=="Deck" and Color3.fromRGB(226,206,170) or Color3.fromRGB(110,90,104)
+  local g,pw,ph=canvas("BoardFloor",12)
+  rect(g,0,0,pw,ph,base:Lerp(Color3.new(),.55))
+  local n=math.max(1,math.floor(d/.95+.5));local bh=ph/n
   for j=0,n-1 do
-   local z=za+bd*(j+.5);local shade=(j*7)%5/5
+   local shade=(j*7)%5/5
    if kind=="OldBoards" and j%6==3 then
-    tile("BrokenBoard",w*.45,bd-.1,xa+w*.3,z,base:Lerp(Color3.new(),.35),Enum.Material.Wood,.04)
-    tile("Board",w*.5,bd-.1,xb-w*.25,z,base:Lerp(Color3.fromRGB(110,90,104),shade*.4),Enum.Material.Wood,.04)
+    rect(g,0,bh*j+1,pw*.45,bh-2,base:Lerp(Color3.new(),.35))
+    rect(g,pw*.5,bh*j+1,pw*.5,bh-2,base:Lerp(tint,shade*.4))
    else
-    tile("Board",w,bd-.1,(xa+xb)/2,z,base:Lerp(kind=="Deck" and Color3.fromRGB(226,206,170) or Color3.fromRGB(110,90,104),shade*.5),Enum.Material.Wood,.04)
+    -- Boards are staggered: each row splits at a different point.
+    local split=pw*((j*37)%100/100*.6+.2)
+    rect(g,0,bh*j+1,split-1,bh-2,base:Lerp(tint,shade*.5));rect(g,split+1,bh*j+1,pw-split-1,bh-2,base:Lerp(tint,(shade+.3)%1*.5))
    end
   end
  elseif kind=="GridGlow" then
-  lines(31/8,19.4/6,col(f.Glow),.07,true)
+  local g,pw,ph=canvas("GridGlowFloor",10,0)
+  gridLines(g,pw,ph,31/8,19.4/6,col(f.Glow),1)
   if main then
    local ring=part(folder,"FloorEmblem",Vector3.new(.04,5.2,5.2),pos((xa+xb)/2,-3)+Vector3.new(0,.07,0),col(f.Glow),Enum.Material.Neon);ring.Shape=Enum.PartType.Cylinder;ring.CFrame=CFrame.new(ring.Position)*CFrame.Angles(0,0,math.pi/2);ring:SetAttribute("PowerGlow",true);ring.CastShadow=false
    local inner=part(folder,"FloorEmblem",Vector3.new(.05,4.8,4.8),ring.Position+Vector3.new(0,.01,0),Color3.fromRGB(30,30,52),Enum.Material.Metal);inner.Shape=Enum.PartType.Cylinder;inner.CFrame=CFrame.new(inner.Position)*CFrame.Angles(0,0,math.pi/2);inner.CastShadow=false
    local planet=part(folder,"FloorEmblem",Vector3.new(.06,2.4,2.4),ring.Position+Vector3.new(0,.02,0),Color3.fromRGB(236,150,96),Enum.Material.SmoothPlastic);planet.Shape=Enum.PartType.Cylinder;planet.CFrame=CFrame.new(planet.Position)*CFrame.Angles(0,0,math.pi/2);planet.CastShadow=false
   end
  elseif kind=="NeonTile" then
-  lines(31/12,19.4/8,Color3.fromRGB(30,28,40),.06,false)
-  for _,z in {za+.35,zb-.35} do local p=tile("NeonStrip",w,.08,(xa+xb)/2,z,Color3.fromRGB(232,105,255),Enum.Material.Neon,.04);p:SetAttribute("PowerGlow",true) end
-  local p=tile("NeonStrip",w,.08,(xa+xb)/2,(za+zb)/2,col(f.Glow),Enum.Material.Neon,.04);p:SetAttribute("PowerGlow",true)
+  local g,pw,ph=canvas("NeonTileFloor",10)
+  gridLines(g,pw,ph,31/12,19.4/8,Color3.fromRGB(30,28,40),1)
+  -- Three real neon strips keep their glow (and go dark in a BLACKOUT).
+  for _,z in {za+.35,zb-.35,(za+zb)/2} do
+   local p=part(folder,"NeonStrip",Vector3.new(w,.04,.08),pos((xa+xb)/2,z)+Vector3.new(0,.08,0),z==(za+zb)/2 and col(f.Glow) or Color3.fromRGB(232,105,255),Enum.Material.Neon);p:SetAttribute("PowerGlow",true);p.CastShadow=false
+  end
  elseif kind=="Stone" and main then
   -- Stepping-stone path through the aisle, pebble borders along the side walls.
   for i,o in {{-12,-7},{-9.6,-6.2},{-7,-6.9},{-4.4,-6.1},{-1.8,-6.8},{.8,-6.1},{3.4,-6.8},{6,-6.1},{8.6,-6.9},{11.2,-6.2}} do
    local s=part(folder,"SteppingStone",Vector3.new(1.9-(i%3)*.2,.08,1.4),pos(o[1],o[2])+Vector3.new(0,.07,0),Color3.fromRGB(84,88,82):Lerp(Color3.fromRGB(110,112,104),(i%3)/2),Enum.Material.Slate)
    local sm=Instance.new("SpecialMesh");sm.MeshType=Enum.MeshType.Sphere;sm.Scale=Vector3.new(1,.4,1);sm.Parent=s;s.CastShadow=false
   end
-  for _,x in {xa+.45,xb-.45} do tile("PebbleBorder",.8,d-.4,x,(za+zb)/2,Color3.fromRGB(176,170,156),Enum.Material.Pebble,.05) end
-  tile("MossEdge",w-1.8,.35,(xa+xb)/2,zb-.25,Color3.fromRGB(86,128,70),Enum.Material.Grass,.05)
+  for _,x in {xa+.45,xb-.45} do local p=part(folder,"PebbleBorder",Vector3.new(.8,.05,d-.4),pos(x,(za+zb)/2)+Vector3.new(0,.055,0),Color3.fromRGB(176,170,156),Enum.Material.Pebble);p.CastShadow=false end
+  local moss=part(folder,"MossEdge",Vector3.new(w-1.8,.05,.35),pos((xa+xb)/2,zb-.25)+Vector3.new(0,.055,0),Color3.fromRGB(86,128,70),Enum.Material.Grass);moss.CastShadow=false
  elseif kind=="Rug" and main then
   local rug=part(folder,"RoundRug",Vector3.new(.05,8.4,8.4),pos((xa+xb)/2,-4.2)+Vector3.new(0,.06,0),Color3.fromRGB(176,92,64),Enum.Material.Fabric);rug.Shape=Enum.PartType.Cylinder;rug.CFrame=CFrame.new(rug.Position)*CFrame.Angles(0,0,math.pi/2);rug.CastShadow=false
   for k,colr in {Color3.fromRGB(236,214,170),Color3.fromRGB(150,70,52),Color3.fromRGB(236,214,170)} do
    local ring=part(folder,"RugRing",Vector3.new(.06,8.4-k*1.9,8.4-k*1.9),rug.Position+Vector3.new(0,.005*k,0),colr,Enum.Material.Fabric);ring.Shape=Enum.PartType.Cylinder;ring.CFrame=CFrame.new(ring.Position)*CFrame.Angles(0,0,math.pi/2);ring.CastShadow=false
   end
  elseif kind=="Plaid" and main then
-  local cx,cz=(xa+xb)/2,-4.6
-  tile("PlaidRug",16,6,cx,cz,Color3.fromRGB(170,36,44),Enum.Material.Fabric,.04)
-  for k=-3,3 do tile("PlaidStripe",16,.28,cx,cz+k*.8,k%2==0 and Color3.fromRGB(34,92,60) or Color3.fromRGB(236,230,214),Enum.Material.Fabric,.05) end
-  for k=-7,7 do tile("PlaidStripe",.28,6,cx+k*1.05,cz,k%2==0 and Color3.fromRGB(34,92,60) or Color3.fromRGB(236,230,214),Enum.Material.Fabric,.055) end
-  tile("RugFringe",16.3,.18,cx,cz-3.05,Color3.fromRGB(236,230,214),Enum.Material.Fabric,.04);tile("RugFringe",16.3,.18,cx,cz+3.05,Color3.fromRGB(236,230,214),Enum.Material.Fabric,.04)
+  local rug=part(folder,"PlaidRug",Vector3.new(6,.04,16),pos((xa+xb)/2,-4.6)+Vector3.new(0,.05,0),Color3.fromRGB(170,36,44),Enum.Material.Fabric)
+  rug.CFrame=CFrame.new(rug.Position)*CFrame.Angles(0,math.pi/2,0);rug.CastShadow=false -- turned so the GUI is 16 wide (see canvas)
+  local g=Instance.new("SurfaceGui");g.Face=Enum.NormalId.Top;g.SizingMode=Enum.SurfaceGuiSizingMode.PixelsPerStud;g.PixelsPerStud=12;g.Parent=rug
+  local green,cream=Color3.fromRGB(34,92,60),Color3.fromRGB(236,230,214)
+  for k=-3,3 do rect(g,0,36+k*9.6-1.7,192,3.4,k%2==0 and green or cream) end
+  for k=-7,7 do rect(g,96+k*12.6-1.7,0,3.4,72,k%2==0 and green or cream) end
+  rect(g,0,0,192,2,cream);rect(g,0,70,192,2,cream)
  end
 end
 function R.BuildDiningFloor(model,themeId)
@@ -1001,17 +1066,10 @@ function R.Build(model,themeId,slots,parent,name)
     fin("FishFin",Vector3.new(.04,.14,.16),Vector3.new(0,.17,.02),spec[1]:Lerp(Color3.new(1,1,1),.25),math.rad(30))
     fin("FishStripe",Vector3.new(.215,.26,.05),Vector3.new(0,0,-.02),Color3.fromRGB(250,248,240))
     for _,s in {-1,1} do fin("FishEye",Vector3.new(.02,.07,.07),Vector3.new(s*.1,.04,-.17),Color3.fromRGB(20,24,30)) end
-    if live then task.spawn(function()
+    if live then
      local a,b=tank+Vector3.new(-1.45,y,z),tank+Vector3.new(1.45,y,z)
-     local toB=i%2==0;task.wait(i*.7)
-     while body.Parent do
-      local from,to=toB and a or b,toB and b or a
-      local bob=Vector3.new(0,(math.random()-.5)*.25,0)
-      Tween:Create(body,TweenInfo.new(.45,Enum.EasingStyle.Quad),{CFrame=CFrame.lookAt(body.Position,body.Position+(to-from))}):Play();task.wait(.5)
-      Tween:Create(body,TweenInfo.new(3.2+i*.35,Enum.EasingStyle.Sine),{CFrame=CFrame.lookAt(to+bob,to+bob+(to-from))}):Play();task.wait(3.3+i*.35+math.random()*1.2)
-      toB=not toB
-     end
-    end) end
+     if Run:IsServer() then body:SetAttribute("SwimA",a);body:SetAttribute("SwimB",b);body:SetAttribute("SwimIndex",i) else R.Swim(body,a,b,i) end
+    end
    end
    -- Bubbler stone with rising bubbles that restart at the bottom every cycle.
    local stone=tank+Vector3.new(1.62,-.62,-.45)

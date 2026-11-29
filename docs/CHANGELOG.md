@@ -1,5 +1,14 @@
 # Change history
 
+## 2026-11-29 — Restyle during a BLACKOUT
+- `StyleService.Apply`: when the theme changes while the storefront power is off (`StorefrontPower=false`), the new theme's pendant `ShopLight`s start disabled. Before, they came on in the dark until power was restored. Studio sandbox verified; not saved or published.
+
+## 2026-11-29 — Decor performance
+- Decor animations no longer run on the server. The aquarium (fish, bubbles, seaweed), Music Corner (cones, record), Open Late sign, both premium mascots (orbit, stars, fairy lights, waving arm, straw) and the Bamboo water feature are now described in attributes (`AnimTime`, `AnimTo_<Property>`, `SwimA/SwimB`). Each client plays them locally through `StyleRenderer.StartClientAnimations`, started by `MidnightStyleShop`. Before, every frame of motion was a replicated property change sent to all players.
+- Serve celebrations (Star/Heart/Golden Service) are drawn by each client: the server fires `MidnightFeedback("StyleBurst", {Shop, Item})` to all clients, and clients within 160 studs render it. Before, the server created and tweened the effect parts.
+- Floor patterns (tatami, aqua tiles, deck/old boards, space and neon grid lines, plaid stripes) are drawn as frames on one SurfaceGui canvas per floor instead of up to ~100 parts. Rugs, the stone path, the space emblem and the three neon strips stay as parts.
+- Files: `StyleRenderer.luau`, `StyleService.luau`, `MidnightStyleShop.client.luau`. Studio sandbox verified; not saved or published.
+
 ## 2026-11-29 — Gems themes look distinct inside and from the street
 - Floors (`Catalog.Finishes[].FloorPattern`, `StyleRenderer.floorPattern`): Japanese Night tatami mats, Bamboo Garden stepping-stone path with pebble borders and a moss edge, Ocean Breeze deck boards, Cozy Cafe round rug, Christmas plaid rug, Space Bistro glowing grid with a floor emblem, Neon Bangkok tile grid with neon strips, Songkran aqua tiles and Halloween old dark boards with broken planks. Grid and board patterns continue into the Dining Area expansion. Retro Diner keeps its checker floor.
 - Street view: the front end caps now carry each theme's feature, below the awning so it is visible from the street. Japanese Night: red and white chochin lanterns and RAMEN/OPEN banners. Bamboo Garden: stone lanterns and climbing bamboo. Space Bistro: SPACE/BISTRO neon signs, a rocket and a satellite dish. Ocean Breeze: life rings and anchors. Cozy Cafe: a COFFEE & TEA chalkboard. Christmas: candy-cane stripes and gift piles. Songkran: jasmine garlands and water jars. The existing Retro Diner (DINER/OPEN) and Neon Bangkok (EAT/24H) vertical signs moved below the awning, where they were hidden before.

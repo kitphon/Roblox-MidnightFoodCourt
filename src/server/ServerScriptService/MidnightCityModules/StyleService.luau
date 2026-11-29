@@ -127,6 +127,11 @@ function Style.Apply(shop)
   shop.Model:SetAttribute("StyleOwnerName",shop.Owner and shop.Owner.DisplayName or nil) -- Open Late sign shows the owner
   Renderer.Build(shop.Model,eq.Theme,slots)
   Renderer.PaintStorefront(shop.Model,eq.Theme or "")
+  -- A restyle during a BLACKOUT must not switch the new theme's pendant ShopLights on.
+  local style=shop.Model:FindFirstChild("ShopStyle")
+  if style and shop.Model:GetAttribute("StorefrontPower")==false then
+   for _,v in style:GetDescendants() do if v:IsA("PointLight") and v.Name=="ShopLight" then v.Enabled=false end end
+  end
  end
  -- Also covers newly purchased expansions when the equipped theme is unchanged.
  Renderer.MatchSurfaces(shop.Model)
@@ -151,8 +156,8 @@ function Style.ClearTeam(player) teamLook(player,nil,"") end
 function Style.Burst(shop)
  local d=shop.Owner and Profiles.Get(shop.Owner);local item=d and Catalog.Find(d.Equipped.ShopEffect)
  if not item then return end
- local counter=shop.Model.CounterTop
- Renderer.ServiceBurst(shop.Model,counter.Position+Vector3.new(0,counter.Size.Y/2,0),item)
+ -- Every client draws the celebration locally (MidnightStyleShop), so nothing is tweened or replicated per frame.
+ RS.MidnightFeedback:FireAllClients("StyleBurst",{Shop=shop.Model,Item=item.Id})
  for p in pairs(shop.Members) do RS.MidnightFeedback:FireClient(p,"Style:"..item.Id) end
 end
 function Style.Snapshot(player)

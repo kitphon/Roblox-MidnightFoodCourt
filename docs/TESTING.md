@@ -1,5 +1,36 @@
 # Test evidence and remaining verification
 
+## Dining Area, BLACKOUT and client animation recheck — 2026-11-29
+- Environment: connected TEST Studio, two single-client Studio Play sessions, sandbox profile. Temporary `QA_Dining`/`QA_Dining2` server Scripts, a `QA_DiningFn` BindableFunction and `QA_Results`/`QA_Flag` folders, all gone after Stop (0 `QA_` in Edit).
+- Dining Area level 3 bought through `ShopService.Command("Upgrade","Space")`, then all 10 Gems themes applied (`pcall(Style.Apply)` = true). The dining floor carries the pattern on one SurfaceGui (Ocean, Space, Japan, Neon, Halloween, Songkran), Retro keeps its 72 checker tiles, and Bamboo, Cozy and Christmas use a plain finish there because their stone path and rugs stay in the main room. Captures from the street: Japanese tatami and Space grid continue into the dining area; the right end-cap lantern sits at the corner and does not clash with the dining posts.
+- BLACKOUT (power off through the same `ShopLight`/`StorefrontPower` switch the event uses), checked on the client for all 10 themes: 0 `PowerGlow` parts left Neon (26–99 dimmed per theme), `PowerLight`s off. Found: restyling during the outage turned the 3 pendant `ShopLight`s back on. Fixed in `Style.Apply`; after the fix, Japan/Christmas/Retro restyled in the dark had 0 lit, and restoring power lit 3.
+- Client animations (Space Bistro + Cosmic Thai Tea + Aquarium + Open Late): fish moved 0.00 on the server in 1.5 s. On the client all 34 animated parts changed within 4 s, including the seaweed (rotation), sign moon and straw (color) and the delayed bubbles. Golden Service: 10 server bursts created 0 server objects, and the client saw the effect in 24 of 25 samples.
+- Console: no game-script errors (known ConfigService fallbacks only).
+- Not tested: an actual BLACKOUT event fired by the event timer, SHADOW pulse on lights created by a restyle mid-event, several clients, real phone.
+
+## Decor performance optimization — 2026-11-29
+- Environment: connected TEST Studio, single-client Studio Play, sandbox, phone Device Emulator. Temporary `QA_Opt`/`QA_Perf`/`QA_Burst` server Scripts, removed (0 `QA_` in Edit).
+- Server vs client motion (Space Bistro + Cosmic Thai Tea + Aquarium): in 1.5 s on the server an orbit planet moved 0.00 and a fish moved 0.00. The parts carried `AnimTime=4` and `SwimA`. On the client the planet moved 2.38, welded ring segments 2.34 and a fish 1.09, and a twinkle star's Transparency cycled 0.01→0.74→0.40.
+- Serve burst: 12 `Style.Burst` calls created no `ServiceCelebration` on the server. The client saw it in 20 of 20 samples, with gold coins.
+- Theme part counts after the change (ShopFinish): Japanese Night 336→256, Songkran 386→290, Christmas 312→288, Ocean 306→286, Halloween 229→206, Neon 193→172, Space 342→331. Heavy four-shop setup: 8,205→8,074 shop parts.
+- Floors: tatami, deck boards (now staggered), space grid and the plaid rug checked in captures. The first canvas drew on the wrong axis (Top-face SurfaceGui runs along the part's Z); fixed by turning the canvas 90°, and the tatami was rechecked over the whole floor. SurfaceGui floors appear a few seconds after a restyle in Studio captures.
+- FPS: in this session Studio ran at about 15 FPS for both the heavy and the light setup (Shops 1–4 all 14.9–15.0, worst frame 68–70 ms), so heavy now matches light. The owned-shop dip seen before (20.5 vs 22.2) no longer showed, but the overall Studio rate was throttled and the numbers are not phone FPS.
+- Console: no game-script errors.
+- Not tested: network bytes measured directly, several clients, real phone, BLACKOUT on the GUI grid lines (they no longer dim; the neon strips and emblem still do).
+
+## Performance check with all new decor — 2026-11-29
+- Environment: connected TEST Studio, commit `7685214`, single-client Studio Play with the phone Device Emulator (Studio's own frame rate stays around 21–22 FPS in this setup, so the numbers are relative, not phone FPS). Temporary `QA_Perf`/`QA_Perf2` server Scripts and client measurement code. All removed (0 `QA_` in Edit).
+- Heavy setup:
+  - Shop 1 (owned): Songkran theme, Cosmic Thai Tea mascot, Aquarium, Open Late sign, Plant Corner, all four employees in Cyber Team, Golden Service.
+  - Shops 2–4: Bamboo, Space and Christmas looks built in full with mascots, Aquarium or Music Corner, the sign and four Sushi-styled employee figures each. These shops also kept their default finish, so they were heavier than a real shop.
+- Parts in `MidnightShops`: 4,983 light vs 8,205 heavy (+65%). Whole workspace: 9,549 vs 12,771 (+34%). Memory: about +50 MB. Instances: about +4,000.
+- Client FPS from the street in front of each shop (4 s each):
+  - Heavy: Shop1 20.5 (worst frame 81 ms); Shops 2–4 22.1 (62–68 ms).
+  - Light (same views, decor removed): 21.2–22.2 (63–72 ms).
+  - Only the owned, animated Shop 1 showed a small drop: about 1.7 FPS (~8%) and a slower worst frame.
+- Console: no game-script errors.
+- Limits: Studio desktop GPU, not a phone. No MicroProfiler capture, no multi-client server load, and Shops 2–4 had no live server animation of employees. A real low-end phone test is still needed.
+
 ## Gems theme review and upgrade — 2026-11-29
 - Environment: connected TEST Studio (PlaceId 120399989321685 / UniverseId 10772566896), pre-edit `sync_bridge.py check` SYNCED (29). Studio Play sessions, sandbox profile, phone Device Emulator view, HUD hidden for captures. A temporary server `QA_Themes` Script marked all style items owned, set `Equipped.Theme` and called `Style.Apply`. It was removed on Stop (0 `QA_` in Edit).
 - Review before changes (captures inside and from the street): Coins themes only recolor the walls. Gems themes had 168–313 finish parts (default 137) with their own props, but from the street they differed only in awning and counter color. Four themes shared the same wood floor and four had plain floors. Bamboo Garden was the thinnest, and the Japanese lanterns were hidden behind the awning.

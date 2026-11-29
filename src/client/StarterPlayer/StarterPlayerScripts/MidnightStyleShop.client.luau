@@ -731,7 +731,19 @@ player:GetAttributeChangedSignal("ShopId"):Connect(function() if previewState th
 player.CharacterAdded:Connect(restore)
 network.Notice.OnClientEvent:Connect(function(value) if panel.Visible then message.Text=value;task.delay(.3,refresh) end end)
 local ding=game:GetService("SoundService"):WaitForChild("MK_Ding"):Clone();ding.Name="LocalStyleBell";ding.Volume=.22;ding.Parent=game:GetService("SoundService")
-RS.MidnightFeedback.OnClientEvent:Connect(function(cue)
+-- Decor animations described by the server (aquarium, speakers, mascots, signs) run on this client only.
+task.spawn(function() Renderer.StartClientAnimations(workspace:WaitForChild("MidnightShops")) end)
+RS.MidnightFeedback.OnClientEvent:Connect(function(cue,details)
+ if cue=="StyleBurst" and type(details)=="table" then
+  -- Serve celebration for any nearby shop, drawn locally.
+  local shop=details.Shop;local item=Catalog.Find(details.Item)
+  local counter=shop and shop.Parent and shop:FindFirstChild("CounterTop")
+  local cam=workspace.CurrentCamera
+  if item and counter and cam and (cam.CFrame.Position-counter.Position).Magnitude<160 then
+   Renderer.ServiceBurst(shop,counter.Position+Vector3.new(0,counter.Size.Y/2,0),item)
+  end
+  return
+ end
  if type(cue)=="string" and cue:sub(1,6)=="Style:" then
   local muted=false;local hud=player.PlayerGui:FindFirstChild("MidnightCityHUD")
   if hud then for _,b in hud:GetDescendants() do if b:IsA("TextButton") and b.Text:find("OFF",1,true) then muted=true end end end
