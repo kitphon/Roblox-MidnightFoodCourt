@@ -1,5 +1,10 @@
 # Change history
 
+## 2026-11-29 — Shop progress saves for everyone
+- Shop progress no longer resets on each visit. `ShopSaves.Join` used to wipe Coins, Bank, upgrades, employees, stock and career for anyone without the Save Slot. Cash, Style Coins, stock, upgrades, employees and level now save for every player.
+- The paid part is now only the **Design Slot**: save the shop's look (theme, decorations, equipped styles) and load it back. It costs 75 Gems (was 150 for the old Save Slot, which also kept progress). Earlier Save Slot buyers, by Gems or the legacy pass, keep the Design Slot. UI and messages now say Design Slot. With the user's approval, the legacy `Shop Save Slot` Game Pass (2053955069, 79 Robux) was taken off sale in Creator Dashboard, so nobody pays 79 Robux for what is now a 75-Gems item.
+- Files: `ShopSaves.luau`, `MonetizationConfig.luau`, `MidnightManagement.client.luau`. Studio sandbox verified; not saved or published.
+
 ## 2026-11-29 — Style packs are cheaper than buying the items with Gems
 - New target prices (`SuggestedRobux`): Retro/Ocean/Bamboo/Space 89, Japanese Night 79, Neon Bangkok 99, Starter 49, Staff Outfit 59, Crew 49, Festival 129 Robux. Each is 22–31% below the same items at the best Gems rate (700 Gems for 249 Robux). Earlier, 8 of 10 packs cost more than buying the items with Gems. With the user's approval, the 10 Game Pass prices were changed to these targets in Creator Dashboard on 2026-11-29 (the Save Slot pass is unchanged). The game reads the live pass price, so the new prices apply without a publish.
 - Packs now contain only Gems items: Bamboo Garden swaps Plant Corner (a Coins item) for the Sakura Dumpling Mascot, and Starter swaps it for the Open Late sign.

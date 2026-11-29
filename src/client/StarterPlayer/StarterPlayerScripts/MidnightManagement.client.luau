@@ -432,7 +432,7 @@ local function renderShopSaves()
      confirmSaveAction="";confirmSaveUntil=0;command(action)
     else confirmSaveAction=action;confirmSaveUntil=os.clock()+12;render() end
    end
-   local access=tile("Shop Save Slot",save.Owned and "Owned forever. Your Cash, Style Coins and level are kept between visits." or "Without it, every visit starts a fresh shop. Unlock once to keep your Cash, Style Coins and level.","Save",C.gold)
+   local access=tile("Design Slot",save.Owned and "Owned forever. Save your shop's look and load it back anytime." or "Save your theme, decorations and equipped styles, then load them back anytime.","Save",C.gold)
    local buy=button(access,save.Owned and "PERMANENTLY OWNED" or "Unlock • "..save.GemPrice.." Premium Gems",12,130,234,34,function() command("SaveBuyGems") end)
    buy.Name="BuySaveSlot"
    if save.Owned then disabled(buy,"PERMANENTLY OWNED") elseif save.Gems<save.GemPrice then disabled(buy,"Need "..save.GemPrice.." Premium Gems") end
@@ -442,15 +442,15 @@ local function renderShopSaves()
     if save.HasSave then confirm("SaveDesign") else command("SaveDesign") end
    end)
    saveButton.Name="SaveCurrentDesign"
-   if not save.Owned then disabled(saveButton,"Unlock Save Slot first") elseif not snapshot.Owner then disabled(saveButton,"Your kitchen only") end
+   if not save.Owned then disabled(saveButton,"Unlock Design Slot first") elseif not snapshot.Owner then disabled(saveButton,"Your kitchen only") end
    local load=tile("Load your saved design","Close your shop first. Loading changes its look; money, stock, upgrades and employees keep their latest values.","Home",C.mint)
    local loadButton=button(load,confirmSaveAction=="LoadDesign" and os.clock()<confirmSaveUntil and "Confirm load design" or "Load saved design",12,130,234,34,function() confirm("LoadDesign") end)
    loadButton.Name="LoadSavedDesign"
-   if not save.Owned then disabled(loadButton,"Unlock Save Slot first") elseif not save.HasSave then disabled(loadButton,"Save a design first") elseif not snapshot.Owner then disabled(loadButton,"Your kitchen only") elseif snapshot.Supplies and snapshot.Supplies.IsOpen then disabled(loadButton,"Close shop before loading") end
+   if not save.Owned then disabled(loadButton,"Unlock Design Slot first") elseif not save.HasSave then disabled(loadButton,"Save a design first") elseif not snapshot.Owner then disabled(loadButton,"Your kitchen only") elseif snapshot.Supplies and snapshot.Supplies.IsOpen then disabled(loadButton,"Close shop before loading") end
    local resume=tile("Next visit",save.AutoResume and "Your saved design loads automatically when you return." or "Return with your latest design. Your saved slot stays available.","Home",C.gold)
    local auto=button(resume,save.AutoResume and "Auto-load: ON" or "Auto-load: OFF",12,130,234,34,function() command("SaveAutoResume") end);auto.Name="ToggleSaveAutoResume"
    if not save.Owned or not save.HasSave or not snapshot.Owner then disabled(auto,"Save your design first") end
-   tile(save.Owned and "Progress stays safe" or "Fresh start each visit",save.Owned and "Cash, Style Coins, stock, upgrades, employees and level save automatically. Loading never duplicates currency or supplies." or "Premium Gems, purchased items and decorations always stay. Cash, Style Coins, stock, upgrades, employees and level reset when you leave.","✓",C.mint)
+   tile("Progress stays safe","Cash, Style Coins, stock, upgrades, employees and level save automatically for every player. Loading a design never changes currency or supplies.","✓",C.mint)
    if save.TestEnabled then
     local test=tile("Studio test","No Robux charged. Saves last only until Stop; cloud saving needs a published game.","Save",C.gold)
     local testButton=button(test,"Test unlock (Studio)",12,130,234,34,function() command("SaveTestUnlock") end);testButton.Name="TestUnlockSaveSlot"

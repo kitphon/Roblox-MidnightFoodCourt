@@ -27,17 +27,6 @@ function S.Check(player,force)
  -- A temporary ownership lookup failure must not erase a verified entitlement.
  return cached and cached.Owned or false,cached~=nil
 end
--- Without a Save Slot each visit starts a fresh shop run. Gems, purchases, receipts, equipped looks,
--- placed decorations, the saved design slot, quests and tutorial progress always persist.
-function S.ResetProgress(d)
- d.Coins=Legacy.Get("StarterCoins")
- d.Shop.Bank=Legacy.Get("StarterBank")
- d.Shop.Upgrades={Kitchen=0,Service=0,Decor=0,Space=0}
- d.Shop.Workers={}
- d.Shop.Stock=nil
- d.Shop.Career=nil;d.Shop.RileyServed=nil;d.Shop.RegularFavorites=nil;d.Shop.LastFoodReview=nil;d.Shop.FeatureSlot=nil
- return true
-end
 function S.Capture(data)
  local look={}
  for _,key in lookKeys do look[key]=data.Equipped[key] or "" end
@@ -66,15 +55,12 @@ function S.Restore(data,slot)
  -- Currency, stock, workers, upgrades, receipts and purchased ownership are never rolled back.
  return true,"Saved shop design loaded. Your latest progress is unchanged."
 end
+-- Shop progress (Cash, Style Coins, stock, upgrades, employees, level) saves for every player; nothing is reset
+-- on join. The Design Slot (Gems, or the legacy Save Slot pass) only adds a saved shop look to load back.
 function S.Join(player)
- local owned,known=S.Check(player,true)
- player:SetAttribute("ShopProgressSaved",owned)
- if not owned then
-  -- Never wipe progress on an unconfirmed lookup; a paying owner could be mid-outage.
-  if known then Profiles.Mutate(player,S.ResetProgress)
-  else warn("Save Slot ownership unknown; keeping shop progress",player.UserId) end
-  return
- end
+ player:SetAttribute("ShopProgressSaved",true)
+ local owned=S.Check(player,true)
+ if not owned then return end
  local d=Profiles.Get(player)
  if d and d.ShopSaveSlot and d.ShopSaveAutoResume then
   local ok,message=Profiles.Mutate(player,function(profile) return S.Restore(profile,profile.ShopSaveSlot) end)
@@ -100,15 +86,15 @@ function S.Command(player,action)
   return true,"Studio test unlocked. No Robux charged; resets after Stop."
  end
  if action=="SaveBuyGems" then
-  if S.Check(player,true) then return true,"Save Slot already unlocked" end
+  if S.Check(player,true) then return true,"Design Slot already unlocked" end
   if os.clock()-(S.LastAction[player] or -10)<3 then return false,"Please wait a few seconds" end
   S.LastAction[player]=os.clock()
   local price=gemPrice()
   local ok,message=Profiles.Mutate(player,function(profile)
-   if profile.ShopSaveUnlocked then return false,"Save Slot already unlocked" end
+   if profile.ShopSaveUnlocked then return false,"Design Slot already unlocked" end
    if profile.Gems<price then return false,"Need "..price.." Gems" end
    profile.Gems-=price;profile.ShopSaveUnlocked=true
-   return true,"Save Slot unlocked forever • -"..price.." Gems. Your shop progress now saves between visits."
+   return true,"Design Slot unlocked forever • -"..price.." Gems. Save your shop's look and load it back anytime."
   end)
   if not ok then return false,message end
   player:SetAttribute("ShopProgressSaved",true)
@@ -116,7 +102,7 @@ function S.Command(player,action)
   S.Service.SyncPlayer(player)
   return true,Profiles.Sandbox and message.." (Studio session only)" or message
  end
- if not S.Check(player,false) then return false,"Unlock the permanent Save Slot pass first" end
+ if not S.Check(player,false) then return false,"Unlock the Design Slot first" end
  local pd=S.Service.PlayerData[player];local shop=pd and S.Service.Shops[pd.ShopId]
  if not shop or shop.Owner~=player then return false,"Only save or load your own kitchen" end
  -- An inherited co-op kitchen belongs to its departed owner; never copy it into the heir's Save Slot.
@@ -149,7 +135,7 @@ function S.Start(service)
  Marketplace.PromptGamePassPurchaseFinished:Connect(function(player,id,purchased)
   if not purchased or id~=passId() or id<=0 then return end
   if Profiles.Get(player) and S.Check(player,true) then
-   RS.MidnightNetwork.Notice:FireClient(player,"Shop Save Slot unlocked permanently. Open Kitchen > Overview > Save / Load design.")
+   RS.MidnightNetwork.Notice:FireClient(player,"Design Slot unlocked permanently. Open Kitchen > Overview > Save / Load design.")
    service.SyncPlayer(player)
   end
  end)

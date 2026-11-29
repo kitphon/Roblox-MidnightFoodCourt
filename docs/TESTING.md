@@ -1,5 +1,13 @@
 # Test evidence and remaining verification
 
+## Progress saves for everyone / Design Slot — 2026-11-29
+- Environment: connected TEST Studio (PlaceId 120399989321685 / UniverseId 10772566896), pre-edit `sync_bridge.py check` SYNCED (29). Single-client Studio Play, sandbox profile (session-only saves), phone Device Emulator view. A temporary server `QA_Save` Script called the real `ShopService.Command` / `ShopSaves.Command` and was removed on Stop (0 `QA_` in Edit).
+- Fresh profile without a slot: Coins 500→1200, Bank → 450, Kitchen upgrade 1 and a Chef hired. A simulated rejoin (`ShopSaves.Join` with the access cache cleared) kept every value. Before this change, that call reset them. `ShopProgressSaved=true`.
+- `SaveDesign` without a slot was refused (`Unlock the Design Slot first`). `SaveBuyGems` charged 75 (100→25 Gems), and `SaveDesign` then saved. A second rejoin kept progress and the slot.
+- Kitchen > Overview > My shop showed `Design Slot` / `PERMANENTLY OWNED` and `Progress stays safe`, and fitted the phone layout.
+- Creator Dashboard: on the `Shop Save Slot` pass Sales page, `Item for sale` was turned off and saved (`Pass updated successfully`). The pass list then showed it as `Offsale`. Other passes were unchanged.
+- Not tested: a real leave/rejoin with DataStore persistence on a live server (sandbox saves last only until Stop), and a legacy pass owner keeping the Design Slot.
+
 ## Pack value and duplicate refund — 2026-11-29
 - Environment: connected TEST Studio (PlaceId 120399989321685 / UniverseId 10772566896), pre-edit `sync_bridge.py check` SYNCED (29). Single-client Studio Play, sandbox profile, phone Device Emulator view. A temporary server `QA_Packs` Script called the real `Style.Command` (`StyleBuy`, `StyleTestPack`, `StyleApplyPack`) and was removed on Stop (0 `QA_` in Edit).
 - Fresh profile: 0 → +200 Gems. Bought Cafe Team for 65 (135 left). Starter pack: `+65 Gems back` (200). Repeat Starter unlock: no refund (200). Bamboo Garden: +65 for Cafe Team only (265). Staff Outfit: +65 (330). Crew with nothing owned: no refund. Applying Bamboo Garden equipped the theme and placed the Sakura Dumpling Mascot.

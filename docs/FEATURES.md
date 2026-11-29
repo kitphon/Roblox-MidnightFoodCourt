@@ -52,7 +52,7 @@ Updated 2026-11-06. “Implemented” means present in Studio source; deployment
 | Photo mode | Flexible camera and hidden NPC speech; world photo points stay on the left side of each shop, clear of the right-side Dining Area expansion |
 | Economy | Three balances presented by purpose: Cash (owner Bank), Style Coins (personal Coins), Premium Gems (optional premium Gems). Fresh/reset shops start with 100 Cash; saved balances are preserved. All 67 recipes have dish-specific 45–180 menu prices shown on the world menu board; sets sum the main and drink prices before normal gameplay bonuses |
 | Monetization | 11 Game Passes, three repeatable Gems products; platform IDs configured. Style packs target 22–31% below their Gems value, refund Gems for already-owned items on first unlock, and show their Gems value on the card |
-| Save | Without a Save Slot each visit starts a fresh shop (Coins, Bank, upgrades, employees, stock and level reset; Gems, purchases and decorations stay). Save Slot unlocks permanently for 150 Gems and keeps shop progress automatically, plus one design Save/Load slot. Earlier 79-Robux pass buyers keep access |
+| Save | Shop progress (Cash, Style Coins, stock, upgrades, employees, level) saves automatically for every player. The Design Slot (75 Gems, permanent) saves the shop look (theme, decorations, equipped styles) to load back or auto-load on the next visit. Earlier Save Slot buyers (150 Gems or the 79-Robux pass) keep the Design Slot |
 | Touch layout | On touch devices shop prompts use Roblox's tappable Default style; idle cooking stations expose no E/touch icon, and only the current actionable station is enabled after the wall check. Walking into fixtures stops instead of auto-jumping/climbing while manual Jump remains. Empty CARRYING is hidden. Landscape phones keep readable Order in the upper-left; Stock opens from the ≡ menu as a drawer in that same left lane instead of covering Top Stats. Carrying reserves the upper-right lane, while Guide / Task stay in separate bottom lanes clear of the thumbstick and jump button. KITCHEN, music and stock live in the top-right ≡ menu (44 px+ targets). Phone menus use a slim top bar and short multi-column cards |
 | Input/UI | Simplified management navigation, world-first Upgrade/Crew prompts, all player-facing text is English for every Roblox locale (the partial Thai localization was removed 2026-11-08), keyboard/touch/gamepad prompts where implemented, Shift camera lock, distinct equip states |
 
@@ -79,7 +79,7 @@ Updated 2026-11-06. “Implemented” means present in Studio source; deployment
 ## Monetization catalog (configured 2026-10-23)
 | ID key | Roblox ID | Robux before | Robux now (Dashboard, 2026-11-29) | Gems value |
 |---|---:|---:|---:|---:|
-| shop_save_slot | 2053955069 | 79 | legacy | — |
+| shop_save_slot | 2053955069 | 79 | Offsale (legacy owners keep the Design Slot) | — |
 | retro_collection | 2053841030 | 179 | 89 | 320 |
 | ocean_collection | 2053187069 | 179 | 89 | 325 |
 | garden_collection | 2053763008 | 169 | 89 | 320 |
