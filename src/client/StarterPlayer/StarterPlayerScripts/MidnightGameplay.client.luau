@@ -691,12 +691,15 @@ task.spawn(function()
 end)
 -- Shop employees use an invisible authoritative root like town citizens. Smooth
 -- their visible parts locally so the quarter-second shop simulation tick is not visible.
+-- Limb joints match WorkerVisuals.JOINTS (root/foot space).
+local WORKER_JOINTS={LeftArm=Vector3.new(-1.0,3.3,0),RightArm=Vector3.new(1.0,3.3,0),LeftLeg=Vector3.new(-.42,1.55,0),RightLeg=Vector3.new(.42,1.55,0)}
+local WORKER_BUSY={Cooking=true,Serving=true,["Notifying customer"]=true,Repairing=true,Restocking=true}
 task.spawn(function()
  local shops=workspace:WaitForChild("MidnightShops")
  local tracked={}
  local function track(model)
   if not model:IsA("Model") or tracked[model] or not model.Parent or model.Parent.Name~="Employees" then return end
-  tracked[model]={visualCf=nil,parts={}}
+  tracked[model]={visualCf=nil,parts={},seed=math.random()*6}
  end
  for _,v in shops:GetDescendants() do if v:IsA("Model") and v.Parent and v.Parent.Name=="Employees" then track(v) end end
  shops.DescendantAdded:Connect(track)
@@ -714,12 +717,23 @@ task.spawn(function()
     local rest=p:IsA("BasePart") and p:GetAttribute("WorkerRest")
     if rest then r.parts[p]={rest=rest,group=p:GetAttribute("WorkerGroup")} end
    end
-   local moving=model:GetAttribute("Activity")=="Walking"
-   local swing=moving and math.sin(os.clock()*12)*.45 or 0
+   local activity=model:GetAttribute("Activity")
+   local moving=activity=="Walking"
+   local t=os.clock()
+   local swing=moving and math.sin(t*12)*.45 or 0
+   -- Same poses as WorkerVisuals.Step: carrying holds both arms out, working at a station moves them.
+   local carrying=(model:GetAttribute("Carrying") or "")~=""
+   local work=not moving and WORKER_BUSY[activity] and (.6+math.sin(t*10)*.25)
+   local arm=carrying and 1.1 or work -- positive swings the hands forward
+   local angles={LeftLeg=-swing,RightLeg=swing,LeftArm=arm or swing,RightArm=arm or -swing}
+   local breathe=CFrame.new(0,moving and math.abs(math.sin(t*12))*.06 or math.sin(t*2+r.seed)*.02,0)
    for p,v in r.parts do if p.Parent then
-    local angle=v.group=="LeftLeg" and -swing or v.group=="RightLeg" and swing or v.group=="LeftArm" and swing or v.group=="RightArm" and -swing or 0
-    local pivot=CFrame.new(v.rest.Position)
-    p.CFrame=r.visualCf*pivot*(angle~=0 and CFrame.Angles(angle,0,0) or CFrame.identity)*pivot:Inverse()*v.rest
+    local joint=WORKER_JOINTS[v.group]
+    if joint then
+     p.CFrame=r.visualCf*CFrame.new(joint)*CFrame.Angles(angles[v.group],0,0)*CFrame.new(-joint)*v.rest
+    else
+     p.CFrame=r.visualCf*breathe*v.rest
+    end
    end end
   end
  end)

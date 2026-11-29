@@ -1,5 +1,10 @@
 # Change history
 
+## 2026-11-29 — Shop employees get real faces and uniforms
+- Chef, Waiter, Technician and Stocker NPCs are rebuilt (`WorkerVisuals.prepare`): faces (eyes with shine, brows, nose, smile, blush), ears, hair, neck, rounded shoulders, sleeves with cuffs, hands, socks and shoes, and hips. Each role has its own look: Chef in a double-breasted coat with neckerchief, long apron and a puffed pleated toque; Waiter in a navy vest with a white shirt, bow tie, gold buttons, long waist apron and a towel over the arm; Technician in blue coveralls with a zip, reflective stripes, tool belt, gloves and a hard hat with goggles; Stocker in a green polo, canvas apron with box cutter and a backwards cap.
+- Arms and legs now swing from shoulder and hip joints on both the server and the client smoothing. Carrying, cooking, serving and restocking hold the hands forward. Before, limbs spun around their own middle, and the client overwrote the server's carry/work pose. Idle employees breathe slightly.
+- Staff outfits (Sushi/Cafe/Cyber) still recolor the uniform and add their gear on the new bodies. Files: `WorkerVisuals.luau`, `MidnightGameplay.client.luau`. Studio sandbox verified; not saved or published.
+
 ## 2026-11-29 — Crew aprons get real detail
 - Sakura/Midnight Crew aprons are rebuilt (`StyleRenderer.CrewApron`): tapered bib and flared skirt, dashed stitching, an embroidered motif (Sakura blossoms / Midnight moon and stars), neck straps with buttons over the shoulders into crossed back straps, a waist band with a two-loop back bow, a stitched two-section pocket with a pen, and a crew hem (Sakura two-tone ruffles / Midnight mint piping). The skirt flares slightly forward so walking legs do not poke through. Embroidery and stitching are SurfaceGui frames, so the apron stays around 26–37 parts.
 - The shop Preview for Crew items now shows copies of your own avatar wearing the real apron. Before, it showed staff dummies with the Cafe Team gear by mistake.

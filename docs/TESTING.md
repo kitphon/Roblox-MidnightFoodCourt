@@ -1,5 +1,12 @@
 # Test evidence and remaining verification
 
+## Employee NPC models — 2026-11-29
+- Environment: connected TEST Studio (PlaceId 120399989321685 / UniverseId 10772566896), pre-edit `sync_bridge.py check` SYNCED (29). Two single-client Studio Play sessions, sandbox profile, phone Device Emulator view, HUD hidden for captures. A temporary server `QA_Workers` Script hired all four employees through the real `Hire` command, ran `TutorialSkip` and opened the shop through `ToggleShop`. It was removed on Stop (0 `QA_` in Edit).
+- Visually checked: all four roles from the front (faces, hair, uniforms, hats), Sushi Team gear on all four new bodies, and a side view while working.
+- Animation, measured on the client: shoulders stayed at the joint, and hands moved forward (root-space z about -0.7 to -1.14) for Cooking, Serving, Restocking and carrying a dish, and swung while walking. The first build reached backward (sign error, fixed and re-measured). Live shift: Chef cooked, Waiter carried and served FRIED RICE and NOODLES, Stocker restocked.
+- Console: no game-script errors (known ConfigService fallbacks only).
+- Not tested: Cafe and Cyber Team on the new bodies (only Sushi was re-checked), performance with four full shops of employees, real phone, multiplayer.
+
 ## Crew apron detail — 2026-11-29
 - Environment: connected TEST Studio (PlaceId 120399989321685 / UniverseId 10772566896), pre-edit `sync_bridge.py check` SYNCED (29). Single-client Studio Play, sandbox profile, phone Device Emulator view. A temporary server `QA_Crew` Script granted packs and equipped through the real `Style.Command("StyleEquip")`. The user's R15 avatar was moved to a temporary lit QA platform for captures, with the HUD hidden. All `QA_` objects were removed (0 in Edit after Stop).
 - Visually checked: Sakura Crew on the R15 avatar from the front, close-up and back (blossoms, stitching, pocket with pen, ruffle hem, straps and buttons; the back bow is mostly hidden by this avatar's long hair). Midnight Crew on R15 (moon, stars, mint stitching and piping). Sakura on an R6 dummy from `CreateHumanoidModelFromDescription` (36 parts) fits the torso. The first build had a left-arm armband that stuck out as a block on the slim avatar arm, so it was removed.
