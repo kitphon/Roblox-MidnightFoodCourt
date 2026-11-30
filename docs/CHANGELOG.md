@@ -1,5 +1,8 @@
 # Change history
 
+## 2026-11-30 — Published
+- The user published the TEST place from Studio with all changes through `a80ece0` (Open Cloud place updateTime 2026-11-30T08:00:23Z). Version number not captured.
+
 ## 2026-11-30 — Mall and Upgrade titles clear of Roblox's phone buttons
 - On phones the Roblox menu/voice buttons covered the start of the `MIDNIGHT MALL • SUPPLIES` and `UPGRADE DESK` titles. Both windows now start the title after `GuiService.TopbarInset` (as the Kitchen window already did) and re-layout when the inset changes. Desktop is unchanged (the inset does not reach the window there). File: `MidnightManagement.client.luau`.
 - Studio verified; not saved or published.

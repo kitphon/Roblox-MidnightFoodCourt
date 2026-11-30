@@ -1,5 +1,9 @@
 # Test evidence and remaining verification
 
+## Publish after the 2026-11-30 fixes — 2026-11-30
+- The user reported publishing from Studio. Open Cloud `GET /cloud/v2/universes/10772566896/places/120399989321685` returned `updateTime` 2026-11-30T08:00:23Z (15:00:23 Bangkok). Studio scripts matched commit `a80ece0` (`sync_bridge.py check` SYNCED 29). The Creator Dashboard Version History could not be read (the browser pane was signed out), so the version number is not recorded.
+- No live join, multiplayer, phone or purchase test was run in this step.
+
 ## Mall and Upgrade titles on the phone — 2026-11-30
 - Environment: connected TEST Studio, single-client Play with the phone Device Emulator (viewport 750×381, `TopbarInset.Min.X` 164). Windows opened through the real `Buy ingredients` and `UpgradePrompt` ProximityPrompts from the client.
 - Mall title starts at x 172 (was 32 inside the window, under the Roblox buttons); captures show `MIDNIGHT MALL • SUPPLIES` and `UPGRADE DESK` fully visible beside the Roblox buttons. 0 game-script errors; 0 `QA_` in Edit after Stop.
