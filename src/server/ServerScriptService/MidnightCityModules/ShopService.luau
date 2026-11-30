@@ -1168,6 +1168,15 @@ local function buildStationGear(station,kit,recipe)
  local splash=({Color3.fromRGB(145,158,149),Color3.fromRGB(154,86,67),Color3.fromRGB(70,137,123)})[kit]
  p("Backsplash",Vector3.new(station.Size.X,1.8,.1),at(0,.9,station.Size.Z/2-.05),splash,Enum.Material.CeramicTiles)
  p("KickPlate",Vector3.new(station.Size.X-.2,.35,.06),station.CFrame*CFrame.new(0,-station.Size.Y/2+.25,-station.Size.Z/2-.03),dark,Enum.Material.Metal)
+ -- Cabinet front: stainless lip and corners, an inset panel and a rail above the ingredient guide (which stays clear).
+ local front,trim=-station.Size.Z/2,Color3.fromRGB(178,186,192)
+ local function body(x,y,z) return station.CFrame*CFrame.new(x,y,front+z) end
+ p("FacePlate",Vector3.new(station.Size.X-.36,station.Size.Y-.62,.04),body(0,.1,-.02),station.Color:Lerp(Color3.new(1,1,1),.1),Enum.Material.Metal)
+ p("CounterLip",Vector3.new(station.Size.X+.08,.16,.24),body(0,station.Size.Y/2-.04,-.06),trim,Enum.Material.Metal)
+ for _,side in {-1,1} do p("CornerTrim",Vector3.new(.1,station.Size.Y-.24,.1),body(side*(station.Size.X/2-.03),-.08,-.04),trim,Enum.Material.Metal) end
+ local railY,railLength=station.Size.Y/2-.42,station.Size.X-.7
+ p("FrontRail",Vector3.new(railLength,.09,.09),body(0,railY,-.2),trim,Enum.Material.Metal,Enum.PartType.Cylinder)
+ for _,side in {-1,1} do p("RailBracket",Vector3.new(.07,.07,.2),body(side*(railLength/2-.12),railY,-.1),trim,Enum.Material.Metal) end
  if kit==1 or kit==2 then
   for i=-1,1 do p("Knob",Vector3.new(.14,.28,.28),station.CFrame*CFrame.new(i*.6,-.85,-station.Size.Z/2-.07)*CFrame.Angles(0,math.rad(90),0),dark,Enum.Material.Metal,Enum.PartType.Cylinder) end
  end

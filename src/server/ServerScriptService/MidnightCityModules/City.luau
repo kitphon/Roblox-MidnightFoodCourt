@@ -580,8 +580,14 @@ function City.DressTrees(model,trunkName,crownName)
    crown.Size=Vector3.one*width*.85;crown.Position=Vector3.new(x,top+width*.3,z);crown.Color=green
    for _,side in {-1,1} do extra("TreeExtra",Vector3.one*width*.6,Vector3.new(x+side*width*.42,top+width*.05,z+side*width*.2),green:Lerp(Color3.new(1,1,1),.08)) end
   else
-   crown.Size=Vector3.one*width;crown.Position=Vector3.new(x,top+width*.3,z)
-   crown.Color=kind==4 and Color3.fromRGB(240,150,195) or kind==5 and Color3.fromRGB(222,132,58) or green
+   -- A slightly flattened crown with three overlapping clumps (shaded sides, lit top) instead of one round ball.
+   local base=kind==4 and Color3.fromRGB(240,150,195) or kind==5 and Color3.fromRGB(222,132,58) or green
+   crown.Size=Vector3.new(width*.9,width*.78,width*.9);crown.Position=Vector3.new(x,top+width*.28,z);crown.Color=base
+   local turn=(i%4)*math.pi/2
+   for _,l in {{-.36,0,.16,.62,base:Lerp(Color3.new(),.14)},{.34,.06,-.18,.58,base:Lerp(Color3.new(),.07)},{.04,.38,.06,.5,base:Lerp(Color3.new(1,1,1),.12)}} do
+    local ox,oz=l[1]*math.cos(turn)-l[3]*math.sin(turn),l[1]*math.sin(turn)+l[3]*math.cos(turn)
+    extra("TreeLobe",Vector3.one*width*l[4],Vector3.new(x+ox*width,top+width*(.28+l[2]),z+oz*width),l[5])
+   end
   end
   for _,part in {trunk,crown} do if part:GetAttribute("DiningTreeBaseCFrame") then part:SetAttribute("DiningTreeBaseCFrame",part.CFrame) end end
   if i%2==0 then

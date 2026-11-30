@@ -613,7 +613,9 @@ task.spawn(function()
       style:SetAttribute("GlowPower",power)
       for _,p in style:GetDescendants() do
        if p:GetAttribute("PowerGlow") then p.Material=power and Enum.Material.Neon or Enum.Material.SmoothPlastic
-       elseif p:IsA("Light") and p:GetAttribute("PowerLight") then p.Enabled=power end
+       elseif p:IsA("Light") and p:GetAttribute("PowerLight") then p.Enabled=power
+       -- Self-lit signs/grids stay unlit by the world (street lights would keep them readable) and drop to a faint glow.
+       elseif p:IsA("SurfaceGui") and p:GetAttribute("PowerGui") then p.Brightness=power and 1 or .12 end
       end
      end
     end
@@ -782,7 +784,10 @@ task.spawn(function()
     r.far=0
    end
    local spin=CFrame.Angles(r.roll,0,0)
-   for p,v in r.parts do if p.Parent then p.CFrame=cf*v.rest*(v.wheel and spin or CFrame.identity) end end
+   -- One bulk move per car instead of a property write per part.
+   local parts,frames=r.list or {},r.frames or {};table.clear(parts);table.clear(frames);r.list,r.frames=parts,frames
+   for p,v in r.parts do if p.Parent then table.insert(parts,p);table.insert(frames,cf*v.rest*(v.wheel and spin or CFrame.identity)) end end
+   if #parts>0 then workspace:BulkMoveTo(parts,frames,Enum.BulkMoveMode.FireCFrameChanged) end
   end
  end)
 end)

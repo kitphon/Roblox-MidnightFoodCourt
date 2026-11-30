@@ -278,7 +278,7 @@ local function makeCar(i,x,dir)
  local style=STYLES[(i-1)%#STYLES+1]
  local list=style.Colors;local c=list[math.random(1,#list)];local paint=Color3.fromRGB(c[1],c[2],c[3])
  local m,part=vehicle("Car_"..i,x,dir)
- local L=style.Length;local glass=Color3.fromRGB(38,56,74);local trim=Color3.fromRGB(34,36,42)
+ local L=style.Length;local glass=Color3.fromRGB(92,128,152);local trim=Color3.fromRGB(34,36,42)
  if style.Van then
   part("Body",Vector3.new(5.2,3.4,L),Vector3.new(0,2.65,0),paint)
   part("Windshield",Vector3.new(4.6,1.3,.12),Vector3.new(0,3.55,-L/2-.03),glass,Enum.Material.Glass)
@@ -286,14 +286,26 @@ local function makeCar(i,x,dir)
   part("Stripe",Vector3.new(5.25,.35,L*.9),Vector3.new(0,2.2,0),paint:Lerp(Color3.new(),.35))
  else
   part("Body",Vector3.new(5.2,1.5,L),Vector3.new(0,1.65,0),paint)
-  part("Cabin",style.Cabin,Vector3.new(0,3.1,style.CabinZ),glass,Enum.Material.Glass)
-  part("Roof",Vector3.new(style.Cabin.X+.15,.25,style.Cabin.Z-.6),Vector3.new(0,3.1+style.Cabin.Y/2,style.CabinZ),paint)
+  -- Painted cabin with inset glass, so the pillars read as a car rather than one dark block.
+  local cab,cz=style.Cabin,style.CabinZ
+  part("Cabin",cab,Vector3.new(0,3.1,cz),paint)
+  for _,end_ in {-1,1} do part(end_<0 and "Windshield" or "RearWindow",Vector3.new(cab.X-.5,cab.Y-.3,.1),Vector3.new(0,3.08,cz+end_*(cab.Z/2+.03)),glass,Enum.Material.Glass) end
+  for _,side in {-1,1} do for _,half in {-1,1} do
+   part("SideWindow",Vector3.new(.1,cab.Y-.38,cab.Z*.4),Vector3.new(side*(cab.X/2+.03),3.1,cz+half*cab.Z*.23),glass,Enum.Material.Glass).Reflectance=.12
+  end end
+  part("Roof",Vector3.new(cab.X+.15,.25,cab.Z-.6),Vector3.new(0,3.1+cab.Y/2,cz),paint)
   if style.Sign then part("TaxiSign",Vector3.new(1.6,.5,.7),Vector3.new(0,4.25,style.CabinZ),Color3.fromRGB(255,214,90),Enum.Material.Neon) end
  end
  part("Bumper",Vector3.new(5.3,.45,.4),Vector3.new(0,1.05,-L/2-.1),trim)
  part("Bumper",Vector3.new(5.3,.45,.4),Vector3.new(0,1.05,L/2+.1),trim)
  lights(part,L,style.Van and 1.75 or 1.95,5.2)
  wheels(part,L,.95)
+ local lampY=style.Van and 1.75 or 1.95
+ part("Grille",Vector3.new(2.4,.5,.1),Vector3.new(0,lampY,-L/2-.06),trim)
+ part("Plate",Vector3.new(1.1,.38,.06),Vector3.new(0,lampY-.05,L/2+.06),Color3.fromRGB(236,232,214))
+ for _,x in {-CAR_HALF_WIDTH+.25,CAR_HALF_WIDTH-.25} do for _,z in {-L/2+1.9,L/2-1.9} do
+  part("Hubcap",Vector3.new(.08,.95,.95),Vector3.new(x+(x<0 and -.38 or .38),.95,z),Color3.fromRGB(176,182,188),Enum.Material.Metal,Enum.PartType.Cylinder)
+ end end
  m:SetAttribute("CarKind",style.Kind)
  -- Solid box the clients move with the visible body so players cannot walk through the car.
  m:SetAttribute("HitboxSize",Vector3.new(5.4,style.Van and 4.4 or 3.6,L+.6));m:SetAttribute("HitboxY",style.Van and 2.35 or 2)

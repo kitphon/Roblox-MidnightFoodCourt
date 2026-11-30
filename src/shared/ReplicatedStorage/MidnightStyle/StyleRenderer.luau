@@ -64,7 +64,7 @@ local function sign(parent,name,text,pos,size,color)
 end
 local function glowSign(parent,name,text,pos,size,color,font)
  local p=sign(parent,name,text,pos,size,color)
- local gui=p:FindFirstChildOfClass("SurfaceGui");gui.LightInfluence=0
+ local gui=p:FindFirstChildOfClass("SurfaceGui");gui.LightInfluence=0;gui:SetAttribute("PowerGui",true)
  gui.TextLabel.Font=font or Enum.Font.GothamBlack
  return p
 end
@@ -148,6 +148,7 @@ local function floorPattern(folder,f,pos,xa,xb,za,zb,main)
   local p=part(folder,name,Vector3.new(d,.02,w),pos((xa+xb)/2,(za+zb)/2)+Vector3.new(0,.07,0),Color3.new(),Enum.Material.SmoothPlastic)
   p.CFrame=CFrame.new(p.Position)*CFrame.Angles(0,math.pi/2,0);p.Transparency=1;p.CastShadow=false
   local g=Instance.new("SurfaceGui");g.Face=Enum.NormalId.Top;g.SizingMode=Enum.SurfaceGuiSizingMode.PixelsPerStud;g.PixelsPerStud=pps;g.LightInfluence=lightInfluence or 1;g.Parent=p
+  if lightInfluence==0 then g:SetAttribute("PowerGui",true) end -- self-lit grid dims in a BLACKOUT
   return g,w*pps,d*pps
  end
  local function rect(g,x,y,rw,rh,color) local fr=Instance.new("Frame");fr.BorderSizePixel=0;fr.BackgroundColor3=color;fr.Position=UDim2.fromOffset(x,y);fr.Size=UDim2.fromOffset(rw,rh);fr.Parent=g;return fr end
@@ -760,7 +761,7 @@ local function buildFinish(model,themeId,parent,at,wallTaken)
     for _,dy in {-.35,0,.35} do table.insert(made,small(upright(folder,"ChochinRib",.03,1.03-math.abs(dy)*.4,c+Vector3.new(0,dy,0),Color3.fromRGB(150,40,36)))) end
    end
    local banner=glowSign(folder,"NoboriBanner",side<0 and "R\nA\nM\nE\nN" or "O\nP\nE\nN",at(side*16,3.1,-10.24),Vector2.new(1.0,3.6),Color3.fromRGB(40,30,26),Enum.Font.Antique)
-   banner.Color=Color3.fromRGB(240,226,196);banner:FindFirstChildOfClass("SurfaceGui").LightInfluence=1
+   banner.Color=Color3.fromRGB(240,226,196);local bannerGui=banner:FindFirstChildOfClass("SurfaceGui");bannerGui.LightInfluence=1;bannerGui:SetAttribute("PowerGui",nil) -- cloth banner, lit by the world
    table.insert(made,banner)
    return made
   end)
@@ -1094,7 +1095,7 @@ function R.Build(model,themeId,slots,parent,name)
    local moon=glow(ball(folder,"SignMoon",Vector3.new(.62,.62,.06),base+Vector3.new(2.05,.3,-.08),Color3.fromRGB(255,224,130)))
    small(ball(folder,"SignMoonShade",Vector3.new(.52,.52,.06),base+Vector3.new(1.88,.38,-.1),Color3.fromRGB(14,16,24)))
    for i,p in {{1.62,.62},{2.35,-.3},{1.75,-.45}} do glow(ball(folder,"SignStar",Vector3.new(.1,.1,.05),base+Vector3.new(p[1],p[2],-.08),Color3.fromRGB(255,240,200))) end
-   local gui=Instance.new("SurfaceGui");gui.Face=Enum.NormalId.Front;gui.SizingMode=Enum.SurfaceGuiSizingMode.PixelsPerStud;gui.PixelsPerStud=50;gui.LightInfluence=0;gui.Parent=backer
+   local gui=Instance.new("SurfaceGui");gui.Face=Enum.NormalId.Front;gui.SizingMode=Enum.SurfaceGuiSizingMode.PixelsPerStud;gui.PixelsPerStud=50;gui.LightInfluence=0;gui:SetAttribute("PowerGui",true);gui.Parent=backer
    local main=Instance.new("TextLabel");main.BackgroundTransparency=1;main.Position=UDim2.fromScale(.24,.1);main.Size=UDim2.fromScale(.72,owner and .55 or .8);main.Text="OPEN LATE";main.TextColor3=c;main.Font=Enum.Font.GothamBlack;main.TextScaled=true;main.Parent=gui
    local stroke=Instance.new("UIStroke");stroke.Color=c:Lerp(Color3.new(1,1,1),.55);stroke.Thickness=2;stroke.Parent=main
    if owner then

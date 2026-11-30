@@ -1,5 +1,29 @@
 # Test evidence and remaining verification
 
+## Street trees and cars — 2026-11-30
+- Environment: connected TEST Studio, single-client Studio Play with the phone Device Emulator; client camera and HUD changes only (no QA server scripts; 0 `QA_` in Edit).
+- Captures: shop front and street side show lumpy multi-clump crowns instead of balls; a following camera on a moving black sedan and a taxi shows the windows, pillars, grille, plate and hubcaps. The first glass color was too dark on a black car and was lightened.
+- Counts: 99 `TreeLobe`, 12 cars / 303 car parts. With `BulkMoveTo`, windshield-to-body offsets matched the rest offsets on a hatchback, sedan, van and taxi (e.g. sedan 0, 1.43, -1.93), so parts stay together while driving. Console: no game-script errors.
+- Not tested: phone FPS with the extra parts, the City Bus event, the car hitbox bump after the BulkMoveTo change.
+
+## Visual review and cooking station cabinets — 2026-11-30
+- Environment: connected TEST Studio, single-client Studio Play with the phone Device Emulator, sandbox. Temporary `QA_Look` server Scripts (Play only; 0 `QA_` in Edit after Stop).
+- Review captures: overview, default shop front, kitchen, stations close-up, a sedan, a customer, the street opposite and the backroom. Plainest models found: cooking station bodies (plain blocks), single-ball street tree crowns, sedans without windows, a bare backroom. Shop fronts, signs, opposite buildings and customers were fine.
+- After the station change: captures of the default kitchen and Japanese Night showed the lip, corners, panel and rail on all six stations, with the guide panels readable. Gear parts per shop rose by 42 (139 total for six stations). Console: no game-script errors.
+- Not tested: real phone, other plots' kitchens side by side.
+
+## Landscape from loading, BLACKOUT signs, SHADOW restyle — 2026-11-30
+- Environment: connected TEST Studio, single-client Studio Play with the phone Device Emulator, sandbox. Temporary `QA_Fix3` server Script, `QA_Fix3Fn` and `QA_Results`, all gone after Stop (0 `QA_` in Edit). After the `default.project.json` edit the bridge reported "Rojo project changed"; it was restarted with `start_sync.py --restart` and then reported SYNCED (29) with no scene warning.
+- Orientation: Edit and Play `StarterGui.ScreenOrientation` = `LandscapeSensor`; client `PlayerGui.ScreenOrientation` = `LandscapeSensor` after spawn.
+- BLACKOUT: all 10 Gems themes, power off then on. Tagged GUIs per theme: Retro 3, Space 3, Japan 3, Neon 4, Cozy 1, Songkran 1, others 0. In every step 0 had the wrong `LightInfluence` and 0 `PowerGlow` parts had the wrong material. The Open Late sign uses the same attribute but was not equipped in this run.
+- SHADOW: during a shift, the event was set to SHADOW and the theme changed from Space Bistro to Japanese Night. The new theme's 3 pendant lights pulsed between 0.27 and 0.73 brightness over 2 s.
+- Screenshots: Studio rendered the 3D view white in both Play and Edit this session (UI still drew), so this run has no visual capture. The checks above are property reads.
+- Recheck after a Studio restart (new connection id, place v324 with all changes and `StarterGui.ScreenOrientation=LandscapeSensor` confirmed in Edit): Edit captures render normally, but Play captures still show only the UI over a white 3D view. Client Lighting (ClockTime 23, Exposure 0, Bloom 0.15, Atmosphere 0.28) and camera were normal. Temporarily switching `StarterGui` and the HUD guard back to `Sensor` did not change it, so the landscape lock is not the cause; both were restored. Screen access to Studio was declined, so whether the real Play viewport is white is unconfirmed.
+- Checkpoint (first pass): `sync_bridge.py check` reported "Scene/models changed in Studio" from that StarterGui toggle. Not cleared, the bridge not restarted; the user reopened the place.
+- After the user reopened the place (new connection, v325, `StarterGui=LandscapeSensor`, SYNCED 29, scene flag cleared): Play renders normally again in landscape. Captures of the Space Bistro corner with power on and off showed that the `LightInfluence=1` approach left the SPACE sign and OPEN LATE text readable under street light. Changed to `Brightness` 1 → 0.12; the capture then showed both signs and the floor grid clearly dimmed. Rerun of all 10 themes, power off then on, with the Open Late sign equipped: tagged GUIs Retro 4, Ocean 1, Bamboo 1, Space 4, Japan 1, Neon 4, Cozy 2, Halloween 1, Christmas 1, Songkran 2; 0 wrong `Brightness`/`LightInfluence` and 0 wrong `PowerGlow` in every step. Console: no game-script errors. 0 `QA_` after Stop.
+- Console: no game-script errors (known ConfigService fallbacks only).
+- Not tested: a real phone held in portrait while loading, the event timer firing BLACKOUT or SHADOW by itself.
+
 ## Landscape lock on phones — 2026-11-29
 - Environment: connected TEST Studio, single-client Studio Play with the phone Device Emulator. Edit `StarterGui.ScreenOrientation` is `Sensor`.
 - The first version set the value once at script start; after spawn it read `Sensor` again. With the re-apply guard it read `LandscapeSensor` after spawn, after forcing `Sensor` on the client, and after a server `LoadCharacter` respawn. Console: no game-script errors.

@@ -1,5 +1,20 @@
 # Change history
 
+## 2026-11-30 — Street trees and cars
+- `City.DressTrees`: round, blossom and autumn street trees (shop rows) now have a slightly flattened crown plus three `TreeLobe` clumps (shaded sides, lit top, turned per tree) instead of one ball. Pine, cluster and park trees are unchanged. 99 lobes in the city (+3 per tree). Lobes carry `TreeRowDecor`, so the Dining Area shift still moves them.
+- `Transit.makeCar`: sedans, hatchbacks and taxis have a painted cabin with windshield, rear window and split side windows (lighter glass with a slight reflection) instead of one dark glass block. All cars and vans gained a grille, a rear plate and four hubcaps. 12 cars = 303 parts.
+- `MidnightGameplay` traffic smoothing moves each car's parts with one `workspace:BulkMoveTo` call per frame instead of a CFrame write per part.
+- Studio verified; not saved or published.
+
+## 2026-11-30 — Cooking station cabinets
+- `ShopService.buildStationGear`: every cooking station body now has a stainless counter lip, corner trims, a slightly lighter inset front panel and a front rail with brackets (7 parts per station, about 170 across four shops). The rail sits between the ingredient guide and the lip, so the guide text stays clear. The front panel follows each station's own color, including locked stations. Studio verified; not saved or published.
+
+## 2026-11-30 — Landscape from loading, glowing signs dim in a BLACKOUT
+- `default.project.json` and the Studio place set `StarterGui.ScreenOrientation=LandscapeSensor`, so phones are landscape from the first frame, not only after `MidnightCityHUD` runs. The HUD re-apply guard stays as a backup.
+- Self-lit SurfaceGuis carry a `PowerGui` attribute: the theme glow signs (Retro DINER/OPEN, Space SPACE/BISTRO, Japan RAMEN/OPEN, Neon EAT/24H, Cozy and Songkran signs), the Space floor grid and the Open Late sign text. `MidnightGameplay` drops their `Brightness` to 0.12 when the storefront power is off and back to 1 when it returns (they stay self-lit; switching them to world lighting left them readable under the street lights). The Japanese cloth RAMEN/OPEN banners are world-lit and untagged. Before, all of these kept glowing in a BLACKOUT.
+- SHADOW after a restyle needed no change: the pulse already re-reads every `ShopLight` each tick.
+- Files: `StyleRenderer.luau`, `MidnightGameplay.client.luau`, `default.project.json` (sync bridge restarted for the project change). Studio verified; not saved or published.
+
 ## 2026-11-29 — Phones stay in landscape
 - `MidnightCityHUD` sets `PlayerGui.ScreenOrientation` to `LandscapeSensor`, so phones no longer turn the game to portrait (they can still flip between the two landscape sides). It re-applies the value whenever it changes, because spawning copies the place's `StarterGui.ScreenOrientation=Sensor` back. The StarterGui scene property was left unchanged to avoid a scene export. Studio verified; not saved or published.
 
