@@ -17,6 +17,7 @@ Evidence combines the user's earlier handoff, saved QA reports, and current Stud
 - Current access/early-tester list must be read from Dashboard; do not infer it from old Private/Playtesters/Limited badges.
 
 ## Latest completed work
+2026-11-30 furnished backroom COMPLETE (source only; NOT PUBLISHED after v322): fridge, crates, sacks, gas tanks, pipes and clock in the stock room; rug, bookshelf, water cooler and plant in the office. Paths checked with pathfinding.
 2026-11-30 street trees and cars COMPLETE (source only; NOT PUBLISHED after v322): lobed tree crowns, car windows/grille/plate/hubcaps, BulkMoveTo for client car smoothing. Visual review queue left: backroom.
 2026-11-30 cooking station cabinets COMPLETE (source only; NOT PUBLISHED after v322): stainless lip, corner trims, inset panel and rail on every station body. Visual review queue: street trees, sedans, backroom.
 2026-11-30 small fixes COMPLETE (source only; NOT PUBLISHED after v322): `StarterGui.ScreenOrientation=LandscapeSensor` in the project file and the place, glowing theme signs and the Space grid dim in a BLACKOUT, SHADOW restyle confirmed fine. After the user reopened the place, Play renders normally, the scene flag cleared and the sign dimming was switched to Brightness 0.12 and rechecked visually. PENDING: Publish, then a real phone check.

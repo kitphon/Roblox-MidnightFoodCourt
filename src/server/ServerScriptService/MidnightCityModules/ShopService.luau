@@ -792,6 +792,54 @@ local function buildBackroom(shop)
  end
  part("OfficeNoticeBoard",Vector3.new(7,3.3,.18),Vector3.new(-6,7.2,backZ-.65),Color3.fromRGB(155,118,77)).Material=Enum.Material.Wood
  for n=1,3 do part("OfficePaper",Vector3.new(1.4,2,.04),Vector3.new(-9+n*1.8,7.2,backZ-.79),Color3.fromRGB(235,229,203)).CanCollide=false end
+ -- Lived-in props kept against the walls: the kitchen door (x 11-15.5), the aisle to the racks and the
+ -- office doorway (x 7-13) stay clear. Small pieces do not collide.
+ local function prop(name,size,offset,color,material,shape,collide)
+  local p=part(name,size,offset,color);p.Material=material or Enum.Material.SmoothPlastic;p.CanCollide=collide==true;p.CastShadow=size.Magnitude>1.5
+  if shape then p.Shape=shape end;return p
+ end
+ local function upright(p) p.CFrame=CFrame.new(p.Position)*CFrame.Angles(0,0,math.pi/2);return p end
+ local white,metal=Color3.fromRGB(214,220,220),Color3.fromRGB(150,160,165)
+ -- Stock room: upright fridge on the right wall, a crate stack in the corner and a sack pallet by the back wall.
+ prop("Fridge",Vector3.new(1.5,7,3.6),Vector3.new(14.75,4,17.5),white,Enum.Material.Metal,nil,true)
+ prop("FridgeSeam",Vector3.new(.05,6.6,.06),Vector3.new(13.98,4,17.5),Color3.fromRGB(120,130,134))
+ for _,z in {17.1,17.9} do prop("FridgeHandle",Vector3.new(.14,1.8,.14),Vector3.new(13.9,4.6,z),metal,Enum.Material.Metal) end
+ prop("FridgeVent",Vector3.new(.05,.4,3.2),Vector3.new(13.98,.95,17.5),Color3.fromRGB(70,78,82))
+ for n,c in {{14.4,21.4,1.6},{14.6,21.6,3.2}} do
+  local crate=prop("StockCrate",Vector3.new(1.9,1.6,1.9),Vector3.new(c[1],.5+c[3]-.8,c[2]),Color3.fromRGB(150,108,64),Enum.Material.WoodPlanks,nil,n~=2)
+  crate.Orientation=Vector3.new(0,(n-1)*9,0)
+ end
+ prop("Pallet",Vector3.new(3.4,.35,2.4),Vector3.new(5,.7,11.9),Color3.fromRGB(162,124,80),Enum.Material.WoodPlanks,nil,true)
+ -- Flat sacks laid in two layers, each with a printed band, read as rice bags rather than balls.
+ for n,o in {{-.8,0,0},{.8,0,0},{0,.72,.1}} do
+  local sack=prop("RiceSack",Vector3.new(1.5,.72,2.1),Vector3.new(5+o[1],1.24+o[2],11.9+o[3]),Color3.fromRGB(226,212,170):Lerp(Color3.fromRGB(196,180,140),n*.2),Enum.Material.Fabric)
+  sack.Orientation=Vector3.new(0,(n-2)*6,0)
+  local band=prop("SackLabel",Vector3.new(1.52,.3,.5),Vector3.new(5+o[1],1.26+o[2],11.9+o[3]),Color3.fromRGB(196,64,52),Enum.Material.Fabric)
+  band.Orientation=sack.Orientation
+ end
+ for n,x in {-12.1,-11.25} do
+  upright(prop("GasTank",Vector3.new(2.1,.8,.8),Vector3.new(x,1.55,10.95),Color3.fromRGB(196,52,48),Enum.Material.Metal,Enum.PartType.Cylinder))
+  upright(prop("GasValve",Vector3.new(.3,.32,.32),Vector3.new(x,2.75,10.95),metal,Enum.Material.Metal,Enum.PartType.Cylinder))
+ end
+ for _,y in {10.1,10.6} do prop("CeilingPipe",Vector3.new(.35,.35,dividerZ-10.6),Vector3.new(15.2,y,(10.5+dividerZ)/2),Color3.fromRGB(120,128,124),Enum.Material.Metal) end
+ local clock=prop("WallClock",Vector3.new(.12,1.3,1.3),Vector3.new(15.42,8.6,17.5),white,nil,Enum.PartType.Cylinder)
+ prop("ClockRim",Vector3.new(.1,1.45,1.45),Vector3.new(15.47,8.6,17.5),Color3.fromRGB(40,46,50),nil,Enum.PartType.Cylinder)
+ prop("ClockHand",Vector3.new(.04,.5,.07),Vector3.new(clock.Position.X-origin.X-.08,8.78,17.5),Color3.fromRGB(30,30,30))
+ prop("ClockHand",Vector3.new(.04,.07,.38),Vector3.new(clock.Position.X-origin.X-.08,8.6,17.66),Color3.fromRGB(30,30,30))
+ -- Office: a rug under the desk (its chair is part of the Upgrade desk), a bookshelf and water cooler on the right wall, a corner plant.
+ prop("OfficeRug",Vector3.new(9.5,.05,5.6),Vector3.new(-4,.53,30.2),Color3.fromRGB(128,62,58),Enum.Material.Fabric)
+ prop("Bookshelf",Vector3.new(1.2,5,3.4),Vector3.new(14.85,3,29.5),Color3.fromRGB(116,82,52),Enum.Material.Wood,nil,true)
+ local bookColors={Color3.fromRGB(190,62,58),Color3.fromRGB(52,96,160),Color3.fromRGB(226,180,70),Color3.fromRGB(66,140,104)}
+ for row,y in {2.15,3.95} do
+  prop("ShelfBoard",Vector3.new(.06,.12,3.2),Vector3.new(14.22,y-.72,29.5),Color3.fromRGB(92,64,40),Enum.Material.Wood)
+  for b=1,4 do prop("Binder",Vector3.new(.1,1.2,.5),Vector3.new(14.2,y,28.25+b*.6+(row-1)*.15),bookColors[(b+row)%4+1]) end
+ end
+ prop("CoolerBody",Vector3.new(1.2,3.1,1.2),Vector3.new(14.85,2.05,34),white,nil,nil,true)
+ upright(prop("CoolerBottle",Vector3.new(1.5,.95,.95),Vector3.new(14.85,4.35,34),Color3.fromRGB(120,180,230),Enum.Material.Glass,Enum.PartType.Cylinder)).Transparency=.3
+ prop("CoolerTap",Vector3.new(.18,.2,.25),Vector3.new(14.2,2.9,34),Color3.fromRGB(70,120,210))
+ prop("CoolerTapHot",Vector3.new(.18,.2,.25),Vector3.new(14.2,2.9,34.4),Color3.fromRGB(210,70,60))
+ upright(prop("PlantPot",Vector3.new(1.3,1.2,1.2),Vector3.new(14.6,1.15,35.8),Color3.fromRGB(176,98,64),Enum.Material.Slate,Enum.PartType.Cylinder))
+ for n,o in {{0,1.6,0,1.4},{-.35,2.3,.2,1.1},{.3,2.7,-.15,.9}} do prop("PlantLeaves",Vector3.one*o[4],Vector3.new(14.6+o[1],.5+o[2],35.8+o[3]),Color3.fromRGB(56+n*10,124+n*8,70),Enum.Material.Grass,Enum.PartType.Ball) end
 end
 
 local function buildWorldActions(shop)

@@ -1,5 +1,9 @@
 # Change history
 
+## 2026-11-30 — Furnished backroom
+- `ShopService.buildBackroom`: the stock room gets an upright fridge, a crate stack, a pallet of flat rice sacks, two gas tanks by the receiving bench, ceiling pipes and a wall clock. The office gets a rug under the desk, a bookshelf with binders, a water cooler and a corner plant. 44 parts per shop, all against the walls; the kitchen door, the aisle to the racks and the office doorway stay clear. Only the fridge, crates, pallet, bookshelf and cooler collide.
+- Studio verified; not saved or published.
+
 ## 2026-11-30 — Street trees and cars
 - `City.DressTrees`: round, blossom and autumn street trees (shop rows) now have a slightly flattened crown plus three `TreeLobe` clumps (shaded sides, lit top, turned per tree) instead of one ball. Pine, cluster and park trees are unchanged. 99 lobes in the city (+3 per tree). Lobes carry `TreeRowDecor`, so the Dining Area shift still moves them.
 - `Transit.makeCar`: sedans, hatchbacks and taxis have a painted cabin with windshield, rear window and split side windows (lighter glass with a slight reflection) instead of one dark glass block. All cars and vans gained a grille, a rear plate and four hubcaps. 12 cars = 303 parts.

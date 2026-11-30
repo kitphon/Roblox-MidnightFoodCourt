@@ -1,5 +1,12 @@
 # Test evidence and remaining verification
 
+## Furnished backroom — 2026-11-30
+- Environment: connected TEST Studio, single-client Studio Play with the phone Device Emulator; client camera/HUD changes only and read-only server checks (0 `QA_` in Edit).
+- Layout mapped first: kitchen door at x 11–15.5 (z 10), racks on the left wall and divider, office doorway x 7–13, Upgrade desk with its own chair.
+- Captures: stock room toward the fridge and office door, stock room toward the bench and pallet, and the office. The first sacks were round and looked like eggs; they were changed to flat stacked sacks with a red band. A duplicate office chair was removed because the Upgrade desk already has one.
+- Pathfinding (agent radius 1.2, height 5) from the kitchen door to racks 1, 2, 3 and 6, the office, the desk and the fuse box: all `Success`. 44 new parts per shop × 4 shops. Console: no game-script errors.
+- Not tested: a hand-walked route on a phone, NPC Stocker walking with the new props.
+
 ## Street trees and cars — 2026-11-30
 - Environment: connected TEST Studio, single-client Studio Play with the phone Device Emulator; client camera and HUD changes only (no QA server scripts; 0 `QA_` in Edit).
 - Captures: shop front and street side show lumpy multi-clump crowns instead of balls; a following camera on a moving black sedan and a taxi shows the windows, pillars, grille, plate and hubcaps. The first glass color was too dark on a black car and was lightened.
