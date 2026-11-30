@@ -17,6 +17,9 @@ Evidence combines the user's earlier handoff, saved QA reports, and current Stud
 - Current access/early-tester list must be read from Dashboard; do not infer it from old Private/Playtesters/Limited badges.
 
 ## Latest completed work
+2026-11-30 Mall stop shelter COMPLETE (source only; NOT PUBLISHED after v322): all five bus stops now share the same shelter.
+2026-11-30 back lot COMPLETE (source only; NOT PUBLISHED after v322): staff yard, herb garden, trees, lamp and lit fence on the grass behind each shop. The visual review queue is now empty.
+2026-11-30 bus shelters COMPLETE (source only; NOT PUBLISHED after v322): sheltered stops with lit signs, bench and route panel at Kitchen 1–4, moved 19 studs left of each shop so the storefront stays visible. The pre-existing drop-off bug (riders left on the road beside the bus) is fixed with a delayed re-place.
 2026-11-30 furnished backroom COMPLETE (source only; NOT PUBLISHED after v322): fridge, crates, sacks, gas tanks, pipes and clock in the stock room; rug, bookshelf, water cooler and plant in the office. Paths checked with pathfinding.
 2026-11-30 street trees and cars COMPLETE (source only; NOT PUBLISHED after v322): lobed tree crowns, car windows/grille/plate/hubcaps, BulkMoveTo for client car smoothing. Visual review queue left: backroom.
 2026-11-30 cooking station cabinets COMPLETE (source only; NOT PUBLISHED after v322): stainless lip, corner trims, inset panel and rail on every station body. Visual review queue: street trees, sedans, backroom.

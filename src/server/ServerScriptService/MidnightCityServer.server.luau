@@ -11,7 +11,7 @@ local Style=require(folder.StyleService)
 local Transit=require(folder.Transit)
 local network=RS:WaitForChild("MidnightNetwork")
 require(RS.MidnightStyle.FoodFactory).RegisterAll(RS:WaitForChild("MidnightIcons"))
-Catalog.Start();Profiles.Start();Shops.Start();City.Start();Transit.Start();Style.Start(Shops);require(folder.ShopSaves).Start(Shops)
+Catalog.Start();Profiles.Start();Shops.Start();Transit.Prepare();City.Start();Transit.Start();Style.Start(Shops);require(folder.ShopSaves).Start(Shops)
 require(folder.Courier).Start(Shops);require(folder.Leaderboards).Start(Shops)
 -- Separate buckets so menu refreshes never block gameplay commands (e.g. CookSkill timing).
 local lastSnapshot,lastCommand,skillWindow={},{},{}

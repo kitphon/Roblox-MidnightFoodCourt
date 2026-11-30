@@ -840,6 +840,63 @@ local function buildBackroom(shop)
  prop("CoolerTapHot",Vector3.new(.18,.2,.25),Vector3.new(14.2,2.9,34.4),Color3.fromRGB(210,70,60))
  upright(prop("PlantPot",Vector3.new(1.3,1.2,1.2),Vector3.new(14.6,1.15,35.8),Color3.fromRGB(176,98,64),Enum.Material.Slate,Enum.PartType.Cylinder))
  for n,o in {{0,1.6,0,1.4},{-.35,2.3,.2,1.1},{.3,2.7,-.15,.9}} do prop("PlantLeaves",Vector3.one*o[4],Vector3.new(14.6+o[1],.5+o[2],35.8+o[3]),Color3.fromRGB(56+n*10,124+n*8,70),Enum.Material.Grass,Enum.PartType.Ball) end
+ -- Back lot on the grass behind the backroom: a lit staff yard by the wall, herb beds and a back fence,
+ -- so the area seen from high cameras is not an empty dark field.
+ local lotOld=model:FindFirstChild("BackLot");if lotOld then lotOld:Destroy() end
+ local lot=Instance.new("Folder");lot.Name="BackLot";lot.Parent=model
+ local wallBack=backZ+.5
+ local grassTop=1-origin.Y -- the city grass tiles are 1 stud thick at y 0.5
+ local function lp(name,size,x,y,z,color,material,shape,collide)
+  local p=Instance.new("Part");p.Name=name;p.Size=size;p.Position=origin+Vector3.new(x,grassTop+y,z);p.Color=color;p.Material=material or Enum.Material.SmoothPlastic
+  p.Anchored=true;p.CanCollide=collide==true;p.CanTouch=false;p.CastShadow=size.Magnitude>2;if shape then p.Shape=shape end;p.Parent=lot;return p
+ end
+ local function stand(p) p.CFrame=CFrame.new(p.Position)*CFrame.Angles(0,0,math.pi/2);return p end
+ lp("YardSlab",Vector3.new(30,.12,10),0,.06,wallBack+5,Color3.fromRGB(96,100,104),Enum.Material.Concrete,nil,true)
+ for n,x in {-11,-6.2} do
+  local bodyColor=n==1 and Color3.fromRGB(46,96,70) or Color3.fromRGB(52,72,110)
+  lp("Dumpster",Vector3.new(4.2,3,2.6),x,1.62,wallBack+1.7,bodyColor,Enum.Material.Metal,nil,true)
+  lp("DumpsterLid",Vector3.new(4.3,.2,2.7),x,3.2,wallBack+1.7,bodyColor:Lerp(Color3.new(),.35),Enum.Material.Metal)
+  lp("DumpsterBand",Vector3.new(4.25,.3,2.65),x,2.3,wallBack+1.7,Color3.fromRGB(230,196,80))
+ end
+ for n,x in {-2.6,-1.3} do
+  stand(lp("RecycleBin",Vector3.new(2.2,1.1,1.1),x,1.22,wallBack+1.1,n==1 and Color3.fromRGB(52,120,200) or Color3.fromRGB(70,150,80),nil,Enum.PartType.Cylinder,true))
+  stand(lp("BinLid",Vector3.new(.15,1.2,1.2),x,2.38,wallBack+1.1,Color3.fromRGB(40,44,48),nil,Enum.PartType.Cylinder))
+ end
+ lp("LotPallet",Vector3.new(3.2,.35,2.4),3.5,.3,wallBack+1.6,Color3.fromRGB(162,124,80),Enum.Material.WoodPlanks,nil,true)
+ lp("LotCrate",Vector3.new(1.8,1.6,1.8),3,1.28,wallBack+1.6,Color3.fromRGB(150,108,64),Enum.Material.WoodPlanks,nil,true)
+ lp("LotCrate",Vector3.new(1.5,1.3,1.5),4.4,1.13,wallBack+1.5,Color3.fromRGB(136,98,58),Enum.Material.WoodPlanks,nil,true).Orientation=Vector3.new(0,12,0)
+ -- Warm lights on the outside of the back wall.
+ for _,x in {-8.6,7} do
+  lp("YardLampArm",Vector3.new(.2,.2,.9),x,7.4,wallBack+.45,Color3.fromRGB(40,44,48),Enum.Material.Metal)
+  local lamp=lp("YardLamp",Vector3.new(1.3,.35,.8),x,7.15,wallBack+.85,Color3.fromRGB(255,214,150),Enum.Material.Neon)
+  local glow=Instance.new("PointLight");glow.Name="YardGlow";glow.Color=Color3.fromRGB(255,206,150);glow.Brightness=1.6;glow.Range=20;glow.Parent=lamp
+ end
+ -- Staff break table on the yard.
+ lp("PicnicTop",Vector3.new(4.6,.25,2.2),8.5,2.25,wallBack+5.5,Color3.fromRGB(150,104,62),Enum.Material.Wood,nil,true)
+ for _,dz in {-1.75,1.75} do lp("PicnicBench",Vector3.new(4.6,.22,.8),8.5,1.25,wallBack+5.5+dz,Color3.fromRGB(140,96,56),Enum.Material.Wood,nil,true) end
+ for _,dx in {-1.7,1.7} do lp("PicnicLeg",Vector3.new(.3,2.1,3.9),8.5+dx,1.12,wallBack+5.5,Color3.fromRGB(58,62,66),Enum.Material.Metal) end
+ -- Herb garden: three raised beds with leafy rows.
+ local leaf={Color3.fromRGB(70,150,80),Color3.fromRGB(96,170,70),Color3.fromRGB(58,128,92)}
+ for b,x in {-12,0,12} do
+  lp("RaisedBed",Vector3.new(8,1,2.6),x,.5,wallBack+17,Color3.fromRGB(128,88,54),Enum.Material.WoodPlanks,nil,true)
+  lp("BedSoil",Vector3.new(7.5,.1,2.2),x,1.02,wallBack+17,Color3.fromRGB(70,50,36),Enum.Material.Ground)
+  for k=-1,1 do lp("Herb",Vector3.new(1.6,1.1,1.6),x+k*2.4,1.4,wallBack+17,leaf[(b+k+1)%3+1],Enum.Material.Grass,Enum.PartType.Ball) end
+ end
+ -- Two small trees and a back fence along the far edge of the grass.
+ for _,t in {{-20,wallBack+26},{19,wallBack+30}} do
+  stand(lp("LotTreeTrunk",Vector3.new(6,.9,.9),t[1],3,t[2],Color3.fromRGB(96,66,44),Enum.Material.Wood,Enum.PartType.Cylinder,true))
+  lp("LotTreeCrown",Vector3.new(6.5,5.2,6.5),t[1],7,t[2],Color3.fromRGB(52,112,72),Enum.Material.Grass,Enum.PartType.Ball)
+  lp("LotTreeCrown",Vector3.new(4,3.4,4),t[1]+1.6,8.6,t[2]-1,Color3.fromRGB(70,132,76),Enum.Material.Grass,Enum.PartType.Ball)
+ end
+ local fenceZ=wallBack+51
+ for x=-40,40,8 do lp("FencePost",Vector3.new(.45,3.4,.45),x,1.7,fenceZ,Color3.fromRGB(104,76,52),Enum.Material.Wood,nil,true) end
+ for _,y in {1.2,2.6} do lp("FenceRail",Vector3.new(80.5,.3,.2),0,y,fenceZ,Color3.fromRGB(122,90,60),Enum.Material.WoodPlanks,nil,true) end
+ -- Fairy lights along the fence (matching the street-tree strings) and one garden lamp keep the far grass lit.
+ local bulbs={Color3.fromRGB(255,214,120),Color3.fromRGB(255,130,190),Color3.fromRGB(120,220,255),Color3.fromRGB(255,170,90)}
+ for n=0,16 do lp("FenceBulb",Vector3.new(.35,.35,.35),-40+n*5,3.05-(n%2)*.25,fenceZ-.15,bulbs[n%4+1],Enum.Material.Neon,Enum.PartType.Ball) end
+ lp("GardenLampPost",Vector3.new(.35,7,.35),-4,3.5,wallBack+24,Color3.fromRGB(40,44,48),Enum.Material.Metal,nil,true)
+ local gardenLamp=lp("GardenLamp",Vector3.new(1.1,1.1,1.1),-4,7.3,wallBack+24,Color3.fromRGB(255,220,160),Enum.Material.Neon,Enum.PartType.Ball)
+ local gardenGlow=Instance.new("PointLight");gardenGlow.Name="GardenGlow";gardenGlow.Color=Color3.fromRGB(255,210,150);gardenGlow.Brightness=1.4;gardenGlow.Range=28;gardenGlow.Parent=gardenLamp
 end
 
 local function buildWorldActions(shop)

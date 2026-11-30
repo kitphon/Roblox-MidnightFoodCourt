@@ -34,20 +34,50 @@ function Transit.Snapshot(player)
  for _,id in ipairs({"Mall","Shop1","Shop2","Shop3","Shop4"}) do local s=Transit.Stops[id];if s then table.insert(list,{Id=id,Name=s.Name}) end end
  return {Stops=list,Nearest=current and current.Id or "",AtStop=distance and distance<=13 or false,Fare=Catalog.Get("BusFare",5),Riding=player:GetAttribute("InTransit")==true}
 end
-local function dressMallStop(pad)
- local old=pad:FindFirstChild("MallStopLight");if old then old:Destroy() end
- local model=Instance.new("Model");model.Name="MallStopLight";model.Parent=pad
- local base=pad.Position+Vector3.new(5,0,0)
- local function part(name,size,pos,color,material)
-  local p=Instance.new("Part");p.Name=name;p.Size=size;p.Position=pos;p.Color=color;p.Material=material or Enum.Material.Metal;p.Anchored=true;p.CanCollide=false;p.CanTouch=false;p.CanQuery=false;p.Parent=model;return p
+-- Bus stops get a shelter behind the pad (for shop stops the street is -Z): pedestrians still wait on the pad facing the road,
+-- and the Ride prompt stays on the pad. The scene's plain post and sign are hidden at runtime, not deleted.
+-- backDir is the world direction of the glass back wall (default +Z, away from the shop-street road).
+local function dressStop(pad,stopName,backDir)
+ backDir=backDir or Vector3.zAxis
+ local old=pad:FindFirstChild("StopShelter");if old then old:Destroy() end
+ for _,name in {"StopPost","StopSign"} do local p=pad:FindFirstChild(name);if p then p.Transparency=1;p.CanCollide=false;for _,g in p:GetChildren() do if g:IsA("SurfaceGui") then g.Enabled=false end end end end
+ local model=Instance.new("Model");model.Name="StopShelter";model.Parent=pad
+ local groundPos=Vector3.new(pad.Position.X,pad.Position.Y+pad.Size.Y/2,pad.Position.Z)
+ -- Local frame on the pad: +Z points at the back wall, so the open side faces -Z.
+ local base=CFrame.lookAt(groundPos,groundPos-backDir)
+ local back=math.abs(backDir.X)*pad.Size.X/2+math.abs(backDir.Z)*pad.Size.Z/2+.75
+ local function part(name,size,pos,color,material,collide)
+  local p=Instance.new("Part");p.Name=name;p.Size=size;p.CFrame=base*CFrame.new(pos);p.Color=color
+  p.Material=material or Enum.Material.Metal;p.Anchored=true;p.CanCollide=collide==true;p.CanTouch=false;p.CanQuery=false;p.Parent=model;return p
  end
- part("Base",Vector3.new(1.4,.25,1.4),base+Vector3.new(0,.15,0),Color3.fromRGB(35,47,58))
- part("Post",Vector3.new(.3,8,.3),base+Vector3.new(0,4.2,0),Color3.fromRGB(42,61,72))
- local lamp=part("Lamp",Vector3.new(2.6,.45,1.2),base+Vector3.new(-.9,8.15,0),Color3.fromRGB(255,220,151),Enum.Material.Neon)
- local light=Instance.new("PointLight");light.Name="BusStopGlow";light.Color=Color3.fromRGB(255,220,165);light.Brightness=2.4;light.Range=20;light.Shadows=true;light.Parent=lamp
- local sign=part("Sign",Vector3.new(.18,2.2,4),base+Vector3.new(0,5.9,0),Color3.fromRGB(43,70,82))
- local gui=Instance.new("SurfaceGui");gui.Face=Enum.NormalId.Right;gui.CanvasSize=Vector2.new(420,220);gui.LightInfluence=0;gui.Parent=sign
- local text=Instance.new("TextLabel");text.Size=UDim2.fromScale(1,1);text.BackgroundColor3=Color3.fromRGB(28,45,57);text.BackgroundTransparency=.08;text.Text="BUS • MALL\nSUPPLIES";text.TextColor3=Color3.fromRGB(166,242,208);text.TextScaled=true;text.Font=Enum.Font.BuilderSansBold;text.Parent=gui
+ local frame,roofCol,teal=Color3.fromRGB(38,58,68),Color3.fromRGB(30,40,48),Color3.fromRGB(110,235,205)
+ for _,x in {-3.2,3.2} do part("ShelterPost",Vector3.new(.3,7.2,.3),Vector3.new(x,3.6,back),frame,nil,true) end
+ local glass=part("ShelterGlass",Vector3.new(6.1,4.6,.1),Vector3.new(0,3.2,back),Color3.fromRGB(150,200,215),Enum.Material.Glass,true);glass.Transparency=.6
+ for _,y in {.85,5.55} do part("GlassRail",Vector3.new(6.4,.14,.16),Vector3.new(0,y,back),frame) end
+ local roof=part("ShelterRoof",Vector3.new(8.2,.3,4.8),Vector3.new(0,7.35,back-2.1),roofCol)
+ for _,x in {-3.2,3.2} do part("RoofBeam",Vector3.new(.22,.22,4.4),Vector3.new(x,7.1,back-2),frame) end
+ local fascia=part("RoofFascia",Vector3.new(8.2,.6,.14),Vector3.new(0,7.25,back-4.5),roofCol)
+ part("RoofStrip",Vector3.new(8.2,.1,.16),Vector3.new(0,6.92,back-4.5),teal,Enum.Material.Neon)
+ for _,face in {Enum.NormalId.Front,Enum.NormalId.Back} do
+  local g=Instance.new("SurfaceGui");g.Face=face;g.CanvasSize=Vector2.new(820,60);g.LightInfluence=0;g.Parent=fascia
+  local t=Instance.new("TextLabel");t.Size=UDim2.fromScale(1,1);t.BackgroundTransparency=1;t.Text="BUS STOP  •  "..string.upper(stopName or "");t.TextColor3=teal;t.TextScaled=true;t.Font=Enum.Font.GothamBlack;t.Parent=g
+ end
+ local glow=Instance.new("PointLight");glow.Name="ShelterGlow";glow.Color=Color3.fromRGB(255,226,180);glow.Brightness=1.3;glow.Range=14;glow.Parent=roof
+ -- Bench against the glass, seat at a comfortable height.
+ part("BenchSeat",Vector3.new(5.2,.22,1.1),Vector3.new(0,1.55,back-.75),Color3.fromRGB(150,104,62),Enum.Material.Wood,true)
+ for _,x in {-2.2,2.2} do part("BenchLeg",Vector3.new(.2,1.45,.9),Vector3.new(x,.72,back-.75),frame) end
+ -- Lit route panel on the right end, readable from the road and the shop.
+ local panel=part("RoutePanel",Vector3.new(.25,3.6,1.9),Vector3.new(3.55,3.4,back-1.15),frame,nil,true)
+ for _,face in {Enum.NormalId.Right,Enum.NormalId.Left} do
+  local g=Instance.new("SurfaceGui");g.Face=face;g.CanvasSize=Vector2.new(190,360);g.LightInfluence=0;g.Parent=panel
+  local bg=Instance.new("Frame");bg.Size=UDim2.fromScale(1,1);bg.BackgroundColor3=Color3.fromRGB(24,42,54);bg.BorderSizePixel=0;bg.Parent=g
+  local icon=Instance.new("TextLabel");icon.Size=UDim2.fromScale(1,.4);icon.BackgroundTransparency=1;icon.Text="BUS";icon.TextColor3=Color3.fromRGB(255,214,110);icon.TextScaled=true;icon.Font=Enum.Font.GothamBlack;icon.Parent=bg
+  local route=Instance.new("TextLabel");route.Position=UDim2.fromScale(.05,.45);route.Size=UDim2.fromScale(.9,.5);route.BackgroundTransparency=1;route.Text="MALL\nSUPPLIES\n& SHOPS";route.TextColor3=teal;route.TextScaled=true;route.Font=Enum.Font.GothamBold;route.Parent=bg
+ end
+ -- Small bin outside the left post.
+ local bin=part("StopBin",Vector3.new(1.5,.9,.9),Vector3.new(-4.2,.75,back-.4),Color3.fromRGB(60,92,80),nil,true);bin.Shape=Enum.PartType.Cylinder
+ bin.CFrame=bin.CFrame*CFrame.Angles(0,0,math.pi/2)
+ part("BinLid",Vector3.new(1,.12,1),Vector3.new(-4.2,1.55,back-.4),frame)
 end
 local function makeBus(origin,id)
  local m=Instance.new("Model");m.Name="Shuttle_"..id
@@ -154,7 +184,15 @@ local function release(passenger,stop)
  if s and s.Parent then local w=s:FindFirstChild("SeatWeld");if w then w:Destroy() end end
  if hum.Parent then hum.Sit=false;hum.JumpPower=passenger.JumpPower;hum.JumpHeight=passenger.JumpHeight end
  if root.Parent then root.Anchored=passenger.Anchored end
- if p.Character==char and char.Parent and hum.Health>0 then char:PivotTo(stop.Pad.CFrame*CFrame.new((passenger.Index-2)*1.2,3,0)) end
+ local target=stop.Pad.CFrame*CFrame.new((passenger.Index-2)*1.2,3,0)
+ local seatSpot=s and s.Parent and s.Position or root.Position
+ local function valid() return p.Character==char and char.Parent~=nil and hum.Health>0 and not p:GetAttribute("InTransit") end
+ if valid() then char:PivotTo(target) end
+ -- Only riders still at their bus seat are moved again; someone already walking away is left alone.
+ local function place() if valid() and (root.Position-seatSpot).Magnitude<5 then char:PivotTo(target) end end
+ -- The client owns the character and can still report its seated spot for a moment after the weld is gone,
+ -- which overwrote the move and left riders on the road. Re-place once it has dismounted.
+ for _,delay in {.3,.8} do task.delay(delay,place) end
 end
 local function drive(trip,point,stopAtEnd)
  local from=trip.Model:GetPivot().Position;local delta=point-from;if delta.Magnitude<.05 then return end
@@ -408,12 +446,32 @@ local function startTraffic()
  end)
  Run.Heartbeat:Connect(step)
 end
+-- Shop stops sit beside the plot, left of the storefront (the Dining Area grows to the right), so the shelter
+-- never hides the shop front. Runs before City.Start, which reads the pads for pedestrian waiting spots.
+-- The pad, its prompt and the shuttle's RoadPosition move together; the Edit scene is unchanged.
+local SHOP_STOP_OFFSET=-19
+function Transit.Prepare()
+ for _,pad in ipairs(workspace.MidnightCity.BusStops:GetChildren()) do
+  local road=pad:GetAttribute("RoadPosition")
+  if pad:IsA("BasePart") and pad.Name:find("^Shop") and typeof(road)=="Vector3" and not pad:GetAttribute("StopMoved") then
+   local delta=Vector3.new(road.X+SHOP_STOP_OFFSET-pad.Position.X,0,0)
+   pad.CFrame+=delta
+   for _,child in pad:GetDescendants() do if child:IsA("BasePart") then child.CFrame+=delta end end
+   pad:SetAttribute("RoadPosition",Vector3.new(road.X+SHOP_STOP_OFFSET,road.Y,road.Z))
+   pad:SetAttribute("StopMoved",true)
+  end
+ end
+end
 function Transit.Start()
+ Transit.Prepare()
  startTraffic()
  for _,pad in ipairs(workspace.MidnightCity.BusStops:GetChildren()) do
   local stop={Id=pad.Name,Name=pad:GetAttribute("StopName"),Pad=pad,Road=pad:GetAttribute("RoadPosition")}
   Transit.Stops[stop.Id]=stop
-  if stop.Id=="Mall" then dressMallStop(pad) end
+  -- The Mall stop gets the same shelter, parallel to the mall front with its glass back to the mall (-Z),
+  -- opening outward like the shop stops; the bus bay stays beside it.
+  if stop.Id=="Mall" then local lamp=pad:FindFirstChild("MallStopLight");if lamp then lamp:Destroy() end;dressStop(pad,stop.Name,-Vector3.zAxis)
+  elseif stop.Id:find("^Shop") then dressStop(pad,stop.Name) end
   pad.Ride.Triggered:Connect(function(player)
    local current,d=closest(player)
    if current==stop and d<=13 then RS.MidnightNetwork.OpenPanel:FireClient(player,"Travel") end

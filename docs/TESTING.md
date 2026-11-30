@@ -1,5 +1,27 @@
 # Test evidence and remaining verification
 
+## Mall stop shelter — 2026-11-30
+- Environment: connected TEST Studio, single-client Studio Play with the phone Device Emulator. Temporary `QA_Bus` server Script (0 `QA_` in Edit after Stop).
+- Captures: the shelter sits beside the mall front with the sign, bench and pad facing the entrance side; `MallStopLight` is gone.
+- Re-turned parallel to the mall front (back to −Z) at the user's request: capture from the street shows it in line with the facade, sign facing the street, right of the entrance. Rechecked: no overlaps, Kitchen 1→Mall drop 1.2 studs from the pad, pad→entrance path `Success`, boarding Mall→Kitchen 1 accepted. Console: no game-script errors; 0 `QA_` after Stop.
+- `GetPartsInPart` for every shelter part against the city (excluding the pad, citizens, traffic, ground): no overlaps with the mall building. A ride Kitchen 1→Mall boarded and dropped the rider 1.2 studs from the Mall pad; pathfinding from the pad to the mall entrance `Success`. Console: no game-script errors.
+
+## Back lot — 2026-11-30
+- Environment: connected TEST Studio, single-client Studio Play with the phone Device Emulator; client camera/HUD changes and read-only server checks (0 `QA_` in Edit).
+- Before: behind every shop was an 84×52 grass tile with nothing on it, which read as a dark field from high cameras.
+- After: captures of the yard from behind (dumpsters, bins, crates, picnic table lit by the wall lamps), the garden by the fence (beds, lamp post, tree, fence bulbs) and the high overview, where the back area now shows lit gardens and a line of fence lights. First pass had no light in the far garden; the lamp post and fence bulbs were added after that capture.
+- Counts: 4 shops × 76 parts = 304, 12 PointLights. Console: no game-script errors.
+- Not tested: phone FPS with the extra lights.
+
+## Bus shelters — 2026-11-30
+- Moved stops: in Play every Kitchen pad is at shop centre −19 with `RoadPosition` X matching (Shop1 −15, road −15). Capture from the road: the storefront is unobstructed and a pedestrian waits at the new stop. Temporary `QA_Bus` server Script called `Transit.Travel`: Kitchen 1→2 and 2→1 rides boarded, the shuttle spawned at the new road point and drove (3.6 s / 6.7 s), and riders were released at the destination pad. Pathfinding from each shop front to its pad `Success`. Edit `BusStops.Shop1` still at x 14 (scene untouched). 0 `QA_` after Stop.
+- Pre-existing, not caused by this change: about 0.25 s after release the rider ends up on the road next to the bus (Kitchen 1 pad z −19.5 → z −25.5; also at the unchanged Mall stop, 11 studs from its pad). The server `PivotTo` onto the pad is overridden by the client-owned character. FIXED below.
+- Drop-off fix: with the delayed re-place, rides Kitchen 1→2, 2→1 and 1→Mall each left the rider 1.2 studs (flat) from the destination pad 1.5 s after release (the seat-order offset). Console: no game-script errors; 0 `QA_` after Stop. Not tested: a rider walking away within 0.8 s (code-guarded), several riders at once, real phone.
+- Environment: connected TEST Studio, single-client Studio Play with the phone Device Emulator; client camera/HUD changes and read-only server checks (0 `QA_` in Edit; Edit `BusStops.Shop1` still has no shelter and a visible post, so the scene is untouched).
+- Captures from the road and close up at Kitchen 1: shelter, roof sign, bench and bin drawn; a pedestrian still waits on the pad facing the road.
+- All four shop stops: `StopShelter` present, Ride prompt enabled (distance 8), and pathfinding (radius 1.2) from the shop front to the pad `Success` (5–6 waypoints). Console: no game-script errors.
+- Not tested: riding the shuttle from a shelter on a phone, the Mall stop (unchanged).
+
 ## Furnished backroom — 2026-11-30
 - Environment: connected TEST Studio, single-client Studio Play with the phone Device Emulator; client camera/HUD changes only and read-only server checks (0 `QA_` in Edit).
 - Layout mapped first: kitchen door at x 11–15.5 (z 10), racks on the left wall and divider, office doorway x 7–13, Upgrade desk with its own chair.

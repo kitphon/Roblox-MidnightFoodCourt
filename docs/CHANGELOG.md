@@ -1,5 +1,20 @@
 # Change history
 
+## 2026-11-30 — Mall stop shelter
+- The shelter builder (`Transit.dressStop`, formerly `dressShopStop`) now takes the direction of its glass back wall. Shop stops are unchanged (back to +Z). The Mall stop gets the same shelter, parallel to the mall front with its glass back to the mall (−Z) and opening outward like the shop stops (user choice after first trying it side-on, back to +X); the bus bay stays beside it; its fascia reads "BUS STOP • SHOPPING MALL". It replaces the old Mall lamp post and sign (`dressMallStop` removed). Studio verified; not saved or published.
+
+## 2026-11-30 — Back lot behind each shop
+- `ShopService.buildBackroom` builds a `BackLot` on the empty grass tile behind each backroom: a concrete staff yard against the back wall with two dumpsters, two recycling bins, a pallet and crates, two warm wall lamps and a picnic table; three raised herb beds; two small trees; a garden lamp post; and a wooden fence along the far edge with fairy bulbs. 76 parts and 3 PointLights per shop (304 parts, 12 lights in total), all static. The Dining Area grows on the other side of the plot and is unaffected.
+- Studio verified; not saved or published.
+
+## 2026-11-30 — Shuttle riders land on the stop
+- `Transit.release`: after the server moves an arriving rider onto the stop pad, it repeats the move at 0.3 s and 0.8 s if the rider is still within 5 studs of their bus seat. The client owns the character and could report its seated spot after the weld was removed, which overwrote the first move and left riders on the road next to the bus. Riders who already walked away are not moved. Studio verified; not saved or published.
+
+## 2026-11-30 — Bus shelters at the shop stops
+- Moved beside the shop (user request, so the shelter no longer hides the storefront): `Transit.Prepare` (called before `City.Start`) shifts each Kitchen 1–4 pad, its prompt and the shuttle `RoadPosition` to 19 studs left of the shop centre (left because the Dining Area grows right). Pedestrian waiting spots and passenger drop-off follow the pad. The Edit scene is unchanged.
+- `Transit.dressShopStop` builds a `StopShelter` behind each Kitchen 1–4 stop pad at server start: two posts, a glass back panel with rails, a roof with a lit teal strip and a "BUS STOP • KITCHEN n" fascia (both sides), a warm light, a wooden bench, a lit BUS / MALL route panel and a bin. The scene's plain `StopPost`/`StopSign` are hidden at runtime (Edit scene unchanged). The pad, its Ride prompt and the pedestrian waiting spots are unchanged. Shelter parts do not take raycasts; posts, glass, bench, panel and bin collide.
+- Studio verified; not saved or published.
+
 ## 2026-11-30 — Furnished backroom
 - `ShopService.buildBackroom`: the stock room gets an upright fridge, a crate stack, a pallet of flat rice sacks, two gas tanks by the receiving bench, ceiling pipes and a wall clock. The office gets a rug under the desk, a bookshelf with binders, a water cooler and a corner plant. 44 parts per shop, all against the walls; the kitchen door, the aisle to the racks and the office doorway stay clear. Only the fridge, crates, pallet, bookshelf and cooler collide.
 - Studio verified; not saved or published.
