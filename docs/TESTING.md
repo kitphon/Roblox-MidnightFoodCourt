@@ -1,5 +1,11 @@
 # Test evidence and remaining verification
 
+## Stocker walk check after the backroom/station polish — 2026-11-30
+- Environment: connected TEST Studio, single-client Studio Play (server context), read-only checks; temporary `QA_StockerFit`/`QA_StockerPath` folders were destroyed (0 `QA_` in Edit after Stop). Pre/post `sync_bridge.py check` SYNCED (29).
+- Source review: the Stocker never enters the backroom. `WorkerVisuals` moves it with `PivotTo` on the shop floor only (idle spot, or 3 studs in front of the station it restocks); the kit transfer itself is an `Inventory` move. The new fridge, crates and sacks cannot block it.
+- A real Stocker figure from `StyleRenderer.WorkerFigure` (2.54 × 5.22 × 1.80 studs, 58 parts) was posed at every target in all four shops (idle + six stations, 28 poses) and swept along every straight walk between them (2,184 samples), testing each part with `GetPartsInPart` against the shop: no overlaps with the new station gear (rail, lip, trims) or anything else. A coarser `GetPartBoundsInBox` sweep flagged stations A–D, but the exact part test showed these were bounding-box false positives (station fronts sit 1.55 studs behind the target line).
+- Not covered: a hired Stocker in a real shift (no sandbox hire), swinging-limb poses (rest pose only), Dining Area expansion, multiplayer, phone.
+
 ## Mall stop shelter — 2026-11-30
 - Environment: connected TEST Studio, single-client Studio Play with the phone Device Emulator. Temporary `QA_Bus` server Script (0 `QA_` in Edit after Stop).
 - Captures: the shelter sits beside the mall front with the sign, bench and pad facing the entrance side; `MallStopLight` is gone.

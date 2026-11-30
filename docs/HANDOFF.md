@@ -17,6 +17,7 @@ Evidence combines the user's earlier handoff, saved QA reports, and current Stud
 - Current access/early-tester list must be read from Dashboard; do not infer it from old Private/Playtesters/Limited badges.
 
 ## Latest completed work
+2026-11-30 Stocker walk check (test only, no change): the Stocker stays on the shop floor and never walks into the backroom; a real Stocker figure posed and swept along every walk in all four shops touches nothing, including the new station gear. PENDING: a hired Stocker in a real shift, multiplayer, phone. See TESTING.md.
 2026-11-30 Mall stop shelter COMPLETE (source only; NOT PUBLISHED after v322): all five bus stops now share the same shelter.
 2026-11-30 back lot COMPLETE (source only; NOT PUBLISHED after v322): staff yard, herb garden, trees, lamp and lit fence on the grass behind each shop. The visual review queue is now empty.
 2026-11-30 bus shelters COMPLETE (source only; NOT PUBLISHED after v322): sheltered stops with lit signs, bench and route panel at Kitchen 1–4, moved 19 studs left of each shop so the storefront stays visible. The pre-existing drop-off bug (riders left on the road beside the bus) is fixed with a delayed re-place.
