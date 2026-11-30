@@ -1,7 +1,7 @@
 # Test evidence and remaining verification
 
 ## Publish after the 2026-11-30 fixes — 2026-11-30
-- The user reported publishing from Studio. Open Cloud `GET /cloud/v2/universes/10772566896/places/120399989321685` returned `updateTime` 2026-11-30T08:00:23Z (15:00:23 Bangkok). Studio scripts matched commit `a80ece0` (`sync_bridge.py check` SYNCED 29). The Creator Dashboard Version History could not be read (the browser pane was signed out), so the version number is not recorded.
+- The user reported publishing from Studio. Open Cloud `GET /cloud/v2/universes/10772566896/places/120399989321685` returned `updateTime` 2026-11-30T08:00:23Z (15:00:23 Bangkok). Studio scripts matched commit `a80ece0` (`sync_bridge.py check` SYNCED 29). After the user signed in to the browser pane, Creator Dashboard Version History > Show published only listed **version 339, November 30, 2026 at 3:00 PM** at the top, then 323 (Nov 29, 9:28 PM), 322 (Nov 29, 7:56 PM) and 314. Version 323 had not been recorded before.
 - No live join, multiplayer, phone or purchase test was run in this step.
 
 ## Mall and Upgrade titles on the phone — 2026-11-30
