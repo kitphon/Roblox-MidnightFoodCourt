@@ -1,5 +1,9 @@
 # Change history
 
+## 2026-11-30 — Stations keep cooking the ordered dish after a mid-shift menu change
+- Equipping a theme or toggling Signature Chicken Rice during a shift swaps the menu, but the customer's order keeps the old dish. The station used to cook the new menu's dish, so the order could not be filled and serving gave a wrong-dish strike. `interactCook` now picks the pending order (or set-meal item) for that station's slot through `MealBundles.StationFood`, as stock refills already did; other slots and the next customer use the new menu. The HUD already points to the ordered dish's station. File: `ShopService.luau`.
+- Studio verified; not saved or published.
+
 ## 2026-11-30 — Set meal pays for the delivered dish when the rest sells out
 - If a set meal's first dish was delivered and the remaining item is sold out, telling the customer (or the Waiter doing it automatically) now ends the visit as a sale of the delivered part instead of changing the order or leaving. Before, the delivered dish was lost without pay. The sale uses the delivered dish's price, timing quality and score; Combo, stamps, tips and quests count it as one serve. `reward` now sums only delivered set-meal items (the full set is unchanged because every item is delivered by then). Plain orders are unchanged. File: `ShopService.luau`.
 - Studio verified; not saved or published.

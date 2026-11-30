@@ -1,5 +1,11 @@
 # Test evidence and remaining verification
 
+## Theme change during an order — 2026-11-30
+- Environment: connected TEST Studio, single-client Studio Play, sandbox profile; temporary `QA_Theme` server Script with a BindableFunction using the live `ShopService`/`StyleService` (0 `QA_` in Edit after Stop).
+- Before (source review): `interactCook` used `shopFoods(shop)[slot]` from the new menu, so after a theme change the ordered dish could not be cooked (wrong-dish strike on serve).
+- After: shift opened, order THAI TEA (slot 3), theme switched to Retro Diner (slot 3 = RD_SHAKE) with `Style.Apply`, the real `InteractCook` command at the Tea station cooked THAI TEA; served through the real Serve ProximityPrompt from the client (`InputHoldBegin/End`): Served 1, Strikes 0, and the next order came from the new menu (RD_BURGER). The HUD target map uses each recipe's own station, so its hint stays correct. 0 game-script errors.
+- Not covered: Signature toggle mid-order (same code path), a set meal across the change, crew/multiplayer, phone.
+
 ## Set meal with a sold-out second item — 2026-11-30
 - Environment: connected TEST Studio, single-client Studio Play, sandbox profile; temporary `QA_SetMeal`/`QA_SetMeal2` server Scripts with BindableFunctions using the live `ShopService` (0 `QA_` in Edit after Stop). Pre/post `sync_bridge.py check` run.
 - Source review of set-meal edge cases: timeout after 1/2 delivered strikes and clears the set (accepted as the penalty); a wrong dish strikes; the second item sold out lost the delivered dish without pay (bug, fixed).

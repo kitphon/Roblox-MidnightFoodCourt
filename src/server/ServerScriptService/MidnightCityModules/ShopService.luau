@@ -515,7 +515,9 @@ local function interactCook(player,shop,slot)
  slot=tonumber(slot)
  local name=slot and Recipes.Stations[slot]
  local part=name and shop.Model:FindFirstChild(name)
+ -- A theme or Signature change mid-order swaps the menu; the station still cooks the dish already ordered for its slot.
  local food=slot and shopFoods(shop)[slot]
+ if food then food=Bundles.StationFood(shop,slot,food) end
  if not part or not food then return false,"This cooking station is locked" end
  if not shop.Members[player] then return false,"Join this kitchen first" end
  if not near(player,part) then return false,"Move closer to the cooking station" end
