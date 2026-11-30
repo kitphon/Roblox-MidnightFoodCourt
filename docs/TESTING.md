@@ -1,5 +1,11 @@
 # Test evidence and remaining verification
 
+## Set meal with a sold-out second item — 2026-11-30
+- Environment: connected TEST Studio, single-client Studio Play, sandbox profile; temporary `QA_SetMeal`/`QA_SetMeal2` server Scripts with BindableFunctions using the live `ShopService` (0 `QA_` in Edit after Stop). Pre/post `sync_bridge.py check` run.
+- Source review of set-meal edge cases: timeout after 1/2 delivered strikes and clears the set (accepted as the penalty); a wrong dish strikes; the second item sold out lost the delivered dish without pay (bug, fixed).
+- After the fix: real shift opened with `StartShift`, a Fried Rice order turned into a set with Lemon Iced Tea, the rice accepted through `MealBundles.Accept` (Perfect 95), Lemon Iced Tea front stock set to 0, then the real `InformUnavailable`: `Customer paid for the delivered part of the set meal`, Cash +$73 (Fried Rice $60 × timing 1.225), Served +1, the set cleared, and the next guest was ordering 1 s later. Control: a plain Noodles order with no stock still gives `Customer left without buying`, +$0. 0 game-script errors (ConfigService fallbacks only).
+- Not covered: the full set completing through a real serve after this change (the full-set sum is unchanged by reading), the Waiter auto-inform path, the HUD receipt text, crew/multiplayer, phone.
+
 ## Stocker walk check after the backroom/station polish — 2026-11-30
 - Environment: connected TEST Studio, single-client Studio Play (server context), read-only checks; temporary `QA_StockerFit`/`QA_StockerPath` folders were destroyed (0 `QA_` in Edit after Stop). Pre/post `sync_bridge.py check` SYNCED (29).
 - Source review: the Stocker never enters the backroom. `WorkerVisuals` moves it with `PivotTo` on the shop floor only (idle spot, or 3 studs in front of the station it restocks); the kit transfer itself is an `Inventory` move. The new fridge, crates and sacks cannot block it.

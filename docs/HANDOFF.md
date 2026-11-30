@@ -17,6 +17,7 @@ Evidence combines the user's earlier handoff, saved QA reports, and current Stud
 - Current access/early-tester list must be read from Dashboard; do not infer it from old Private/Playtesters/Limited badges.
 
 ## Latest completed work
+2026-11-30 set meal sold-out fix COMPLETE (source only; NOT PUBLISHED after v322): when the second item of a set meal is sold out, the customer now pays for the delivered dish instead of it being lost. Studio sandbox verified. PENDING: full set through a real serve, Waiter auto path, live.
 2026-11-30 Stocker walk check (test only, no change): the Stocker stays on the shop floor and never walks into the backroom; a real Stocker figure posed and swept along every walk in all four shops touches nothing, including the new station gear. PENDING: a hired Stocker in a real shift, multiplayer, phone. See TESTING.md.
 2026-11-30 Mall stop shelter COMPLETE (source only; NOT PUBLISHED after v322): all five bus stops now share the same shelter.
 2026-11-30 back lot COMPLETE (source only; NOT PUBLISHED after v322): staff yard, herb garden, trees, lamp and lit fence on the grass behind each shop. The visual review queue is now empty.

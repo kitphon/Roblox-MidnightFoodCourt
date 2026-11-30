@@ -251,10 +251,18 @@ local function nextOrder(shop,takeaway)
  if shop.Customer then CustomerFlow.Depart(shop,takeaway and oldDish or nil,spawnNext)
  else spawnNext() end
 end
+local reward -- defined below; a set meal cut short by a sold-out item still pays for what was delivered
 function Service.InformUnavailable(player)
  local pd=personal(player);local shop=pd and Service.Shops[pd.ShopId]
  if not shop or not shop.Members[player] or shop.Event~="" or not Service.OrderUnavailable(shop) then return false,"This order is available" end
  local oldFood=shop.Order
+ local b=shop.Bundle
+ if b and b.Count>0 then
+  shop.ShortageSince=nil
+  for p in pairs(shop.Members) do tell(p,"Set meal: "..Recipes.Get(oldFood).Name.." is sold out. The customer paid for the delivered dish.") end
+  reward(shop,player,({"Poor","Fair","Good","Perfect"})[b.Quality],math.floor(b.Score/b.Count))
+  return true,"Customer paid for the delivered part of the set meal"
+ end
  local stock=Inventory.Data(shop);local choices={}
  for _,food in shopFoods(shop) do
   if food~=oldFood and ((stock and (stock.Front[Recipes.StockId(food)] or 0)>0) or mealInProgress(shop,food)) then table.insert(choices,food) end
@@ -318,7 +326,7 @@ local function clearEvent(shop)
  if shop.Phase=="Playing" then customer(shop,false) end
  cue(shop,"Repair")
 end
-local function reward(shop,actor,quality,score)
+function reward(shop,actor,quality,score)
  -- A Poor (missed-timing) dish still sells but breaks the streak, so the combo rewards real skill.
  local lostCombo=quality=="Poor" and shop.Combo or 0
  if quality=="Poor" then shop.Combo=0 else shop.Combo+=1 end
@@ -333,7 +341,7 @@ local function reward(shop,actor,quality,score)
  local menuValue=Recipes.Price(shop.Order)
  if shop.Bundle then
   menuValue=0
-  for _,dish in shop.Bundle.Items do menuValue+=Recipes.Price(dish) end
+  for _,dish in shop.Bundle.Items do if shop.Bundle.Done[dish] then menuValue+=Recipes.Price(dish) end end
  end
  local amount=math.floor((menuValue+math.clamp(shop.Combo-1,0,5)*5+decor*5)*multiplier)
  amount=Experience.Reward(shop,actor,quality,amount,score)

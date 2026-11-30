@@ -1,5 +1,9 @@
 # Change history
 
+## 2026-11-30 — Set meal pays for the delivered dish when the rest sells out
+- If a set meal's first dish was delivered and the remaining item is sold out, telling the customer (or the Waiter doing it automatically) now ends the visit as a sale of the delivered part instead of changing the order or leaving. Before, the delivered dish was lost without pay. The sale uses the delivered dish's price, timing quality and score; Combo, stamps, tips and quests count it as one serve. `reward` now sums only delivered set-meal items (the full set is unchanged because every item is delivered by then). Plain orders are unchanged. File: `ShopService.luau`.
+- Studio verified; not saved or published.
+
 ## 2026-11-30 — Mall stop shelter
 - The shelter builder (`Transit.dressStop`, formerly `dressShopStop`) now takes the direction of its glass back wall. Shop stops are unchanged (back to +Z). The Mall stop gets the same shelter, parallel to the mall front with its glass back to the mall (−Z) and opening outward like the shop stops (user choice after first trying it side-on, back to +X); the bus bay stays beside it; its fascia reads "BUS STOP • SHOPPING MALL". It replaces the old Mall lamp post and sign (`dressMallStop` removed). Studio verified; not saved or published.
 
