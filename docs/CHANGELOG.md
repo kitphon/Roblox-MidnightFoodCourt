@@ -1,5 +1,13 @@
 # Change history
 
+## 2026-11-30 — Mall and Upgrade titles clear of Roblox's phone buttons
+- On phones the Roblox menu/voice buttons covered the start of the `MIDNIGHT MALL • SUPPLIES` and `UPGRADE DESK` titles. Both windows now start the title after `GuiService.TopbarInset` (as the Kitchen window already did) and re-layout when the inset changes. Desktop is unchanged (the inset does not reach the window there). File: `MidnightManagement.client.luau`.
+- Studio verified; not saved or published.
+
+## 2026-11-30 — Free emergency crate for a stuck kitchen
+- A kitchen owner with no ingredients (front, backroom or on the way), less Cash than one crate ($45) and under 100 Style Coins could not open, buy or convert coins, so the kitchen was stuck. The mall supply counter now gives that owner one crate for free. The server checks every condition at purchase time, only for 1 crate, with a cooldown (`EmergencyCrateSeconds`, default 600 s, stored as `Shop.EmergencyCrateAt` in the profile). The supply snapshot sends `Emergency`, and the mall card shows a gold `Free emergency crate` button (with 2+ crates selected the disabled button says `pick 1 crate for free`). Files: `Inventory.luau`, `MidnightManagement.client.luau`.
+- Studio verified; not saved or published.
+
 ## 2026-11-30 — Stations keep cooking the ordered dish after a mid-shift menu change
 - Equipping a theme or toggling Signature Chicken Rice during a shift swaps the menu, but the customer's order keeps the old dish. The station used to cook the new menu's dish, so the order could not be filled and serving gave a wrong-dish strike. `interactCook` now picks the pending order (or set-meal item) for that station's slot through `MealBundles.StationFood`, as stock refills already did; other slots and the next customer use the new menu. The HUD already points to the ordered dish's station. File: `ShopService.luau`.
 - Studio verified; not saved or published.

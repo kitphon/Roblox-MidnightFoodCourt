@@ -17,6 +17,8 @@ Evidence combines the user's earlier handoff, saved QA reports, and current Stud
 - Current access/early-tester list must be read from Dashboard; do not infer it from old Private/Playtesters/Limited badges.
 
 ## Latest completed work
+2026-11-30 phone window titles COMPLETE (source only; NOT PUBLISHED after v322): Mall and Upgrade titles start after the Roblox top-left buttons. Phone emulator verified.
+2026-11-30 free emergency crate COMPLETE (source only; NOT PUBLISHED after v322): an owner stuck with no stock, under $45 Cash and under 100 Style Coins gets one free crate at the mall counter (10-minute cooldown). Studio sandbox verified incl. mall UI. PENDING: live check.
 2026-11-30 mid-shift theme change fix COMPLETE (source only; NOT PUBLISHED after v322): after a theme or Signature change during an order, the station still cooks the ordered dish instead of causing a wrong-dish strike. Studio sandbox verified.
 2026-11-30 set meal sold-out fix COMPLETE (source only; NOT PUBLISHED after v322): when the second item of a set meal is sold out, the customer now pays for the delivered dish instead of it being lost. Studio sandbox verified. PENDING: full set through a real serve, Waiter auto path, live.
 2026-11-30 Stocker walk check (test only, no change): the Stocker stays on the shop floor and never walks into the backroom; a real Stocker figure posed and swept along every walk in all four shops touches nothing, including the new station gear. PENDING: a hired Stocker in a real shift, multiplayer, phone. See TESTING.md.

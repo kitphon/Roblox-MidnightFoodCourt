@@ -246,6 +246,14 @@ function Inventory.Deliver(player,shop,food)
  Inventory.Service.Sync(shop);if ok then RS.MidnightFeedback:FireClient(player,"Ready") end;return ok,msg
 end
 function Inventory.TripLimit() return math.max(1,amount("SupplyTripCrateLimit",8)) end
+-- A kitchen with no ingredients, too little Cash for one crate and too few Style Coins to convert
+-- would be stuck for good, so the mall gives it one free crate (cooldown EmergencyCrateSeconds).
+local function emergencyReady(shop,profile,key)
+ if not shop or not profile or Inventory.HasStock(shop) then return false end
+ if profile.Shop.Bank>=amount("SupplyCratePrice",45) or (profile.Coins or 0)>=100 then return false end
+ local stock=profile.Shop.Stock;if type(stock)=="table" and type(stock.Transit)=="table" and stock.Transit[key] then return false end
+ return os.time()-(profile.Shop.EmergencyCrateAt or 0)>=amount("EmergencyCrateSeconds",600)
+end
 function Inventory.Buy(player,shop,id)
  if not shop or shop.Owner~=player then return false,"Only the owner can purchase with Cash" end
  local food,count=tostring(id or ""):match("^(.-):(%d+)$")
@@ -267,11 +275,14 @@ function Inventory.Buy(player,shop,id)
   local carried=bag and (bag.Crates or 1) or 0
   if carried+count>limit then return false,"You can carry "..limit.." crates per trip ("..math.max(0,limit-carried).." more)" end
   local total=price*count
-  if d.Shop.Bank<total then return false,"Not enough Cash (need $"..total..")" end
+  if count==1 and emergencyReady(shop,d,key) then
+   d.Shop.EmergencyCrateAt=os.time();total=0
+  elseif d.Shop.Bank<total then return false,"Not enough Cash (need $"..total..")" end
   d.Shop.Bank-=total
   if not bag then bag={Food=food,Quantity=0,Mode="Delivery",Crates=0,Items={}};stock.Transit[key]=bag end
   bag.Items=table.clone(bagItems(bag));bag.Items[food]=(bag.Items[food] or 0)+quantity*count
   bag.Crates=carried+count;bag.Quantity+=quantity*count
+  if total==0 then return true,"Free emergency crate of "..(recipe and recipe.Name or f.Name)..". Deliver it and reopen your shop." end
   return true,"Purchased "..count.." "..(recipe and recipe.Name or f.Name)..(count==1 and " crate. Carrying " or " crates. Carrying ")..bag.Crates.."/"..limit.."."
  end)
  Inventory.Service.Sync(shop);if ok then RS.MidnightFeedback:FireClient(player,"Ready") end;return ok,msg
@@ -301,7 +312,8 @@ function Inventory.Snapshot(player,shop)
  Carry=Inventory.Bag(player,shop),Capacity=capacityFor(profile),Price=amount("SupplyCratePrice",45),
  Quantity=crateQuantityFor(profile),NearMall=near(player,checkout,16) or false,
  TripLimit=Inventory.TripLimit(),Dishes=kitDishes(shop),
- IsOpen=shop and shop.Phase=="Playing" or false,CloseReason=shop and shop.CloseReason or ""}
+ IsOpen=shop and shop.Phase=="Playing" or false,CloseReason=shop and shop.CloseReason or "",
+ Emergency=shop and shop.Owner==player and emergencyReady(shop,profile,tostring(player.UserId)) or false}
 end
 function Inventory.AutoRefill(shop,maxQuantity)
  if not shop or not shop.Owner then return false end

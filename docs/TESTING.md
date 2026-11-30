@@ -1,5 +1,17 @@
 # Test evidence and remaining verification
 
+## Mall and Upgrade titles on the phone — 2026-11-30
+- Environment: connected TEST Studio, single-client Play with the phone Device Emulator (viewport 750×381, `TopbarInset.Min.X` 164). Windows opened through the real `Buy ingredients` and `UpgradePrompt` ProximityPrompts from the client.
+- Mall title starts at x 172 (was 32 inside the window, under the Roblox buttons); captures show `MIDNIGHT MALL • SUPPLIES` and `UPGRADE DESK` fully visible beside the Roblox buttons. 0 game-script errors; 0 `QA_` in Edit after Stop.
+- Not covered: desktop re-capture (code path keeps x 20 when the inset does not reach the window), real phone with notch.
+
+## Broke kitchen with no stock — 2026-11-30
+- Environment: connected TEST Studio, single-client Studio Play, sandbox profile; temporary `QA_Broke` server Script (0 `QA_` in Edit after Stop).
+- Setup: Shop Cash (Bank) $20, Style Coins 50, all front/back stock 0, nothing carried. Results: `StartShift` → `No ingredients…`; `BuySupplies STATION_1:1` at the mall counter → `Not enough Cash (need $45)`; `Deposit` → `Need 100 Style Coins`. Courier jobs are only for players without a kitchen. A solo owner in this state cannot earn Cash or Coins until a daily/login reward arrives, so the kitchen is stuck. Reachable by spending Cash on upgrades or staff and Coins on styles after running out of stock.
+- Fix (free emergency crate), same environment with temporary `QA_Emerg*` Scripts (0 `QA_` in Edit after Stop): eligibility false with Cash $50 / Coins 0 and with Cash $20 / Coins 150, true with $20 / 50 and no stock. `BuySupplies` 2 crates → `Not enough Cash (need $90)`; 1 crate → `Free emergency crate of Noodles…`, Cash stays $20, carried 6 kits, eligibility false while carrying; another crate → `Not enough Cash`; after clearing the carried bag the cooldown still refuses it. UI (phone emulator capture): the mall cards show gold `Free emergency crate` buttons while stuck; after taking one, `Carrying 1 of 8 crates` and the buttons return to `Need $45`. 0 game-script errors.
+- Observation (pre-existing, not changed): on the phone emulator the Roblox menu/voice buttons sit over the start of the `MALL • SUPPLIES` title.
+- Not covered: delivering the free crate and reopening in the same run (existing delivery path), the real button tap, multiplayer, live DataStore save of `EmergencyCrateAt`.
+
 ## Theme change during an order — 2026-11-30
 - Environment: connected TEST Studio, single-client Studio Play, sandbox profile; temporary `QA_Theme` server Script with a BindableFunction using the live `ShopService`/`StyleService` (0 `QA_` in Edit after Stop).
 - Before (source review): `interactCook` used `shopFoods(shop)[slot]` from the new menu, so after a theme change the ordered dish could not be cooked (wrong-dish strike on serve).

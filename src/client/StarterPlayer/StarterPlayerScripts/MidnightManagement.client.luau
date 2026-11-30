@@ -140,13 +140,22 @@ local renderMall
 local function closeMall() mallPanel.Visible=false;mallDim.Visible=false end
 local mallClose=button(mallPanel,"×",0,12,44,44,closeMall,C.panel);mallClose.Name="CloseMall"
 mallClose.TextColor3=C.white;mallClose.TextSize=24
+-- Left offset for a centred window's title so Roblox's own top-left buttons do not cover it on phones.
+local function titleX(width,height,y)
+ local view=workspace.CurrentCamera.ViewportSize
+ local topbar=game:GetService("GuiService").TopbarInset
+ local left,top=(view.X-width)/2,(view.Y-height)/2
+ if topbar.Height>0 and topbar.Min.X>0 and topbar.Min.X<view.X/2 and top+y<topbar.Max.Y then return math.max(20,math.floor(topbar.Min.X-left+8)) end
+ return 20
+end
 local function resizeMall()
  local view=workspace.CurrentCamera.ViewportSize
  local width,height=math.min(940,view.X-24),math.min(600,view.Y-24)
  local narrow=width<650
  local phone=phoneView()
  mallPanel.Size=UDim2.fromOffset(width,height);mallClose.Position=UDim2.fromOffset(width-(phone and 50 or 56),phone and 6 or 12)
- mallTitle.Position=UDim2.fromOffset(20,phone and 8 or 16);mallTitle.Size=UDim2.fromOffset(width-90,phone and 26 or 32);mallTitle.TextScaled=narrow or phone
+ local tx=titleX(width,height,phone and 8 or 16)
+ mallTitle.Position=UDim2.fromOffset(tx,phone and 8 or 16);mallTitle.Size=UDim2.fromOffset(width-70-tx,phone and 26 or 32);mallTitle.TextScaled=narrow or phone
  mallFunds.Position=UDim2.fromOffset(20,phone and 36 or 52);mallFunds.Size=UDim2.fromOffset(width-90,phone and 18 or 22);mallFunds.TextSize=phone and 13 or 14
  mallHint.Position=UDim2.fromOffset(20,phone and 56 or 76);mallHint.Size=UDim2.fromOffset(width-40,phone and 28 or 36);mallHint.TextSize=phone and 12 or 13
  mallMessage.Position=UDim2.fromOffset(20,height-(phone and 28 or 42));mallMessage.Size=UDim2.fromOffset(width-40,phone and 24 or 32)
@@ -161,7 +170,7 @@ local function resizeUpgrade()
  local width,height=math.min(900,view.X-24),math.min(680,view.Y-24)
  local phone=phoneView()
  upgradePanel.Size=UDim2.fromOffset(width,height);upgradeClose.Position=UDim2.fromOffset(width-(phone and 50 or 56),phone and 6 or 12)
- upgradeTitle.Position=UDim2.fromOffset(20,phone and 8 or 16);upgradeTitle.TextSize=phone and 20 or 24
+ upgradeTitle.Position=UDim2.fromOffset(titleX(width,height,phone and 8 or 16),phone and 8 or 16);upgradeTitle.TextSize=phone and 20 or 24
  upgradeFunds.Position=UDim2.fromOffset(20,phone and 38 or 54);upgradeFunds.Size=UDim2.fromOffset(width-(phone and 90 or 40),phone and 20 or 32);upgradeFunds.TextSize=phone and 13 or 14
  upgradeMessage.Position=UDim2.fromOffset(20,height-(phone and 28 or 42));upgradeMessage.Size=UDim2.fromOffset(width-40,phone and 24 or 32)
  upgradeContent.Position=UDim2.fromOffset(20,phone and 64 or 98);upgradeContent.Size=UDim2.fromOffset(width-40,height-(phone and 94 or 154))
@@ -170,6 +179,7 @@ local function resizeUpgrade()
  if renderUpgrade and upgradePanel.Visible then renderUpgrade() end
 end
 workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(resizeUpgrade);resizeUpgrade()
+game:GetService("GuiService"):GetPropertyChangedSignal("TopbarInset"):Connect(function() resizeMall();resizeUpgrade() end)
 -- Re-render plan buttons when a shift opens or ends while the Upgrade window stays open.
 task.spawn(function()
  local live=player:WaitForChild("MidnightState")
@@ -333,13 +343,14 @@ renderMall=function()
   local count=label(f,qty.." crate"..(qty>1 and "s" or ""),64,qtyY,cell-128,rowH,phone and 14 or 16,C.white);count.TextXAlignment=Enum.TextXAlignment.Center
   local plus=button(f,"+",cell-58,qtyY,44,rowH,function() mallQty[food.Id]=math.min(math.max(1,room),qty+1);renderMall() end,C.disabled);plus.TextColor3=C.white;plus.TextSize=22
   local total=qty*stock.Price
-  local buy=button(f,"Buy "..qty.." • $"..total,14,buyY,cell-28,phone and rowH or 40,function() command("BuySupplies",food.Id..":"..qty) end)
+  local free=stock.Emergency and qty==1 and food.Unlocked
+  local buy=button(f,free and "Free emergency crate" or ("Buy "..qty.." • $"..total),14,buyY,cell-28,phone and rowH or 40,function() command("BuySupplies",food.Id..":"..qty) end,free and C.gold or nil)
   if not food.Unlocked then disabled(buy,"Unlock at Lv. "..food.UnlockLevel)
   elseif not snapshot.Owner then disabled(buy,"Owner only")
   elseif not stock.NearMall then disabled(buy,"Go to the supply counter")
   elseif carry and not delivering then disabled(buy,"Refill your station crate first")
   elseif room<=0 then disabled(buy,"Hands full • deliver first")
-  elseif snapshot.Bank<total then disabled(buy,"Need $"..total) end
+  elseif snapshot.Bank<total and not free then disabled(buy,stock.Emergency and "Need $"..total.." • pick 1 crate for free" or "Need $"..total) end
  end
  if delivering then
   local items={}
