@@ -1,5 +1,8 @@
 # Change history
 
+## 2026-12-01 — Published (v342)
+- The user published the TEST place with the `/admin` command (version 342, Dashboard published-only list; Open Cloud updateTime 2026-12-01T04:43:55Z). An earlier version 340 the same morning was not recorded at the time.
+
 ## 2026-12-01 — Owner-only /admin support command
 - New chat command `/admin` (a `TextChatCommand` created by `MidnightCityServer`) so the experience owner can make good a purchase that did not arrive: `/admin gems|coins|cash <player> <amount>` (limits 5,000 Gems, 100,000 Coins/Cash) and `/admin pack <player> <packId>` (uses `Style.GrantPack`, including the Gems refund for items already owned); `/admin help` lists pack IDs. Only `game.CreatorId` (user-owned experience) is accepted; everyone else is ignored. Players are matched by the start of their name or display name in the same server. Every grant goes through `Profiles.Mutate`, is printed as `[Admin] …` in the server output and is kept in the player's profile as `AdminGrants` (last 20). The player gets a `Support gift` notice and the owner a reply.
 - The game hides Roblox chat for everyone; it now stays visible only for the owner so `/admin` can be typed (`MidnightCityHUD`). Other players are unchanged.

@@ -1,5 +1,9 @@
 # Test evidence and remaining verification
 
+## Publish of v342 — 2026-12-01
+- Creator Dashboard Version History > Show published only: version 342, December 1, 2026 at 11:43 AM at the top, then 340 (10:40 AM, unrecorded) and 339. Open Cloud place `updateTime` 2026-12-01T04:43:55Z. Studio scripts matched the repo at `cef546e` (`sync_bridge.py check` SYNCED 29).
+- No live join or `/admin` use in a live server was done in this step.
+
 ## Owner /admin command — 2026-12-01
 - Environment: connected TEST Studio (new connection id), single-client Studio Play as the owner (UserId = `game.CreatorId` 3170852674), sandbox profile. Commands were sent through the real `RBXGeneral:SendAsync` from a temporary client LocalScript (synthetic key presses could not focus the chat bar). Temporary `QA_*` scripts were removed (0 in Edit after Stop).
 - Results: `help` listed the 10 pack IDs; `gems champ 100` → Gems 0→100; `coins champnohell 250` → 500→750; `cash champ 45` → $100→$145; `pack champ starter_style` → pack owned; `gems champ 99999` → `Amount must be a whole number from 1 to 5000`; `gems nobody 5` → `No player matching 'nobody'…`; `pack champ fake` → `Unknown pack…`; `fly champ` → `Unknown command…`. `AdminGrants` held 4 entries; server output had 4 `[Admin]` lines; the player saw `Support gift` notices. Chat is visible for the owner (`GetCoreGuiEnabled(Chat)` true).
