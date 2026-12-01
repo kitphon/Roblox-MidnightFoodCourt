@@ -19,6 +19,9 @@ Evidence combines the user's earlier handoff, saved QA reports, and current Stud
 - Current access/early-tester list must be read from Dashboard; do not infer it from old Private/Playtesters/Limited badges.
 
 ## Latest completed work
+2026-12-01 owner /admin command COMPLETE (source only; NOT PUBLISHED after v339): `/admin gems|coins|cash|pack <player> …` for the owner only, logged in output and profile; chat visible for the owner only. Thai admin guide: `docs/ADMIN_GUIDE_TH.md`. Gem `ProcessReceipt` reviewed: already correct, products not created yet. PENDING: Publish, non-owner check with a second account.
+2026-12-01 public beta prep (no live change yet): plan, description draft, risks and checklist in `docs/BETA_LAUNCH.md`. The user approved renaming to [BETA], the description, server size 16 and VR off, but Open Cloud refused: write scopes not granted. PENDING: grant scopes or apply by hand; the maturity questionnaire, pass decision and Public switch are owner steps.
+2026-12-01 user live report: the user played v339 and said it works fine; no device/player-count details, so the specific live checks below stay PENDING.
 2026-11-30 PUBLISHED v339 (user published from Studio; verified in Dashboard published-only list and Open Cloud updateTime 08:00:23Z): all work since v322 through `a80ece0`. PENDING live checks: real phone landscape + FPS, leave/rejoin progress, 2+ players (crew, heir transfer, shuttle), the emergency crate and set meal fixes in a live server.
 2026-11-30 phone window titles COMPLETE (source only; NOT PUBLISHED after v322): Mall and Upgrade titles start after the Roblox top-left buttons. Phone emulator verified.
 2026-11-30 free emergency crate COMPLETE (source only; NOT PUBLISHED after v322): an owner stuck with no stock, under $45 Cash and under 100 Style Coins gets one free crate at the mall counter (10-minute cooldown). Studio sandbox verified incl. mall UI. PENDING: live check.

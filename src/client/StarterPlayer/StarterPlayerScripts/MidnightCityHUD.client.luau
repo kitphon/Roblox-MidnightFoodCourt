@@ -25,7 +25,7 @@ local function selectedShop()
 end
 local shop=selectedShop()
 for _,name in ipairs({"NoodleStation","RiceStation","TeaStation","StartShift","Serve","FuseBox","Radio","Ward"}) do if shop then shop:WaitForChild(name) end end
-pcall(function() game:GetService("StarterGui"):SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList,false);game:GetService("StarterGui"):SetCoreGuiEnabled(Enum.CoreGuiType.Chat,false) end)
+pcall(function() game:GetService("StarterGui"):SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList,false);game:GetService("StarterGui"):SetCoreGuiEnabled(Enum.CoreGuiType.Chat,game.CreatorType==Enum.CreatorType.User and player.UserId==game.CreatorId) end) -- chat stays hidden except for the owner, who uses /admin
 local gui=Instance.new("ScreenGui");gui.Name="MidnightHUD";gui.ResetOnSpawn=false;gui.IgnoreGuiInset=true;gui.Parent=player:WaitForChild("PlayerGui")
 -- The HUD draws full-screen (no notch clipping) so the left cards can use part of the side margin;
 -- this empty probe measures the device safe area, and the canvas stays centred inside it.

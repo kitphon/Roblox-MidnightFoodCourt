@@ -62,6 +62,75 @@ Marketplace.ProcessReceipt=function(info)
  end
  return Enum.ProductPurchaseDecision.NotProcessedYet
 end
+-- Owner-only support command: /admin in chat (never delivered to other players). Lets the experience owner
+-- make good a purchase that did not arrive. Every grant is logged in the output and in the player's profile.
+do
+ local TextChat=game:GetService("TextChatService")
+ local StyleCatalog=require(RS.MidnightStyle.StyleCatalog)
+ local LIMITS={gems=5000,coins=100000,cash=100000}
+ local function isAdmin(userId) return game.CreatorType==Enum.CreatorType.User and userId==game.CreatorId and userId~=0 end
+ local function find(query)
+  query=string.lower(query or "");if query=="" then return nil,"Name a player in this server" end
+  local hits={}
+  for _,p in Players:GetPlayers() do
+   local name,display=string.lower(p.Name),string.lower(p.DisplayName)
+   if name==query or display==query then return p end
+   if string.sub(name,1,#query)==query or string.sub(display,1,#query)==query then table.insert(hits,p) end
+  end
+  if #hits==1 then return hits[1] end
+  return nil,#hits==0 and ("No player matching '"..query.."' in this server") or ("'"..query.."' matches "..#hits.." players; type more of the name")
+ end
+ local function log(target,admin,kind,value)
+  Profiles.Mutate(target,function(d)
+   d.AdminGrants=type(d.AdminGrants)=="table" and d.AdminGrants or {}
+   table.insert(d.AdminGrants,{At=os.time(),By=admin.UserId,Kind=kind,Value=value})
+   while #d.AdminGrants>20 do table.remove(d.AdminGrants,1) end
+   return true
+  end)
+  print(("[Admin] %s (%d) gave %s %s to %s (%d)"):format(admin.Name,admin.UserId,tostring(value),kind,target.Name,target.UserId))
+ end
+ local function run(admin,text)
+  local words={};for w in string.gmatch(text,"%S+") do table.insert(words,w) end
+  local sub=string.lower(words[2] or "help")
+  if sub=="help" then
+   local packs={};for _,pack in StyleCatalog.Packs do table.insert(packs,pack.Id) end
+   return "/admin gems|coins|cash <player> <amount> • /admin pack <player> <packId> • packs: "..table.concat(packs,", ")
+  end
+  if not Profiles.Get(admin) then return "Your profile is not ready" end
+  local target,problem=find(words[3]);if not target then return problem end
+  if not Profiles.Get(target) then return target.Name.."'s profile is not ready" end
+  if sub=="pack" then
+   local pack=StyleCatalog.Find and StyleCatalog.Find(words[4] or "") or nil
+   if not pack or not pack.Items then return "Unknown pack. Type /admin help for pack IDs" end
+   local ok,msg=Style.GrantPack(target,pack.Id)
+   if not ok then return msg or "Could not grant the pack" end
+   log(target,admin,"pack",pack.Id);Shops.SyncPlayer(target)
+   network.Notice:FireClient(target,"Support gift: "..pack.Name)
+   return "Gave "..pack.Name.." to "..target.Name
+  end
+  local limit=LIMITS[sub];if not limit then return "Unknown command. Type /admin help" end
+  local amount=tonumber(words[4]);if not amount or amount%1~=0 or amount<1 or amount>limit then return "Amount must be a whole number from 1 to "..limit end
+  local ok=Profiles.Mutate(target,function(d)
+   if sub=="gems" then d.Gems+=amount elseif sub=="coins" then d.Coins+=amount else d.Shop.Bank+=amount end
+   return true
+  end)
+  if not ok then return "Could not update "..target.Name end
+  log(target,admin,sub,amount);Shops.SyncPlayer(target)
+  local label=({gems="Gems",coins="Style Coins",cash="Cash"})[sub]
+  network.Notice:FireClient(target,"Support gift: +"..amount.." "..label)
+  return "Gave "..amount.." "..label.." to "..target.Name
+ end
+ local command=Instance.new("TextChatCommand");command.Name="MidnightAdmin";command.PrimaryAlias="/admin"
+ pcall(function() command.DeliverMessage=false end)
+ command.Parent=TextChat:WaitForChild("TextChatCommands",10) or TextChat
+ command.Triggered:Connect(function(source,text)
+  local admin=Players:GetPlayerByUserId(source.UserId)
+  if not admin or not isAdmin(admin.UserId) then return end
+  local ok,reply=pcall(run,admin,text)
+  network.Notice:FireClient(admin,ok and reply or "Admin command failed")
+  if not ok then warn("Admin command failed",reply) end
+ end)
+end
 Players.PlayerAdded:Connect(function(p) task.spawn(Shops.AddPlayer,p) end)
 Players.PlayerRemoving:Connect(function(p) lastSnapshot[p]=nil;lastCommand[p]=nil;skillWindow[p]=nil;Shops.RemovePlayer(p) end)
 for _,p in ipairs(Players:GetPlayers()) do task.spawn(Shops.AddPlayer,p) end

@@ -1,5 +1,11 @@
 # Change history
 
+## 2026-12-01 — Owner-only /admin support command
+- New chat command `/admin` (a `TextChatCommand` created by `MidnightCityServer`) so the experience owner can make good a purchase that did not arrive: `/admin gems|coins|cash <player> <amount>` (limits 5,000 Gems, 100,000 Coins/Cash) and `/admin pack <player> <packId>` (uses `Style.GrantPack`, including the Gems refund for items already owned); `/admin help` lists pack IDs. Only `game.CreatorId` (user-owned experience) is accepted; everyone else is ignored. Players are matched by the start of their name or display name in the same server. Every grant goes through `Profiles.Mutate`, is printed as `[Admin] …` in the server output and is kept in the player's profile as `AdminGrants` (last 20). The player gets a `Support gift` notice and the owner a reply.
+- The game hides Roblox chat for everyone; it now stays visible only for the owner so `/admin` can be typed (`MidnightCityHUD`). Other players are unchanged.
+- Review note: Gem Developer Products already had a correct `ProcessReceipt` (receipt IDs saved in the DataStore before granting, `NotProcessedYet` when the buyer is offline). They are still not on sale because their Product IDs are 0 in `MonetizationConfig`.
+- Files: `MidnightCityServer.server.luau`, `MidnightCityHUD.client.luau`. Studio verified; not saved or published.
+
 ## 2026-11-30 — Published (v339)
 - The user published the TEST place from Studio with all changes through `a80ece0` as **version 339** (Dashboard published-only list, 3:00 PM Bangkok; Open Cloud updateTime 2026-11-30T08:00:23Z). The list also shows an earlier unrecorded publish, version 323 (2026-11-29 9:28 PM).
 

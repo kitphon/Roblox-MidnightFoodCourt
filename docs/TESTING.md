@@ -1,5 +1,14 @@
 # Test evidence and remaining verification
 
+## Owner /admin command — 2026-12-01
+- Environment: connected TEST Studio (new connection id), single-client Studio Play as the owner (UserId = `game.CreatorId` 3170852674), sandbox profile. Commands were sent through the real `RBXGeneral:SendAsync` from a temporary client LocalScript (synthetic key presses could not focus the chat bar). Temporary `QA_*` scripts were removed (0 in Edit after Stop).
+- Results: `help` listed the 10 pack IDs; `gems champ 100` → Gems 0→100; `coins champnohell 250` → 500→750; `cash champ 45` → $100→$145; `pack champ starter_style` → pack owned; `gems champ 99999` → `Amount must be a whole number from 1 to 5000`; `gems nobody 5` → `No player matching 'nobody'…`; `pack champ fake` → `Unknown pack…`; `fly champ` → `Unknown command…`. `AdminGrants` held 4 entries; server output had 4 `[Admin]` lines; the player saw `Support gift` notices. Chat is visible for the owner (`GetCoreGuiEnabled(Chat)` true).
+- Notes: this engine build has no `TextChatCommand.DeliverMessage` (set inside `pcall`); matched commands are not posted as normal chat by default, but whether others see the text was not checked with a second client. Sending several messages in one loop from the same script stalled after the first; spaced sends worked.
+- Not covered: a non-owner sending `/admin` (needs a second account; the check is `UserId == game.CreatorId`), live server, DataStore save of the grant.
+
+## User live play of v339 — 2026-12-01
+- The user played the published v339 and reported it works fine ("โอเคอยู่"). No details were given on device, number of players or which features were tried, so this is a general user report, not evidence for any specific item (phone FPS, leave/rejoin persistence, multiplayer, purchases remain unconfirmed individually).
+
 ## Publish after the 2026-11-30 fixes — 2026-11-30
 - The user reported publishing from Studio. Open Cloud `GET /cloud/v2/universes/10772566896/places/120399989321685` returned `updateTime` 2026-11-30T08:00:23Z (15:00:23 Bangkok). Studio scripts matched commit `a80ece0` (`sync_bridge.py check` SYNCED 29). After the user signed in to the browser pane, Creator Dashboard Version History > Show published only listed **version 339, November 30, 2026 at 3:00 PM** at the top, then 323 (Nov 29, 9:28 PM), 322 (Nov 29, 7:56 PM) and 314. Version 323 had not been recorded before.
 - No live join, multiplayer, phone or purchase test was run in this step.
