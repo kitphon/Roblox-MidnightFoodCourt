@@ -1,5 +1,10 @@
 # Test evidence and remaining verification
 
+## /admin replies on screen — 2026-12-01
+- User report (live v342, owner account): `/admin help` in chat showed nothing. Source review: replies used the `Notice` remote, drawn only inside open windows, so they were invisible during normal play. Whether the live server received the command is unknown (v342 printed nothing for `help`).
+- After the fix, connected TEST Studio single-client Play as the owner, commands sent through `RBXGeneral:SendAsync` from a temporary LocalScript: the help text appeared in the chat window as `[Admin] /admin gems|coins|cash …`; `/admin gems champ 100` showed `[Admin] Gave 100 Gems to champnohell` in chat and a gold `SUPPORT GIFT: +100 GEMS` notice mid-screen (captures). The typed command text did not appear in chat. 0 `QA_` in Edit after Stop.
+- Not covered: live server (needs Publish), a second account.
+
 ## Publish of v342 — 2026-12-01
 - Creator Dashboard Version History > Show published only: version 342, December 1, 2026 at 11:43 AM at the top, then 340 (10:40 AM, unrecorded) and 339. Open Cloud place `updateTime` 2026-12-01T04:43:55Z. Studio scripts matched the repo at `cef546e` (`sync_bridge.py check` SYNCED 29).
 - No live join or `/admin` use in a live server was done in this step.

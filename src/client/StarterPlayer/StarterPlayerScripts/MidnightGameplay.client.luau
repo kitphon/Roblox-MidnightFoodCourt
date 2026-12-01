@@ -277,6 +277,16 @@ local function sound(cue)
  if source then local s=source:Clone();s.Volume=.35;s.PlaybackSpeed=cue=="Perfect" and 1.45 or 1.12;s.Parent=game.SoundService;s:Play();game.Debris:AddItem(s,3) end
 end
 local GOLD_BG,MINT_BG,RED_BG=Color3.fromRGB(83,62,29),Color3.fromRGB(31,82,70),Color3.fromRGB(80,26,40)
+-- Owner /admin replies appear in the chat window; a support gift shows in the notice lane.
+RS.MidnightFeedback.OnClientEvent:Connect(function(cue,data)
+ if type(data)~="table" or type(data.Text)~="string" then return end
+ if cue=="AdminReply" then
+  local ok=pcall(function() game:GetService("TextChatService"):WaitForChild("TextChannels"):WaitForChild("RBXGeneral"):DisplaySystemMessage("[Admin] "..data.Text) end)
+  if not ok then notify({Kind="Admin",Title="ADMIN",Detail=data.Text,Color=C.mint,Bg=MINT_BG,Duration=5}) end
+ elseif cue=="SupportGift" then
+  notify({Kind="Gift",Title=string.upper(data.Text),Color=C.gold,Bg=GOLD_BG,Duration=4});sound("Perfect")
+ end
+end)
 RS.MidnightFeedback.OnClientEvent:Connect(function(cue,score)
  if cue=="Perfect" or cue=="Good" or cue=="Fair" or cue=="Poor" then
   notify({Kind="Quality",Title=string.upper(cue).."  •  "..tostring(score or 0).."/100",Bg=cue=="Perfect" and GOLD_BG or nil,Duration=1.6,Replace=true,Yield=true})

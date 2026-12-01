@@ -66,6 +66,10 @@ end
 -- make good a purchase that did not arrive. Every grant is logged in the output and in the player's profile.
 do
  local TextChat=game:GetService("TextChatService")
+ -- Replies must reach the screen: the Notice remote only shows inside open windows, so the owner's
+ -- reply goes to the chat window and the player's gift to the HUD notice lane (MidnightGameplay).
+ local feedback=RS:WaitForChild("MidnightFeedback")
+ local function gift(target,text) network.Notice:FireClient(target,text);feedback:FireClient(target,"SupportGift",{Text=text}) end
  local StyleCatalog=require(RS.MidnightStyle.StyleCatalog)
  local LIMITS={gems=5000,coins=100000,cash=100000}
  local function isAdmin(userId) return game.CreatorType==Enum.CreatorType.User and userId==game.CreatorId and userId~=0 end
@@ -105,7 +109,7 @@ do
    local ok,msg=Style.GrantPack(target,pack.Id)
    if not ok then return msg or "Could not grant the pack" end
    log(target,admin,"pack",pack.Id);Shops.SyncPlayer(target)
-   network.Notice:FireClient(target,"Support gift: "..pack.Name)
+   gift(target,"Support gift: "..pack.Name)
    return "Gave "..pack.Name.." to "..target.Name
   end
   local limit=LIMITS[sub];if not limit then return "Unknown command. Type /admin help" end
@@ -117,7 +121,7 @@ do
   if not ok then return "Could not update "..target.Name end
   log(target,admin,sub,amount);Shops.SyncPlayer(target)
   local label=({gems="Gems",coins="Style Coins",cash="Cash"})[sub]
-  network.Notice:FireClient(target,"Support gift: +"..amount.." "..label)
+  gift(target,"Support gift: +"..amount.." "..label)
   return "Gave "..amount.." "..label.." to "..target.Name
  end
  local command=Instance.new("TextChatCommand");command.Name="MidnightAdmin";command.PrimaryAlias="/admin"
@@ -126,8 +130,9 @@ do
  command.Triggered:Connect(function(source,text)
   local admin=Players:GetPlayerByUserId(source.UserId)
   if not admin or not isAdmin(admin.UserId) then return end
+  print(("[Admin] %s: %s"):format(admin.Name,text))
   local ok,reply=pcall(run,admin,text)
-  network.Notice:FireClient(admin,ok and reply or "Admin command failed")
+  feedback:FireClient(admin,"AdminReply",{Text=ok and reply or "Admin command failed"})
   if not ok then warn("Admin command failed",reply) end
  end)
 end

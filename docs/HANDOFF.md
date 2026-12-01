@@ -20,6 +20,7 @@ Evidence combines the user's earlier handoff, saved QA reports, and current Stud
 - Current access/early-tester list must be read from Dashboard; do not infer it from old Private/Playtesters/Limited badges.
 
 ## Latest completed work
+2026-12-01 /admin on-screen replies COMPLETE (source only; NOT PUBLISHED after v342): live `/admin help` showed nothing because replies used the window-only Notice remote; replies now go to chat and gifts to the notice lane, and each command is logged in server output. Studio verified. PENDING: Publish, live retry.
 2026-12-01 PUBLISHED v342 (verified in Dashboard published-only list): includes `/admin`. PENDING: try `/admin help` in a live server as the owner, and a second account to confirm non-owners get nothing and do not see the command text.
 2026-12-01 owner /admin command COMPLETE (source only; NOT PUBLISHED after v339): `/admin gems|coins|cash|pack <player> …` for the owner only, logged in output and profile; chat visible for the owner only. Thai admin guide: `docs/ADMIN_GUIDE_TH.md`. Gem `ProcessReceipt` reviewed: already correct, products not created yet. PENDING: Publish, non-owner check with a second account.
 2026-12-01 public beta prep (no live change yet): plan, description draft, risks and checklist in `docs/BETA_LAUNCH.md`. The user approved renaming to [BETA], the description, server size 16 and VR off, but Open Cloud refused: write scopes not granted. PENDING: grant scopes or apply by hand; the maturity questionnaire, pass decision and Public switch are owner steps.

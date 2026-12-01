@@ -1,5 +1,9 @@
 # Change history
 
+## 2026-12-01 — /admin replies show on screen
+- Live report on v342: `/admin help` showed nothing. Cause: replies went through the `Notice` remote, which the client only draws inside an open Kitchen/Mall/Upgrade/Style window. The owner's reply now appears in the chat window as a system message (`[Admin] …`, `DisplaySystemMessage`), and the player's gift appears in the HUD notice lane (`SUPPORT GIFT: …`) through `MidnightFeedback` cues `AdminReply`/`SupportGift`. Every received command is also printed as `[Admin] <name>: <text>` in the server output for troubleshooting (F9 > Server). Files: `MidnightCityServer.server.luau`, `MidnightGameplay.client.luau`.
+- Studio verified; not saved or published.
+
 ## 2026-12-01 — Published (v342)
 - The user published the TEST place with the `/admin` command (version 342, Dashboard published-only list; Open Cloud updateTime 2026-12-01T04:43:55Z). An earlier version 340 the same morning was not recorded at the time.
 
