@@ -26,6 +26,8 @@
   - Text fit of the new numbers on a phone.
   - A live server.
 - Sync checkpoint: see the HANDOFF entry for this date.
+- Publish check: the Dashboard Version History with "Show published only" lists v345 (December 7, 2026 at 4:01 PM) as the top published version, above v344. The Open Cloud place `updateTime` is 2026-12-07T09:01:17Z. A Luau execution check against the published build was not possible, because the Assistant has no `luau-execution-session` scope to grant. The Studio source that was published matched commit `aa6a7bd`.
+- Live: after v345 the user played the live game and reported it appeared to be running the latest publish. Live returning-profile check (user-reported, owner account, one live server): Cash was about $2,435 after joining v345, consistent with a pre-v3 balance of about $6,090 divided by 2.5 (the exact old value was not recorded). After leaving and rejoining, Cash did not drop again, so the migration ran once. Not checked: other accounts, or a profile that was mid-session on v344 while v345 rolled out.
 
 ## Content rating questionnaire — 2026-12-07
 - Dashboard (built-in browser, the user's sign-in), Content rating page. Before Send, every radio state was read back from the page: 21 IARC answers and 7 Roblox answers matched the approved list. The code was checked for paid random items, trading, TextBox input, AI and media capture (none found).

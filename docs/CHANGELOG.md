@@ -11,7 +11,7 @@
 - Style Coin tips are now 75% of the new sale (minimum 5), which is half the old Style Coin pace. Style Coin prices, quests, login rewards, stamps, courier pay and bus fare are unchanged. Gems are untouched.
 - Profiles are now version 3. A v1/v2 save divides its saved Cash (`Shop.Bank`) by 2.5 once on load, so it keeps the same buying power. Style Coins and Gems are not changed. The Best Shift leaderboard counts meals served, so it is unaffected.
 - Files: `RecipeCatalog.luau`, `Catalog.luau`, `Inventory.luau`, `ShopService.luau`, `Experience.luau`, `Quests.luau`, `Profiles.luau`, `MidnightManagement.client.luau`; docs FEATURES and ADMIN_GUIDE_TH.
-- Verified in a Studio sandbox. Not saved or published.
+- Verified in a Studio sandbox. Published as version 345 (2026-12-07 at 4:01 PM, by the user) and confirmed in the Dashboard published-only Version History.
 
 ## 2026-12-07 — Content rating questionnaire sent
 - Claude completed the Dashboard content rating questionnaire (owner approved every answer and the Send): Simulation; Fear yes (scary elements, rare); violence, sexuality, gambling, language, substances, crude humor no; digital purchases yes (digital goods only, no random paid items, no trading); users interact yes with Roblox block/report/moderation/friends-only; all 7 Roblox questions no. Roblox content maturity rating is now **Minimal, Fear (Occasional/Mild)**; IARC ratings are pending.
