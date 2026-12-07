@@ -45,10 +45,10 @@ Cook dishes with quick minigames (toss, sear, pour, fold), serve hungry customer
 
 ## Pre-launch checklist
 - [x] Owner approves the proposed changes (name, description, server size, VR) — approved 2026-12-01
-- [ ] Changes applied and read back through Open Cloud — BLOCKED 2026-12-01: the Studio Assistant token lacks `universe.place:write` and `universe:write`. Grant them in Studio Assistant Settings > MCP Permissions, or apply by hand in the Dashboard
-- [ ] Maturity questionnaire done (owner)
+- [x] Changes applied 2026-12-07 through the Dashboard and read back through Open Cloud: name, description, server size 16. VR still on (set it in Studio Game Settings)
+- [x] Maturity questionnaire done (already complete in Manage audience)
 - [ ] Pass decision: real test purchase passed, or passes Offsale (owner)
 - [ ] Live rejoin check: progress kept
 - [ ] Join on a real phone: landscape, controls, FPS acceptable
-- [ ] Visibility set to Public (owner)
-- [ ] Record the launch in HANDOFF/TESTING/CHANGELOG
+- [x] Visibility set to Public 2026-12-07 (ages 16+)
+- [x] Record the launch in HANDOFF/TESTING/CHANGELOG

@@ -1,5 +1,10 @@
 # Test evidence and remaining verification
 
+## Public beta launch — 2026-12-07
+- v344 (2026-12-07 2:57 PM) published by the user from Studio after `sync_bridge.py check` SYNCED 29 at `dadf065`; Version History > Show published only also listed an unrecorded v343 (2026-12-01 3:40 PM).
+- Dashboard (built-in browser, the user's sign-in): Game details name → `Midnight Food Court [BETA]` and the beta description (Open Cloud read-back matched); place Access → Maximum Visitor Count 16 (Open Cloud `serverSize` 16); Manage audience → Release publicly → page shows "available to players ages 16+! Content maturity restrictions apply"; Open Cloud universe `visibility` PUBLIC (updateTime 2026-12-07T08:02:53Z).
+- Not changed: VR (still enabled), genre (unset). No live gameplay, purchase or multiplayer check was done in this step.
+
 ## /admin replies on screen — 2026-12-01
 - User report (live v342, owner account): `/admin help` in chat showed nothing. Source review: replies used the `Notice` remote, drawn only inside open windows, so they were invisible during normal play. Whether the live server received the command is unknown (v342 printed nothing for `help`).
 - After the fix, connected TEST Studio single-client Play as the owner, commands sent through `RBXGeneral:SendAsync` from a temporary LocalScript: the help text appeared in the chat window as `[Admin] /admin gems|coins|cash …`; `/admin gems champ 100` showed `[Admin] Gave 100 Gems to champnohell` in chat and a gold `SUPPORT GIFT: +100 GEMS` notice mid-screen (captures). The typed command text did not appear in chat. 0 `QA_` in Edit after Stop.
