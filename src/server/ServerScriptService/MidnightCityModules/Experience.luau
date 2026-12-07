@@ -133,8 +133,8 @@ function E.Goal(shop,kind,actor)
  local targets={Manual=3,Perfect=2,Refills=2}
  if targets[kind] and g[kind]>=targets[kind] and not g.Paid[kind] and shop.Owner then
   g.Paid[kind]=true
-  Profiles.Mutate(shop.Owner,function(d) d.Shop.Bank+=60;return true end)
-  notice(shop,"Team goal complete: "..kind.." • +$60 Cash")
+  Profiles.Mutate(shop.Owner,function(d) d.Shop.Bank+=24;return true end)
+  notice(shop,"Team goal complete: "..kind.." • +$24 Cash")
  end
 end
 function E.RegularLevel(d)
@@ -366,13 +366,13 @@ function E.Reward(shop,actor,quality,base,score)
   if quality=="Perfect" then c.Perfect+=1 end
   if shop.CustomerKind=="Regular" then data.Shop.RileyServed=(data.Shop.RileyServed or 0)+1 end
   local newTier=E.Tier(data)
-  if newTier>oldTier then data.Shop.Bank+=newTier*100;data.Coins+=newTier*25 end
-  if E.Stars(data)>oldStars then data.Shop.Bank+=150;data.Coins+=40 end
+  if newTier>oldTier then data.Shop.Bank+=newTier*40;data.Coins+=newTier*25 end
+  if E.Stars(data)>oldStars then data.Shop.Bank+=60;data.Coins+=40 end
   return true
  end)
  local nowStars=E.Stars(Profiles.Get(shop.Owner))
  if nowStars>oldStars then
-  notice(shop,"Legend Star ★"..nowStars.."! Meals now earn +"..(nowStars*2).."% • +$150 Cash")
+  notice(shop,"Legend Star ★"..nowStars.."! Meals now earn +"..(nowStars*2).."% • +$60 Cash")
   for p in pairs(shop.Members) do RS.MidnightFeedback:FireClient(p,"LevelUp") end
  end
  if shop.CustomerKind=="Regular" then shop.LastSale.FriendLevel=E.RegularLevel(Profiles.Get(shop.Owner)) end

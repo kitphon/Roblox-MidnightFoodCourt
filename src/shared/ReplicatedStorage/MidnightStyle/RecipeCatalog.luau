@@ -18,23 +18,23 @@ menu("retro_diner",{{"RD_HOT_DOG","Hot Dog","HotDog"},{"RD_BURGER","Cheeseburger
 menu("ocean_breeze",{{"OC_TACO","Fish Taco","Taco"},{"OC_RICE","Seafood Rice","Rice",{240,170,100}},{"OC_LEMONADE","Lemonade","Cup",{244,221,112}}})
 menu("bamboo_garden",{{"BG_DUMPLINGS","Veggie Dumplings","Dumplings"},{"BG_TOFU","Tofu Rice","Rice",{190,212,142}},{"BG_JASMINE","Jasmine Tea","Mug",{210,185,105}}})
 menu("space_bistro",{{"SP_PIZZA","Galaxy Pizza","Pizza",{169,122,220}},{"SP_BURGER","Meteor Burger","Burger",{149,131,211}},{"SP_SODA","Cosmic Soda","Soda",{110,164,233}}})
--- Menu prices use a casual night-market scale instead of one global reward for every dish.
+-- Menu prices use a realistic street-food scale (2026-12 rebalance: divided by 5) instead of one global reward.
 -- Derived recipes inherit the price of the base dish they clone below.
 local basePrices={
- NOODLES=50,["FRIED RICE"]=60,["THAI TEA"]=45,
- JP_RAMEN=120,JP_SUSHI=150,JP_MATCHA=75,
- BK_PAD_THAI=70,BK_BASIL_RICE=65,BK_THAI_TEA=45,
- CA_CROISSANT=65,CA_CLUB=120,CA_LATTE=80,
- HW_SOUP=90,HW_BURGER=150,HW_SODA=70,
- XM_COOKIES=80,XM_ROAST=180,XM_COCOA=85,
- SK_SOM_TAM=60,SK_CHICKEN=120,SK_PEA_TEA=55,
- RD_HOT_DOG=80,RD_BURGER=130,RD_SHAKE=90,
- OC_TACO=120,OC_RICE=180,OC_LEMONADE=55,
- BG_DUMPLINGS=90,BG_TOFU=80,BG_JASMINE=50,
- SP_PIZZA=140,SP_BURGER=150,SP_SODA=65,
+ NOODLES=10,["FRIED RICE"]=12,["THAI TEA"]=9,
+ JP_RAMEN=24,JP_SUSHI=30,JP_MATCHA=15,
+ BK_PAD_THAI=14,BK_BASIL_RICE=13,BK_THAI_TEA=9,
+ CA_CROISSANT=13,CA_CLUB=24,CA_LATTE=16,
+ HW_SOUP=18,HW_BURGER=30,HW_SODA=14,
+ XM_COOKIES=16,XM_ROAST=36,XM_COCOA=17,
+ SK_SOM_TAM=12,SK_CHICKEN=24,SK_PEA_TEA=11,
+ RD_HOT_DOG=16,RD_BURGER=26,RD_SHAKE=18,
+ OC_TACO=24,OC_RICE=36,OC_LEMONADE=11,
+ BG_DUMPLINGS=18,BG_TOFU=16,BG_JASMINE=10,
+ SP_PIZZA=28,SP_BURGER=30,SP_SODA=13,
 }
 for id,price in pairs(basePrices) do R.ById[id].Price=price end
-local special={Id="SIGNATURE_RICE",Name="Signature Chicken Rice",Shape="Rice",Color={231,177,79},Slot=2,StockId="STATION_2",Station="RiceStation",Kits=1,Price=75}
+local special={Id="SIGNATURE_RICE",Name="Signature Chicken Rice",Shape="Rice",Color={231,177,79},Slot=2,StockId="STATION_2",Station="RiceStation",Kits=1,Price=15}
 R.ById[special.Id]=special;table.insert(R.All,special)
 
 -- Six dishes per theme; each station keeps using its existing ingredient kit.
@@ -99,7 +99,7 @@ function R.Minigame(id)
  return recipe and (recipe.Minigame or R.MinigameByShape[recipe.Shape]) or "TAP"
 end
 function R.Get(id) return R.ById[id] end
-function R.Price(id) local recipe=R.Get(id);return recipe and recipe.Price or 60 end
+function R.Price(id) local recipe=R.Get(id);return recipe and recipe.Price or 12 end
 function R.Theme(id) return R.Menus[id] or R.Menus.default end
 function R.StockId(id) local recipe=R.Get(id);return recipe and recipe.StockId or id end
 function R.Slot(id) local recipe=R.Get(id);return recipe and recipe.Slot end

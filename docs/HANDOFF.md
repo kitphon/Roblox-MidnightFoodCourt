@@ -22,6 +22,15 @@ Evidence combines the user's earlier handoff, saved QA reports, and current Stud
 - Current access/early-tester list must be read from Dashboard; do not infer it from old Private/Playtesters/Limited badges.
 
 ## Latest completed work
+2026-12-07 CASH ECONOMY REBALANCE COMPLETE (source and Studio only; NOT SAVED OR PUBLISHED after v344):
+- Menu prices and the supply crate divided by 5: $9–36 per dish, crate $9. Combo and Decor bonuses +1.
+- Cash upgrades, staff and Cash bonuses divided by 2.5, so saving up takes about twice as long. Starter Cash $40; Deposit 100 Coins → $40.
+- Tips are 75% of the sale (half the old Style Coin pace). Style Coin prices and quests unchanged.
+- Profile v3 divides saved Bank by 2.5 once on load.
+- Sandbox Play verified a real sale, the upgrade, crate and Deposit prices, and the migration on in-memory tables.
+- Sync checkpoint passed: Play stopped; `sync_bridge.py check` reports SYNCED for 29 scripts, with no pending changes or conflicts and SceneDirty false. The Rojo XML build and `verify_repository.py` (29 scripts round-trip) pass. No asset change. The 8 source files are staged, not committed.
+- PENDING: Save/Publish by the user. Before publishing, consider announcing the change to beta players because their Cash will look smaller. Then check one real returning profile in a live server (expected: Bank ÷2.5 once).
+2026-12-07 CONTENT RATING SENT: Claude submitted the content rating questionnaire with owner-approved answers. Roblox rating Minimal, Fear (Occasional/Mild); IARC pending (preview ESRB Everyone, PEGI 7, 7+ rest of world, no regional limits). Audience is still 16+. The only step left for under-16 players is "Reach 100 highly engaged players" (0 on Dec 7); Roblox also offers a refundable fee to speed up that review (not paid). The publishing fee refund is due Jan 22, 2027. PENDING: check the IARC ratings arrive; grow engaged players or decide on the speed-up fee (owner).
 2026-12-07 PUBLIC BETA LAUNCHED: v344 published by the user; Claude set the name/description and server size 16 in the Dashboard and released publicly (Manage audience > Release publicly). Open Cloud confirms PUBLIC. PENDING: VR off in Studio Game Settings, genre, live `/admin help` retry, real purchase and rejoin checks with real players, watch for bug reports.
 2026-12-01 /admin on-screen replies COMPLETE (source only; NOT PUBLISHED after v342): live `/admin help` showed nothing because replies used the window-only Notice remote; replies now go to chat and gifts to the notice lane, and each command is logged in server output. Studio verified. PENDING: Publish, live retry.
 2026-12-01 PUBLISHED v342 (verified in Dashboard published-only list): includes `/admin`. PENDING: try `/admin help` in a live server as the owner, and a second account to confirm non-owners get nothing and do not see the command text.

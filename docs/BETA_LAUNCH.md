@@ -46,7 +46,7 @@ Cook dishes with quick minigames (toss, sear, pour, fold), serve hungry customer
 ## Pre-launch checklist
 - [x] Owner approves the proposed changes (name, description, server size, VR) — approved 2026-12-01
 - [x] Changes applied 2026-12-07 through the Dashboard and read back through Open Cloud: name, description, server size 16. VR still on (set it in Studio Game Settings)
-- [x] Maturity questionnaire done (already complete in Manage audience)
+- [x] Maturity questionnaire done: content rating questionnaire sent 2026-12-07, Roblox rating Minimal (Fear Occasional/Mild), IARC pending
 - [ ] Pass decision: real test purchase passed, or passes Offsale (owner)
 - [ ] Live rejoin check: progress kept
 - [ ] Join on a real phone: landscape, controls, FPS acceptable

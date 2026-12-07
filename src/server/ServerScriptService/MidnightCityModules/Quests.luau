@@ -12,7 +12,7 @@ Q.DailyPool={
  {Id="perfect",Kind="Perfect",Goal=3,Coins=90,Text="Cook 3 Perfect meals"},
  {Id="refill",Kind="Refills",Goal=3,Coins=60,Text="Refill front stock 3 times"},
  {Id="shift",Kind="Shifts",Goal=1,Coins=100,Text="Finish a full shift"},
- {Id="earn",Kind="Earned",Goal=400,Coins=90,Text="Earn $400 for your kitchen"},
+ {Id="earn",Kind="Earned",Goal=80,Coins=90,Text="Earn $80 for your kitchen"},
  {Id="special",Kind="Special",Goal=2,Coins=80,Text="Serve 2 reviewers, regulars or party guests"},
 }
 Q.Weekly={

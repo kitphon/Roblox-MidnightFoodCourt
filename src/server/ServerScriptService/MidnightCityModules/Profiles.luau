@@ -22,16 +22,23 @@ local function copy(t)
 end
 Profiles.Copy=copy
 local function new()
-return {Version=2,StylePacks={},UseTeamStyle=true,Coins=Catalog.Get("StarterCoins"),Gems=0,Owned={},Collections={},Equipped={Theme="",Uniform="",Effect="",Emote="",StaffStyle="",ShopEffect="",TeamStyle="",Hat="",Glasses="",Back=""},Shop={DecorSlots={},Bank=Catalog.Get("StarterBank"),KitchenPlan="BALANCED",Upgrades={Kitchen=0,Service=0,Decor=0,Space=0,Stock=0},Workers={}},Stats={Served=0,BestShift=0,FastestFive=0},Receipts={}}
+return {Version=3,StylePacks={},UseTeamStyle=true,Coins=Catalog.Get("StarterCoins"),Gems=0,Owned={},Collections={},Equipped={Theme="",Uniform="",Effect="",Emote="",StaffStyle="",ShopEffect="",TeamStyle="",Hat="",Glasses="",Back=""},Shop={DecorSlots={},Bank=Catalog.Get("StarterBank"),KitchenPlan="BALANCED",Upgrades={Kitchen=0,Service=0,Decor=0,Space=0,Stock=0},Workers={}},Stats={Served=0,BestShift=0,FastestFive=0},Receipts={}}
 end
 local function clean(d)
  if type(d)~="table" then d=new() end
  local defaults=new()
+ local savedVersion=tonumber(d.Version) or 1
  for k,v in pairs(defaults) do if d[k]==nil then d[k]=v end end
  for k,v in pairs(defaults.Equipped) do if d.Equipped[k]==nil then d.Equipped[k]=v end end
  for k,v in pairs(defaults.Shop) do if d.Shop[k]==nil then d.Shop[k]=v end end
  for k,v in pairs(defaults.Shop.Upgrades) do if type(d.Shop.Upgrades[k])~="number" then d.Shop.Upgrades[k]=v end end
  for k,v in pairs(defaults.Stats) do if type(d.Stats[k])~="number" then d.Stats[k]=v end end
+ -- v3 (2026-12 economy rebalance): Cash upgrade/staff prices were divided by 2.5, so saved Cash
+ -- keeps the same buying power. Runs once; the version bump is persisted with the session claim.
+ if savedVersion<3 then
+  if type(d.Shop.Bank)=="number" then d.Shop.Bank=math.floor(d.Shop.Bank/2.5) end
+  d.Version=3
+ end
  return d
 end
 function Profiles.MergeReceipts(candidate,old)

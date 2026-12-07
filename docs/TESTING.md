@@ -1,5 +1,56 @@
 # Test evidence and remaining verification
 
+## Cash economy rebalance — 2026-12-07
+- Environment: connected Studio, Midnight Food Court [BETA] (PlaceId 120399989321685 / UniverseId 10772566896). Single desktop client Play. `StudioPurchaseSimulation=true`, so the profile was the in-memory sandbox (`SaveMode` "Studio sandbox") and no DataStore was written.
+- ConfigService: none of the changed keys has a Dashboard override. `Catalog.Get` returned its fallback for every `Price_<upgrade/staff>`, `SupplyCratePrice`, `StarterBank`, `StarterCoins`, `BusFare` and `CourierReward`, and the console listed them as "Config value not found".
+- Migration: tested `clean()` through a runtime-only clone of the Profiles module, made during Play, destroyed, and discarded on Stop.
+  - v2 save with Bank 1000, Coins 1234, Gems 7 → v3 with Bank 400; Coins and Gems unchanged.
+  - Running it again kept Bank 400 (runs once).
+  - A save with no Version and Bank 999 → v3 with Bank 399.
+  - A new profile → v3 with Bank 40 and Coins 500.
+  - Bank 7 → 2.
+- Real sale: opened the shop with the real Open/Close prompt and got a Noodles order. Cooked and served it with real E-key input at the Noodle and Serve prompts (scripted `InputHoldBegin` did not fire prompts).
+  - Result: Good 70/100, sale $11, Bank 40→51, Served 1, Strikes 0.
+  - Coins 500→578: tip 8 (75% of 11), tutorial reward 50, First Bowl stamp 20.
+- Real `Command` remote:
+  - Upgrade Kitchen ($100) with $51 → rejected "Not enough Cash".
+  - Deposit: Coins 578→478, Bank 51→91, message "Converted 100 Style Coins to $40 Cash".
+  - Upgrade Service ($80): Bank 91→11.
+  - BuySupplies `STATION_1:1` at the mall supply counter: Bank 11→2 (crate $9).
+- Console: 0 game-script errors; only the known ConfigService fallback messages.
+- Not tested:
+  - Migration of a real saved DataStore profile (the logic was exercised on in-memory tables only).
+  - Multiplayer tips.
+  - Combo or Decor bonus amounts in a sale.
+  - Level-up and Legend Star payouts.
+  - Text fit of the new numbers on a phone.
+  - A live server.
+- Sync checkpoint: see the HANDOFF entry for this date.
+
+## Content rating questionnaire — 2026-12-07
+- Dashboard (built-in browser, the user's sign-in), Content rating page. Before Send, every radio state was read back from the page: 21 IARC answers and 7 Roblox answers matched the approved list. The code was checked for paid random items, trading, TextBox input, AI and media capture (none found).
+- Preview before Send:
+  - Roblox: Minimal, Fear (Occasional/Mild).
+  - ESRB: Everyone (Mild Fantasy Violence, inferred by IARC).
+  - PEGI: 7.
+  - Generic: 7+.
+  - USK: 6+.
+  - GRAC: all ages.
+  - ACB: PG.
+  - DGSC: PG 12.
+  - ClassInd: 14.
+  - IGRS: 15+.
+  - Gmedia: 7.
+  - Russia: 6+.
+  - Regional limitations: none.
+- After Send the page shows "Questionnaire completed". Global (Default) is Roblox Minimal. IARC is "Pending" (Roblox says IARC ratings roll out from early 2027). Not checked: whether Open Cloud `ageRating` changes.
+- Audience check after Send:
+  - The Overview shows audience reach "Ages 16+".
+  - Manage audience still says the game is available to players ages 16+ ("Content maturity restrictions apply").
+  - Under "Reach more players", every step is Complete except "Reach 100 highly engaged players", which shows 0 as of Dec 7, 2026, 11:00 AM.
+  - Roblox reviews data from highly engaged players before opening the game to under-16s, and offers a refundable fee to speed up the review (not paid).
+  - The Kids & Select publishing fee will be refunded on Jan 22, 2027.
+
 ## Public beta launch — 2026-12-07
 - v344 (2026-12-07 2:57 PM) published by the user from Studio after `sync_bridge.py check` SYNCED 29 at `dadf065`; Version History > Show published only also listed an unrecorded v343 (2026-12-01 3:40 PM).
 - Dashboard (built-in browser, the user's sign-in): Game details name → `Midnight Food Court [BETA]` and the beta description (Open Cloud read-back matched); place Access → Maximum Visitor Count 16 (Open Cloud `serverSize` 16); Manage audience → Release publicly → page shows "available to players ages 16+! Content maturity restrictions apply"; Open Cloud universe `visibility` PUBLIC (updateTime 2026-12-07T08:02:53Z).

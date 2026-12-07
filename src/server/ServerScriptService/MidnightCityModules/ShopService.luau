@@ -343,7 +343,7 @@ function reward(shop,actor,quality,score)
   menuValue=0
   for _,dish in shop.Bundle.Items do if shop.Bundle.Done[dish] then menuValue+=Recipes.Price(dish) end end
  end
- local amount=math.floor((menuValue+math.clamp(shop.Combo-1,0,5)*5+decor*5)*multiplier)
+ local amount=math.floor((menuValue+math.clamp(shop.Combo-1,0,5)+decor)*multiplier)
  amount=Experience.Reward(shop,actor,quality,amount,score)
  if shop.LastSale and lostCombo>=2 then shop.LastSale.ComboLost=lostCombo end
  local special=shop.CustomerKind=="Reviewer" or shop.CustomerKind=="Regular" or shop.CustomerKind=="Party"
@@ -360,7 +360,8 @@ function reward(shop,actor,quality,score)
  end
  shop.Cash+=amount;shop.Reward=amount
  if shop.Owner then Profiles.Mutate(shop.Owner,function(profile) profile.Shop.Bank+=amount;return true end) end
- local tip=math.max(5,math.floor(amount*.3))
+ -- 2026-12 rebalance: meal Cash is 1/5 of the old scale; tips stay at half the old Style Coin pace.
+ local tip=math.max(5,math.floor(amount*.75))
  for p in pairs(shop.Members) do Profiles.Mutate(p,function(profile) profile.Coins+=tip;return true end) end
  -- Quest progress is shared by the whole crew; Perfect counts for the player who cooked/served it.
  for p in pairs(shop.Members) do task.spawn(Quests.Track,p,{Served=1,Earned=amount,Special=special and 1 or nil,Perfect=(p==actor and quality=="Perfect") and 1 or nil}) end
@@ -1183,7 +1184,7 @@ function Service.Command(player,action,id)
  end
  if action=="Deposit" then
   if not shop or shop.Owner~=player then return false,"Owner only" end
-  local ok,msg=Profiles.Mutate(player,function(profile) if profile.Coins<100 then return false,"Need 100 Style Coins" end;profile.Coins-=100;profile.Shop.Bank+=100;return true,"Converted 100 Style Coins to Cash (one-way)" end);Service.SyncPlayer(player);return ok,msg
+  local ok,msg=Profiles.Mutate(player,function(profile) if profile.Coins<100 then return false,"Need 100 Style Coins" end;profile.Coins-=100;profile.Shop.Bank+=40;return true,"Converted 100 Style Coins to $40 Cash (one-way)" end);Service.SyncPlayer(player);return ok,msg
  end
  if action=="Role" then
   if not shop or shop.Owner~=player then return false,"Owner only" end
@@ -1193,7 +1194,7 @@ function Service.Command(player,action,id)
   local member=Players:GetPlayerByUserId(tonumber(userId))
   if not member or member==shop.Owner or not shop.Members[member] then return false,"Crew member not found" end
   member:SetAttribute("Role",role)
-  local perks={Chef=" • cook 20% faster",Waiter=" • +10% on meals you serve",Technician=" • +$15 Cash per repair"}
+  local perks={Chef=" • cook 20% faster",Waiter=" • +10% on meals you serve",Technician=" • +$6 Cash per repair"}
   tell(member,"You are now the "..role..(perks[role] or ""))
   return true,member.DisplayName.." assigned as "..role
  end
@@ -1516,8 +1517,8 @@ function Service.Start()
      if s.Phase=="Playing" and s.Event==e[3] then
       clearEvent(s)
       if p:GetAttribute("Role")=="Technician" and s.Owner then -- Technician role: repair bonus
-       Profiles.Mutate(s.Owner,function(profile) profile.Shop.Bank+=15;return true end)
-       tell(p,"Technician repair bonus • +$15 Cash")
+       Profiles.Mutate(s.Owner,function(profile) profile.Shop.Bank+=6;return true end)
+       tell(p,"Technician repair bonus • +$6 Cash")
       end
       Service.Sync(s)
      end

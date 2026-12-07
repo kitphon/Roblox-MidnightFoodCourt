@@ -250,7 +250,7 @@ function Inventory.TripLimit() return math.max(1,amount("SupplyTripCrateLimit",8
 -- would be stuck for good, so the mall gives it one free crate (cooldown EmergencyCrateSeconds).
 local function emergencyReady(shop,profile,key)
  if not shop or not profile or Inventory.HasStock(shop) then return false end
- if profile.Shop.Bank>=amount("SupplyCratePrice",45) or (profile.Coins or 0)>=100 then return false end
+ if profile.Shop.Bank>=amount("SupplyCratePrice",9) or (profile.Coins or 0)>=100 then return false end
  local stock=profile.Shop.Stock;if type(stock)=="table" and type(stock.Transit)=="table" and stock.Transit[key] then return false end
  return os.time()-(profile.Shop.EmergencyCrateAt or 0)>=amount("EmergencyCrateSeconds",600)
 end
@@ -267,7 +267,7 @@ function Inventory.Buy(player,shop,id)
  if not near(player,checkout,16) then return false,"Visit the supply counter inside the mall" end
  local pd=Inventory.Service.PlayerData[player]
  if pd.Held~="" or pd.Cooking~="" then return false,"Empty your hands first" end
- local price=amount("SupplyCratePrice",45)
+ local price=amount("SupplyCratePrice",9)
  local ok,msg=Profiles.Mutate(player,function(d)
   local quantity=crateQuantityFor(d)
   local stock=ensure(d);local key=tostring(player.UserId);local bag=stock.Transit[key]
@@ -309,7 +309,7 @@ function Inventory.Snapshot(player,shop)
   table.insert(foods,copy)
  end
  return {Foods=foods,Front=stock and stock.Front or {},Back=stock and stock.Back or {},
- Carry=Inventory.Bag(player,shop),Capacity=capacityFor(profile),Price=amount("SupplyCratePrice",45),
+ Carry=Inventory.Bag(player,shop),Capacity=capacityFor(profile),Price=amount("SupplyCratePrice",9),
  Quantity=crateQuantityFor(profile),NearMall=near(player,checkout,16) or false,
  TripLimit=Inventory.TripLimit(),Dishes=kitDishes(shop),
  IsOpen=shop and shop.Phase=="Playing" or false,CloseReason=shop and shop.CloseReason or "",

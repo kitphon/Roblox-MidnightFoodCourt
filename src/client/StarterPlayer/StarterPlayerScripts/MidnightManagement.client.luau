@@ -586,7 +586,7 @@ render=function()
    end
    local goals=j.Goals or {}
    for _,goal in {{"Manual","Serve meals yourself",3},{"Perfect","Cook Perfect meals",2},{"Refills","Refill front stock",2}} do
-    tile(goal[2],math.min(goals[goal[1]] or 0,goal[3]).." of "..goal[3].." done this shift • +$60 once per goal.","✓",C.mint)
+    tile(goal[2],math.min(goals[goal[1]] or 0,goal[3]).." of "..goal[3].." done this shift • +$24 once per goal.","✓",C.mint)
    end
    tile("Food reviews",j.Reviews>0 and string.format("%.1f / 5 stars • %d reviews",j.Rating,j.Reviews) or "Food reviewers visit after training. Timing and quick service matter.","✦",C.gold)
    local signature=tile("Signature Chicken Rice","Unlock at City Hotspot. Replace the middle menu dish with your signature grilled chicken rice.","FoodRice",C.gold)
@@ -605,7 +605,7 @@ render=function()
    end
    if j.Level>=5 then
     local maxed=(j.NextStar or 0)==0
-    tile("Legend Stars ★"..(j.Stars or 0).."/"..(j.MaxStars or 20),maxed and "All Legend Stars earned! Meals earn +"..((j.Stars or 0)*2).."%." or ("Next star at "..j.NextStar.." orders ("..j.Served.." now). Each star: +2% meal value, +$150 and 40 Style Coins."),"✦",C.gold)
+    tile("Legend Stars ★"..(j.Stars or 0).."/"..(j.MaxStars or 20),maxed and "All Legend Stars earned! Meals earn +"..((j.Stars or 0)*2).."%." or ("Next star at "..j.NextStar.." orders ("..j.Served.." now). Each star: +2% meal value, +$60 and 40 Style Coins."),"✦",C.gold)
    else
     tile("Legend Stars","Reach Kitchen Legend (125 orders) to start earning Legend Stars: +2% meal value each, up to 20.","✦",C.muted)
    end
@@ -682,7 +682,7 @@ elseif currentTab=="Travel" then
   end
   for _,shop in ipairs(snapshot.Shops) do if shop.Id==snapshot.ShopId then
    for _,member in ipairs(shop.Members) do if member.Role~="Owner" then
-    local roleInfo={Chef="Cooks 20% faster",Waiter="+10% on meals they serve",Technician="+$15 per repair"}
+    local roleInfo={Chef="Cooks 20% faster",Waiter="+10% on meals they serve",Technician="+$6 per repair"}
     local memberCard=tile(member.Name,member.Role.." • "..(roleInfo[member.Role] or "Earns Style Coins per successful order"),"♙",C.mint)
     -- Four buttons per row: three roles plus Kick (two taps to confirm).
     local gap=6;local bw=math.floor((tileWidth-24-gap*3)/4);local by=isPhone and PHONE_BUTTON_Y or isCompact and 150 or 144;local bh=isPhone and PHONE_BUTTON_H or isCompact and 52 or 34

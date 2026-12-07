@@ -1,5 +1,21 @@
 # Change history
 
+## 2026-12-07 — Less inflated Cash economy
+- Player feedback: about $40 per dish felt unrealistic. Menu prices were divided by 5 to $9–36 (Noodles $10, Ramen $24, Roast $36, Signature Rice $15). The supply crate is now $9 instead of $45, so the profit ratio per dish stays the same. Combo and Decor bonuses are now +1 per step or level instead of +5.
+- Cash costs and bonuses were divided by 2.5, so saving up for an upgrade takes about twice as long as before (the user chose half the old pace):
+  - Upgrades: Kitchen $100, Service $80, Decor $88, Dining Area $120, Stock $96 (each still multiplied by level).
+  - Staff: Chef $120, Waiter $100, Technician $140, Stocker $160.
+  - Bonuses: starter Cash $40, team goal +$24, level-up +$40×tier, Legend Star +$60, Technician repair +$6.
+  - Deposit: 100 Style Coins → $40 Cash.
+  - Daily quest: "Earn $400" → "Earn $80".
+- Style Coin tips are now 75% of the new sale (minimum 5), which is half the old Style Coin pace. Style Coin prices, quests, login rewards, stamps, courier pay and bus fare are unchanged. Gems are untouched.
+- Profiles are now version 3. A v1/v2 save divides its saved Cash (`Shop.Bank`) by 2.5 once on load, so it keeps the same buying power. Style Coins and Gems are not changed. The Best Shift leaderboard counts meals served, so it is unaffected.
+- Files: `RecipeCatalog.luau`, `Catalog.luau`, `Inventory.luau`, `ShopService.luau`, `Experience.luau`, `Quests.luau`, `Profiles.luau`, `MidnightManagement.client.luau`; docs FEATURES and ADMIN_GUIDE_TH.
+- Verified in a Studio sandbox. Not saved or published.
+
+## 2026-12-07 — Content rating questionnaire sent
+- Claude completed the Dashboard content rating questionnaire (owner approved every answer and the Send): Simulation; Fear yes (scary elements, rare); violence, sexuality, gambling, language, substances, crude humor no; digital purchases yes (digital goods only, no random paid items, no trading); users interact yes with Roblox block/report/moderation/friends-only; all 7 Roblox questions no. Roblox content maturity rating is now **Minimal, Fear (Occasional/Mild)**; IARC ratings are pending.
+
 ## 2026-12-07 — Public beta
 - Published v344 (user) with the on-screen `/admin` replies, renamed the experience to `Midnight Food Court [BETA]` with a beta description, set 16 players per server, and released it publicly for ages 16+. Open Cloud confirms visibility PUBLIC.
 
